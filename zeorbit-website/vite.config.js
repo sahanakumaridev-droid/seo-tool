@@ -14,23 +14,8 @@ export default defineConfig({
     proxy: {
       // Point at the SEO Tool FastAPI backend
       '/api': apiTarget,
-      '/p': {
+      '/p/': {
         target: apiTarget,
-        bypass(req) {
-          // `/p` is article slugs; do not steal marketing pages that start with "p".
-          const url = req.url || ''
-          if (
-            url === '/portfolio' ||
-            url.startsWith('/portfolio') ||
-            url === '/privacy-policy' ||
-            url.startsWith('/privacy-policy') ||
-            url === '/privacy' ||
-            url.startsWith('/privacy?') ||
-            url.startsWith('/privacy/')
-          ) {
-            return url
-          }
-        },
       },
     },
   },

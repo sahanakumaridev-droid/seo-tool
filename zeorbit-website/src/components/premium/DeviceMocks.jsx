@@ -52,3 +52,38 @@ export function Tablet({ src, alt = '', className = '', style, ...rest }) {
     </figure>
   )
 }
+
+export function AppHeroPhones() {
+  return (
+    <div className="wds-app-phones">
+      <figure className="cz-iphone wds-app-phone is-back">
+        <div className="cz-iphone-frame">
+          <div className="cz-iphone-island" aria-hidden="true" />
+          <div className="cz-iphone-screen wds-app-screen">
+            <p className="wds-app-kicker">Android</p>
+            <strong>Play Console</strong>
+            <ul>
+              <li>Signed build</li>
+              <li>Store listing</li>
+              <li>Crash-free</li>
+            </ul>
+          </div>
+        </div>
+      </figure>
+      <figure className="cz-iphone wds-app-phone is-front">
+        <div className="cz-iphone-frame">
+          <div className="cz-iphone-island" aria-hidden="true" />
+          <div className="cz-iphone-screen wds-app-screen is-ios">
+            <p className="wds-app-kicker">iOS</p>
+            <strong>TestFlight → App Store</strong>
+            <ul>
+              <li>Native UX</li>
+              <li>Push & payments</li>
+              <li>Launch day</li>
+            </ul>
+          </div>
+        </div>
+      </figure>
+    </div>
+  )
+}

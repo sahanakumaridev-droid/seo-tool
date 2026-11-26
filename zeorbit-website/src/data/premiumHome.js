@@ -18,8 +18,8 @@ export const SERVICE_STRIPS = [
     id: 'websites',
     num: '01',
     label: 'Web Design',
-    title: 'Websites that turn visitors into customers.',
-    line: 'Custom WordPress, Shopify, Wix, and Squarespace sites — clear offers, fast load, built to convert.',
+    title: 'Website design people trust before they call.',
+    line: '',
     href: '/website-designing',
     cta: 'Explore websites',
     image: '/showcase/pro/web-wide.webp',
@@ -30,11 +30,12 @@ export const SERVICE_STRIPS = [
     id: 'apps',
     num: '02',
     label: 'App Design',
-    title: 'Mobile apps ready for real users.',
-    line: 'iOS and Android products with clean UX, solid backends, and store-ready delivery.',
+    title: 'Apps people actually open.',
+    line: '',
     href: '/mobile-apps',
     cta: 'Explore apps',
-    image: '/from-zeorbit/portfolio/app-6.webp',
+    image: '/showcase/mobile-phones-fan.webp',
+    alt: 'Several phones showing mobile app screens',
     flip: true,
   },
   {
@@ -89,7 +90,7 @@ export const FILM_PANELS = {
 
 export const INDUSTRIES = {
   kicker: 'Industries We Serve',
-  title: 'We understand your industry and how to grow it.',
+  title: 'Growth built around your industry.',
   line: 'Focused on digital growth and consumer engagement — helping U.S. brands transform how they show up online.',
   items: [
     { icon: 'UtensilsCrossed', label: 'Food & Beverage', blurb: 'Menus, locations, ordering paths, and brand sites that drive foot traffic and repeat customers.' },
@@ -144,7 +145,7 @@ export const PORTFOLIO = {
       meta: 'iOS · Android · Cross-platform',
       copy: 'Native and cross-platform apps with real backends, clean UX, and App Store–ready delivery — so your product feels as polished as the brand behind it.',
       result: 'From wireframe to store listing',
-      image: '/showcase/digital-services-devices.webp',
+      image: '/showcase/mobile-phones-fan.webp',
       alt: 'Web, app, and ecommerce work shown on laptop, phone, and tablet',
       href: '/mobile-apps',
       tone: 'light',
@@ -157,7 +158,7 @@ export const PORTFOLIO = {
       meta: 'Shopify · WooCommerce · Payments',
       copy: 'Ecommerce experiences that make browsing effortless — collections, product pages, and checkout flows designed to turn visitors into paying customers.',
       result: 'Built to convert on every device',
-      image: '/showcase/pro/commerce-fashion-store.webp',
+      image: '/showcase/pro/commerce-storefront.webp',
       alt: 'Fashion ecommerce store merchandised for conversion',
       href: '/website-designing',
       tone: 'dark',
@@ -169,7 +170,7 @@ export const PORTFOLIO = {
       meta: 'SEO · Ads · Analytics',
       copy: 'Technical SEO, paid media, and reporting that show what is working — so you can double down on channels that bring qualified leads.',
       result: 'Traffic you can measure and scale',
-      image: '/showcase/work-minimal.webp',
+      image: '/showcase/growth-charts-blue.png',
       alt: 'Laptop and phone on a desk for a ZeOrbit growth campaign',
       href: '/seo-ppc',
       tone: 'dark',
@@ -180,5 +181,5 @@ export const PORTFOLIO = {
 
 export const FINAL_CTA = {
   headline: 'Contact Us',
-  line: 'Our main focus is to achieve a good reputation amongst our clients. We work on Website Design, software development and marketing projects.',
+  line: 'Websites, apps, SEO, and custom software — tell us what you need and we will map a clear next step.',
 }

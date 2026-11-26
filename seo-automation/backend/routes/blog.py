@@ -11,7 +11,7 @@ from html.parser import HTMLParser
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,6 +38,7 @@ class BlogGenerateRequest(BaseModel):
     button_url: str = Field(default="", max_length=300)
     word_count: int = Field(default=800, ge=500, le=1000)
     keyword_length: str = Field(default="short", max_length=8)
+    brand: str = Field(default="zeorbit", max_length=40)
 
 class CountyPick(BaseModel):
     name: str = Field(..., min_length=2, max_length=80)
@@ -57,6 +58,124 @@ class BlogBatchRequest(BaseModel):
     cities: list[CityPick] = Field(default_factory=list, max_length=5000)
     count: int = Field(default=1, ge=1, le=5000)
     word_count: int = Field(default=800, ge=500, le=1000)
+    brand: str = Field(default="zeorbit", max_length=40)
+    button_label: str = Field(default="", max_length=80)
+    button_url: str = Field(default="", max_length=300)
+
+_FRAGRANZY_ANGLES = (
+    "Fragrance notes and scent character",
+    "Longevity, projection, and wear",
+    "Best seasons and occasions",
+    "Who this perfume suits",
+    "Value and how it compares",
+)
+
+
+def _brand_key(brand: str) -> str:
+    return (brand or "zeorbit").strip().lower()
+
+
+async def _resolve_batch_brand(request: Request, session: AsyncSession, user, brand: str) -> str:
+    """Respect explicit brand from the client. ZeOrbit routes must not inherit Fragranzy from workspace id."""
+    raw = (brand or "").strip()
+    if raw:
+        return _brand_key(raw)
+    try:
+        from services.workspace_service import load_workspace, resolve_workspace_id
+
+        wid = await resolve_workspace_id(request, session, user)
+        if wid is None:
+            return "zeorbit"
+        row = await load_workspace(session, wid)
+        if row and (row.slug or "").strip().lower() == "fragranzy":
+            return "fragranzy"
+    except Exception:
+        pass
+    return "zeorbit"
+
+
+def _is_fragranzy(brand: str) -> bool:
+    return _brand_key(brand) == "fragranzy"
+
+
+def _strip_location_from_keyword(keyword: str) -> str:
+    text = re.sub(r"\s+", " ", (keyword or "").strip())
+    return re.sub(
+        r"\s+in\s+[A-Za-z][A-Za-z .'-]{1,72}(?:,\s*[A-Za-z][A-Za-z .' -]{1,40})?\s*$",
+        "",
+        text,
+        flags=re.I,
+    ).strip(" ,.-") or text
+
+
+def _fragranzy_shop_url(keyword: str, fallback: str = "") -> str:
+    from urllib.parse import quote
+
+    product = _strip_location_from_keyword(keyword)
+    base = (fallback or "https://www.fragranzy.com").strip().rstrip("/")
+    return f"{base}/search?q={quote(product)}"
+
+
+def _sanitize_fragranzy_html(html: str) -> str:
+    if not html:
+        return html
+    html = re.sub(r'<section class="ai-ask-wrap"[\s\S]*?</section>', "", html, flags=re.I)
+    html = re.sub(
+        r"<section[^>]*class=\"[^\"]*zo-vcard[^\"]*\"[^>]*>[\s\S]*?</section>",
+        "",
+        html,
+        flags=re.I,
+    )
+    html = re.sub(
+        r"<section[^>]*class=\"[^\"]*vcard[^\"]*\"[^>]*>[\s\S]*?</section>",
+        "",
+        html,
+        flags=re.I,
+    )
+    html = re.sub(
+        r"<section(?![^>]*fragranzy-cta)[^>]*class=\"[^\"]*blog-reach[^\"]*\"[^>]*>[\s\S]*?</section>",
+        "",
+        html,
+        flags=re.I,
+    )
+    html = re.sub(r"tel:\+16197249517|\(619\)\s*724-9517", "", html, flags=re.I)
+    html = re.sub(r"https?://(?:www\.)?zeorbit\.com[^\s\"'<]*", "https://www.fragranzy.com", html, flags=re.I)
+    html = re.sub(r"info@zeorbit\.com", "hello@fragranzy.com", html, flags=re.I)
+    for bad in (
+        r"The Work in ",
+        r"What a Client Can Check",
+        r"How an Inquiry Starts",
+        r"How a Booking Starts",
+    ):
+        html = re.sub(
+            rf"<section[^>]*>\s*<h2[^>]*>{bad}[\s\S]*?</section>",
+            "",
+            html,
+            flags=re.I,
+        )
+    return html.strip()
+
+
+def _swap_hero(html: str, image_url: str, image_alt: str) -> str:
+    if not html or not image_url:
+        return html
+    safe_src = image_url.replace("&", "&amp;").replace('"', "%22")
+    alt = _esc(image_alt or "Fragrance")
+    if re.search(r'<img[^>]*class="blog-hero"', html, flags=re.I):
+        return re.sub(
+            r'(<img[^>]*class="blog-hero"[^>]*src=")[^"]+(")',
+            rf"\g<1>{safe_src}\g<2>",
+            html,
+            count=1,
+            flags=re.I,
+        )
+    h1 = re.search(r"</h1>", html, flags=re.I)
+    tag = f'<img class="blog-hero" src="{safe_src}" alt="{alt}">'
+    if h1:
+        pos = h1.end()
+        return html[:pos] + tag + html[pos:]
+    return tag + html
+
 
 def _esc(text: str) -> str:
     return html.escape(re.sub(r"\s+", " ", (text or "").strip()))
@@ -94,6 +213,18 @@ def _paras(text: str) -> str:
     chunks = []
     for chunk in raw_chunks:
         chunks.extend(_short_lines(chunk))
+    return "\n".join(f"<p>{_esc(c)}</p>" for c in chunks)
+
+
+def _paras_brand(text: str, brand: str) -> str:
+    raw_chunks = [c.strip() for c in re.split(r"\n{2,}", text or "") if c.strip()]
+    if not raw_chunks and (text or "").strip():
+        raw_chunks = [(text or "").strip()]
+    chunks = []
+    for chunk in raw_chunks:
+        chunks.extend(_short_lines(chunk))
+    if _is_fragranzy(brand):
+        return "\n".join(f"<p>{_esc(c)}</p>" for c in chunks)
     return "\n".join(f"<p>{_link_contacts(_esc(c))}</p>" for c in chunks)
 
 
@@ -172,8 +303,10 @@ def _build_html(data: dict) -> str:
     image_alt = _esc(data.get("image_alt") or data.get("title") or "")
     parts = [f'<h1 style="font-weight:700;">{_esc(data.get("title") or "")}</h1>']
     if image:
-        parts.append(f'<img class="blog-hero" src="{_esc(image)}" alt="{image_alt}">')
-    parts.append(_paras(data.get("introduction") or ""))
+        safe_src = image.replace("&", "&amp;").replace('"', "%22")
+        parts.append(f'<img class="blog-hero" src="{safe_src}" alt="{_esc(image_alt)}">')
+    brand = str(data.get("_brand") or "zeorbit").strip().lower()
+    parts.append(_paras_brand(data.get("introduction") or "", brand))
     process = str(data.get("process_heading") or data.get("keyword") or "The practical steps").strip()
     process = re.sub(r"\[[^\]]*\]", "", process).strip()
     if re.search(r"follow this process|^scene\b|^what changes$", process, re.I) or not process:
@@ -207,7 +340,21 @@ def _build_html(data: dict) -> str:
         avoid = set(avoid)
     seed = str(data.get("keyword") or data.get("title") or "website")
     parts.extend(_layout_html(layout, "" if repeats_title else process, steps, seed, avoid, data, skip_first_image=bool(image)))
-    parts.append(_faq_html(seed_now, data.get("faqs")))
+    body_joined = "\n".join(parts)
+    if brand != "fragranzy":
+        from services.ai_ask_bar import ai_platform_bar_html, inject_ai_ask_bar
+
+        slug_piece = _slug(seed_now) or _slug(str(data.get("title") or ""))
+        article_url = f"https://zeorbit.com/{slug_piece}" if slug_piece else ""
+        ai_bar = ai_platform_bar_html(
+            keyword=seed_now,
+            title=str(data.get("title") or ""),
+            public_url=article_url,
+            industry=str(data.get("detected_industry") or ""),
+        )
+        body_joined = inject_ai_ask_bar(body_joined, ai_bar)
+    parts = [body_joined]
+    parts.append(_faq_html(seed_now, data.get("faqs"), brand=brand))
     reach = str(data.get("reach_heading") or "Talk with the team").strip()
     if re.search(r"contact us", reach, re.I):
         reach = "Talk with the team"
@@ -216,21 +363,57 @@ def _build_html(data: dict) -> str:
     catchy = ("Start the brief", "Get the plan", "Map the build", "Share the idea", "See the next step")
     if re.search(r"fill(\s+the)?\s+form|contact us|get in touch|send message|submit", label, re.I) or not label:
         label = catchy[sum(ord(c) for c in (layout + label)) % len(catchy)]
-    from services.public_page_service import _vcard_html
-
     button_url = str(data.get("button_url") or "").strip()
-    if not re.match(r"^https://[^\s]+$", button_url):
-        button_url = "https://zeorbit.com/contact"
-    parts.append(_vcard_html(
-        str(data.get("title") or data.get("keyword") or ""),
-        label,
-        button_url,
-    ))
-    return _only_opening_image("\n".join(p for p in parts if p))
+    if brand == "fragranzy":
+        if not re.match(r"^https://[^\s]+$", button_url):
+            button_url = "https://www.fragranzy.com"
+        parts.append(_fragranzy_cta_html(label, button_url))
+    else:
+        if not re.match(r"^https://[^\s]+$", button_url):
+            button_url = "https://zeorbit.com/contact"
+        from services.public_page_service import _vcard_html
+
+        parts.append(_vcard_html(
+            str(data.get("title") or data.get("keyword") or ""),
+            label,
+            button_url,
+        ))
+    html = _dedupe_repeated_opening("\n".join(p for p in parts if p))
+    html = _only_opening_image(html)
+    if brand == "fragranzy":
+        html = _sanitize_fragranzy_html(html)
+    return html
+
+
+def _dedupe_repeated_opening(html: str) -> str:
+    """Remove a second copy of the title/hero/intro block left by an old Ask-AI inject bug."""
+    if not html:
+        return html
+    h1s = list(re.finditer(r"<h1\b[^>]*>.*?</h1>", html, flags=re.I | re.S))
+    if len(h1s) < 2:
+        return html
+    plain = lambda m: re.sub(r"<[^>]+>", "", m.group(0)).strip().lower()
+    if plain(h1s[0]) != plain(h1s[1]):
+        return html
+    bar = re.search(r'<section class="ai-ask-wrap"', html, flags=re.I)
+    if not bar or bar.start() <= h1s[1].start():
+        heroes = [m.start() for m in re.finditer(r'<img[^>]*class="blog-hero"', html, flags=re.I)]
+        if len(heroes) >= 2:
+            return html[: h1s[1].start()] + html[heroes[1] :]
+        return html
+    return html[: h1s[1].start()] + html[bar.start() :]
+
 
 def _only_opening_image(html: str) -> str:
     """Keep the title photo. Drop later photos, stylesheet dumps, and the generic closer."""
-    html = re.sub(r"<style[\s\S]*?</style>", "", html or "", flags=re.I)
+
+    def _keep_ai_ask_styles(match: re.Match) -> str:
+        block = match.group(0)
+        if re.search(r"\.ai-ask-(wrap|bar|heading)", block, flags=re.I):
+            return block
+        return ""
+
+    html = re.sub(r"<style[\s\S]*?</style>", _keep_ai_ask_styles, html or "", flags=re.I)
     html = re.sub(
         r"<section[^>]*>\s*<h2[^>]*>\s*(How To Use This Page|What A Visitor Should Understand|What This Answer Should Include|What To Compare)\s*</h2>[\s\S]*?</section>",
         "",
@@ -615,8 +798,14 @@ def _pick_images(seed: str, count: int, avoid: set[str] | None = None) -> list[s
         _USED_IMAGES_PATH.write_text(json.dumps(history[-4000:]))
     return picked
 
-def _featured_image(keyword: str, title: str) -> tuple[str, str]:
+def _featured_image(keyword: str, title: str, brand: str = "zeorbit") -> tuple[str, str]:
     text = f"{keyword} {title}".lower()
+    if (brand or "").strip().lower() == "fragranzy" or re.search(
+        r"fragrance|perfume|cologne|scent|eau de|niche|aroma|oud",
+        text,
+    ):
+        from services.image_service import fragrance_hero_for
+        return fragrance_hero_for(keyword, title), title or keyword
     if "wordpress" in text:
         return "https://zeorbit.com/banners/wordpress-website-design-card.png", title or keyword
     if "microsoft" in text or "365" in text or "outlook" in text:
@@ -624,7 +813,18 @@ def _featured_image(keyword: str, title: str) -> tuple[str, str]:
     shots = _pick_images(keyword or title, 1)
     return (shots[0] if shots else ""), title or keyword
 
-def _faq_html(keyword: str, faqs=None) -> str:
+
+def _fragranzy_cta_html(button_label: str, button_url: str) -> str:
+    label = _esc(button_label or "Shop at Fragranzy")
+    url = _esc(button_url or "https://www.fragranzy.com")
+    return (
+        '<section class="blog-reach fragranzy-cta" style="margin:28px 0;padding:24px;border-radius:16px;background:#f8fafc;border:1px solid #e5e7eb;">'
+        f'<p style="margin:0 0 12px;font-size:15px;color:#374151;">Explore designer and niche fragrances at Fragranzy.</p>'
+        f'<a href="{url}" style="display:inline-flex;align-items:center;padding:12px 20px;border-radius:999px;background:#111827;color:#fff;font-weight:600;text-decoration:none;">{label} →</a>'
+        "</section>"
+    )
+
+def _faq_html(keyword: str, faqs=None, brand: str = "zeorbit") -> str:
     """Three questions. Use the ones written for this keyword when they exist."""
     pick = []
     for item in faqs or []:
@@ -637,13 +837,29 @@ def _faq_html(keyword: str, faqs=None) -> str:
         if len(pick) == 3:
             break
     if len(pick) < 3:
-        shown = _as_noun(keyword)
-        named = _sentence_noun(keyword)
-        pick = [
-            (f"What does {shown} include?", "The work includes the main deliverable and the parts required to use the finished work. The list is agreed before the work starts."),
-            ("Who is this for?", "It is for a client who wants the scope named before the work starts."),
-            ("What should you compare before hiring?", "Compare finished examples, what the plan includes, and who supports the work after delivery."),
-        ]
+        product = _pretty_keyword(_strip_location_from_keyword(keyword))
+        if _is_fragranzy(brand):
+            pick = [
+                (
+                    f"What are the main notes in {product}?",
+                    f"{product} is built around a clear top, heart, and base structure. The opening is usually the first thing you notice on skin; the heart defines the character; the dry-down is what lingers for hours.",
+                ),
+                (
+                    f"How long does {product} last on skin?",
+                    "Longevity depends on concentration, skin chemistry, and how much you apply. Most eau de parfum editions last several hours on pulse points; layering on moisturized skin can extend wear.",
+                ),
+                (
+                    f"When is {product} best to wear?",
+                    f"{product} works for everyday wear or special occasions depending on how bold the composition is. Spray on wrists and neck, let it develop five to ten minutes, then decide if it fits your plan for the day or evening.",
+                ),
+            ]
+        else:
+            shown = _as_noun(keyword)
+            pick = [
+                (f"What does {shown} include?", "The work includes the main deliverable and the parts required to use the finished work. The list is agreed before the work starts."),
+                ("Who is this for?", "It is for a client who wants the scope named before the work starts."),
+                ("What should you compare before hiring?", "Compare finished examples, what the plan includes, and who supports the work after delivery."),
+            ]
     blocks = []
     for index, (question, answer) in enumerate(pick, start=1):
         blocks.append(
@@ -785,6 +1001,8 @@ def _strip_invented_claims(html: str, keyword: str) -> str:
         html,
         flags=re.I,
     )
+    if re.search(r"fragranzy-cta|class=\"blog-reach fragranzy", html or "", flags=re.I):
+        return html or ""
     from services.public_page_service import ensure_three_faqs
     return ensure_three_faqs(html)
 
@@ -881,16 +1099,29 @@ def _balance_keyword(html: str, keyword: str) -> str:
     )
     return _cap_keyword_html(html, keyword, 6)
 
-def _pack(data: dict, keyword: str, button_label: str = "", button_url: str = "", layout: str = "") -> dict:
+def _pack(data: dict, keyword: str, button_label: str = "", button_url: str = "", layout: str = "", brand: str = "zeorbit") -> dict:
+    brand = _brand_key(brand)
+    product = _strip_location_from_keyword(keyword)
     tagline = re.sub(r"\s+", " ", str(data.get("tagline") or "")).strip(" .")
     model_title = re.sub(r"\s+", " ", str(data.get("title") or "")).strip()
-    if data.get("_from_model") and model_title and keyword.lower().split()[0] in model_title.lower() and "|" in model_title:
+    if _is_fragranzy(brand):
+        if model_title and not re.search(r"\bin\s+[A-Za-z]", model_title, flags=re.I):
+            title = _fit_title(product, model_title)
+        else:
+            title = _pretty_keyword(product)
+            if tagline and len(f"{title} | {tagline}") <= 60:
+                title = _fit_title(product, tagline)
+            title = _fit_title(product, title)
+    elif data.get("_from_model") and model_title and keyword.lower().split()[0] in model_title.lower() and "|" in model_title:
         title = _fit_title(keyword, model_title.split("|", 1)[-1])
     else:
         title = _fit_title(keyword, tagline if data.get("_from_model") else "")
         if not tagline or not data.get("_from_model"):
             title = _fit_title(keyword, tagline or _keyword_title(keyword).split("|", 1)[-1])
-    _lead, meta = _lead_copy(keyword)
+    if _is_fragranzy(brand):
+        _lead, meta = "", f"{_pretty_keyword(product)} — fragrance notes, wear, and how to shop at Fragranzy."
+    else:
+        _lead, meta = _lead_copy(keyword)
     if data.get("_from_model"):
         model_intro = str(data.get("introduction") or "").strip()
         if len(model_intro.split()) >= 8:
@@ -900,8 +1131,12 @@ def _pack(data: dict, keyword: str, button_label: str = "", button_url: str = ""
         meta = _fit_meta(source or meta)
     else:
         meta = _fit_meta(meta)
-    slug = _slug(keyword) or _slug(str(data.get("slug") or "")) or _slug(title)
-    image_url, image_alt = _featured_image(keyword, title)
+    slug = (
+        _slug(product)
+        if _is_fragranzy(brand)
+        else (_slug(keyword) or _slug(str(data.get("slug") or "")) or _slug(title))
+    )
+    image_url, image_alt = _featured_image(product or keyword, title, brand)
     data = {**data, "_avoid_images": {image_url} if image_url else set()}
     steps = [
         {**step, "body": _without_unknown_cities(str(step.get("body") or ""), keyword)}
@@ -910,9 +1145,21 @@ def _pack(data: dict, keyword: str, button_label: str = "", button_url: str = ""
     ]
     ready = [step for step in steps if isinstance(step, dict) and str(step.get("title") or "").strip() and str(step.get("body") or "").strip()]
     generic = {"what the work covers", "how the work is checked", "how to compare options"}
+    service_titles = {"the work in", "what a client can check", "how an inquiry starts", "how a booking starts"}
     current = [str(step.get("title") or "").strip().lower() for step in ready]
+    if _is_fragranzy(brand):
+        ready = [
+            step for step in ready
+            if not any(bad in str(step.get("title") or "").lower() for bad in service_titles)
+        ]
     if not data.get("_from_model") or len(ready) < 3 or set(current) == generic:
-        raise RuntimeError("The writer is busy. Generate this post again.")
+        if _is_fragranzy(brand):
+            data = _fragranzy_safe_draft(keyword)
+            ready = data.get("steps") or []
+            _lead = str(data.get("introduction") or _lead)
+            meta = _fit_meta(str(data.get("meta_description") or meta))
+        else:
+            raise RuntimeError("The writer is busy. Generate this post again.")
     steps = ready[:3]
     data["_outline"] = True
     if _is_query(keyword):
@@ -936,11 +1183,13 @@ def _pack(data: dict, keyword: str, button_label: str = "", button_url: str = ""
         "image_alt": image_alt,
         "button_label": button_label,
         "button_url": button_url,
+        "_brand": brand,
     }), keyword)
     related = [str(k).strip() for k in (data.get("related_keywords") or []) if str(k).strip()][:8]
+    out_keyword = product if _is_fragranzy(brand) else keyword
     return {
-        "keyword": keyword,
-        "detected_industry": str(data.get("detected_industry") or "").strip(),
+        "keyword": out_keyword,
+        "detected_industry": str(data.get("detected_industry") or "").strip() or ("Fragrance" if _is_fragranzy(brand) else "Blog"),
         "detected_audience": str(data.get("detected_audience") or "").strip(),
         "search_intent": str(data.get("search_intent") or "informational").strip().lower(),
         "title": title,
@@ -1439,6 +1688,67 @@ def _is_short_backup(html: str) -> bool:
     return sum(mark in text for mark in _SHORT_BACKUP) >= 2
 
 
+def _fragranzy_safe_draft(keyword: str, angle: str = "") -> dict:
+    product = _pretty_keyword(_strip_location_from_keyword(keyword) or keyword)
+    angle_line = f" Focus this draft on: {angle}." if (angle or "").strip() else ""
+    meta = (
+        f"{product}: fragrance notes, wear, and what makes it worth a closer look at Fragranzy."
+    )[:160]
+    sections = [
+        {
+            "title": "Fragrance profile and notes",
+            "body": (
+                f"{product} opens with a defined top accord that settles into heart notes you can still read an hour later. "
+                f"The base anchors the scent so it does not disappear after the first spray.{angle_line} "
+                "Think about whether you prefer fresh, woody, oriental, or gourmand families when you compare it to similar bottles."
+            ),
+        },
+        {
+            "title": "Longevity and how it wears",
+            "body": (
+                "Concentration matters: eau de toilette reads lighter; eau de parfum usually carries further on skin and clothes. "
+                "Apply to pulse points and let the fragrance develop before you judge it. "
+                "Heat, skin chemistry, and layering with an unscented moisturizer all change how long the scent stays noticeable."
+            ),
+        },
+        {
+            "title": "Shopping at Fragranzy",
+            "body": (
+                f"When you are ready to try {product}, compare the listed size and concentration on the product page. "
+                "Authentic niche and designer bottles ship from Fragranzy with the details you need to choose confidently. "
+                "Read the official note list, check reviews for your climate, and pick the bottle size that matches how often you will wear it."
+            ),
+        },
+    ]
+    return {
+        "_from_model": True,
+        "_canned": True,
+        "tagline": "Scent notes and wear",
+        "meta_description": meta,
+        "detected_industry": "Fragrance",
+        "introduction": (
+            f"{product} is a fragrance worth understanding before you add it to a collection. "
+            f"This guide covers how it smells on skin, how long it lasts, and who it suits best.{angle_line}\n\n"
+            f"If you are comparing bottles online, start with the note pyramid and concentration, then decide whether {product} fits your wardrobe."
+        ),
+        "steps": sections,
+        "faqs": [
+            {
+                "question": f"What type of fragrance is {product}?",
+                "answer": f"{product} sits in a clearly named family on the product page—follow the listed top, heart, and base notes to see if it leans fresh, floral, woody, or spicy.",
+            },
+            {
+                "question": f"Is {product} suitable for daily wear?",
+                "answer": "Daily wear depends on projection: softer scents work in offices; richer orientals often shine in the evening. Test one spray on your wrist before committing to a full wear day.",
+            },
+            {
+                "question": "Where can I buy this fragrance?",
+                "answer": "Fragranzy stocks authentic designer and niche perfumes online with the size and concentration listed on each product page.",
+            },
+        ],
+    }
+
+
 def _safe_keyword_draft(keyword: str) -> dict:
     topic = re.sub(r"\s+", " ", keyword or "this service").strip(" ?.")
     shown = _service_name(topic)
@@ -1506,6 +1816,7 @@ def _parse_accurate(data: dict | None, keyword: str) -> dict | None:
         return None
     return {
         "_from_model": True,
+        "title": str(data.get("title") or "").strip(),
         "tagline": tagline,
         "introduction": str(data.get("introduction") or "").strip(),
         "steps": steps,
@@ -1516,11 +1827,55 @@ def _parse_accurate(data: dict | None, keyword: str) -> dict | None:
         "detected_audience": str(data.get("detected_audience") or "").strip(),
     }
 
-async def _accurate_draft(keyword: str, keyword_length: str = "short", word_count: int = 800, repair: str = "") -> dict:
+async def _accurate_draft(
+    keyword: str,
+    keyword_length: str = "short",
+    word_count: int = 800,
+    repair: str = "",
+    brand: str = "zeorbit",
+    variation_hint: str = "",
+) -> dict:
     """Write this keyword. A second writer is the backup. Neither path uses another service's copy."""
+    brand = _brand_key(brand)
+    product = _strip_location_from_keyword(keyword)
     length = "Use a short keyword phrase, about 2 to 4 words." if keyword_length != "long" else "Use a longer keyword phrase, about 6 to 10 words, still about this service."
     each = "3 or 4 lines, then a new paragraph. Never one long block"
     fix = f" The last draft failed: {repair}. Correct only that problem." if repair else ""
+    angle = f" Unique angle for this version: {variation_hint}." if variation_hint else ""
+    if brand == "fragranzy":
+        prompt = (
+            f"The product or fragrance is: {product}. {length}{fix}{angle} "
+            "Write a perfume and cologne blog article for Fragranzy (online fragrance store). "
+            "The reader is shopping for this exact product or fragrance line. "
+            "Do not write about web design, local services, cities, counties, hiring, phone calls, or contact forms. "
+            "Do not mention ZeOrbit, AI tools, ChatGPT, or agencies. "
+            "Do not use headings like The Work in, What a Client Can Check, or How an Inquiry Starts. "
+            "Section titles must be about scent: notes, longevity, occasions, who it suits, value, layering. "
+            "Title and meta_description must name the perfume product—not a city or service area. "
+            "Return JSON with: search_intent, detected_industry (Fragrance), "
+            "title (product-focused H1 under 60 chars, no city names), "
+            "tagline (4 to 7 words about the scent), meta_description (140 to 160 chars, product-only), "
+            f"introduction (two paragraphs about this fragrance, {each}), "
+            "sections (exactly 3 objects with title and body), "
+            "faqs (exactly 3 objects about notes, longevity, concentration, occasions, or sizing). "
+            "Mention Fragranzy once as where to buy. FAQs must not mention local SEO or phone numbers."
+        )
+        data = await _groq_json(prompt, max_tokens=1500, timeout=28)
+        parsed = _parse_accurate(data, keyword)
+        if parsed:
+            parsed["_from_model"] = True
+            return parsed
+        try:
+            from services.llm_service import chat_json
+            data = await chat_json(prompt, temperature=0.35, max_tokens=1500, provider="gemini")
+            parsed = _parse_accurate(data if isinstance(data, dict) else None, keyword)
+            if parsed:
+                parsed["_from_model"] = True
+                return parsed
+        except Exception as exc:
+            print(f"[blog] fragranzy backup writer error: {exc}")
+        return _fragranzy_safe_draft(keyword, variation_hint)
+
     prompt = (
         f"The keyword is: {keyword}. {length}{fix} "
         "Decide the search intent first: informational, commercial, transactional, or local. "
@@ -1565,35 +1920,88 @@ async def _accurate_draft(keyword: str, keyword_length: str = "short", word_coun
     print(f"[blog] using service template for {keyword}")
     return _safe_keyword_draft(keyword)
 
-async def _generate(keyword: str, button_label: str = "", button_url: str = "", word_count: int = 800, strict: bool = True, keyword_length: str = "short") -> dict:
+async def _generate(
+    keyword: str,
+    button_label: str = "",
+    button_url: str = "",
+    word_count: int = 800,
+    strict: bool = True,
+    keyword_length: str = "short",
+    brand: str = "zeorbit",
+    variation_hint: str = "",
+) -> dict:
+    brand = _brand_key(brand)
+    product = _strip_location_from_keyword(keyword)
+    if brand == "fragranzy":
+        button_url = (_fragranzy_shop_url(product, button_url) if not re.match(r"^https://[^\s]+$", (button_url or "").strip()) else button_url.strip())
+        button_label = (button_label or "Shop at Fragranzy").strip()
     layout = _reserve_layout()
     target = min(900, max(800, int(word_count or 850)))
-    draft = await _accurate_draft(keyword, keyword_length, target)
-    packed = _pack(draft, keyword, button_label, button_url, layout)
+    draft = await _accurate_draft(keyword, keyword_length, target, brand=brand, variation_hint=variation_hint)
+    packed = _pack(draft, keyword, button_label, button_url, layout, brand=brand)
     structural = [
         item for item in _problems(packed.get("content_html") or "", keyword, target)
         if item != "article is too short"
     ]
-    if structural and draft.get("_from_model") and "Scoped to This Service" not in str(draft.get("tagline") or ""):
-        draft = await _accurate_draft(keyword, keyword_length, target, repair="; ".join(structural[:3]))
+    fast_fragranzy = brand == "fragranzy"
+    if (
+        structural
+        and draft.get("_from_model")
+        and "Scoped to This Service" not in str(draft.get("tagline") or "")
+        and not fast_fragranzy
+    ):
+        draft = await _accurate_draft(
+            keyword, keyword_length, target, repair="; ".join(structural[:3]), brand=brand, variation_hint=variation_hint,
+        )
         if draft:
-            packed = _pack(draft, keyword, button_label, button_url, layout)
+            packed = _pack(draft, keyword, button_label, button_url, layout, brand=brand)
     if not draft.get("_canned"):
-        packed = await _expand_to_length(packed, keyword, target)
-    packed["content_html"] = _split_html_paragraphs(_cap_keyword_html(
+        words_now = _article_words(packed.get("content_html") or "")
+        if not (fast_fragranzy and words_now >= 620):
+            packed = await _expand_to_length(packed, keyword, target)
+    packed["content_html"] = _dedupe_repeated_opening(_split_html_paragraphs(_cap_keyword_html(
         _strip_invented_claims(packed.get("content_html") or "", keyword),
         keyword,
         6,
-    ))
+    )))
+    if brand == "fragranzy":
+        packed["content_html"] = _sanitize_fragranzy_html(packed.get("content_html") or "")
     packed["word_count"] = _article_words(packed.get("content_html") or "")
     if _is_length_template(packed.get("content_html") or ""):
-        packed = _pack(_safe_keyword_draft(keyword), keyword, button_label, button_url, layout)
+        fallback = _fragranzy_safe_draft(keyword, variation_hint) if brand == "fragranzy" else _safe_keyword_draft(keyword)
+        packed = _pack(fallback, keyword, button_label, button_url, layout, brand=brand)
         packed["word_count"] = _article_words(packed.get("content_html") or "")
     if _is_short_backup(packed.get("content_html") or "") or _is_length_template(packed.get("content_html") or ""):
         raise RuntimeError("The writer is busy. Generate this post again.")
     left = _problems(packed.get("content_html") or "", keyword, target)
     if left:
         print(f"[blog] remaining checks for {keyword}: {left}")
+    city = _place_name(keyword) or (packed.get("city") or "")
+    if brand != "fragranzy":
+        from services.internal_linking_service import apply_internal_links_to_block
+        packed = apply_internal_links_to_block(
+            {**packed, "content_type": "blog"},
+            city=city,
+            state=str(packed.get("state") or ""),
+        )
+    if city and brand != "fragranzy":
+        packed["city"] = city
+    if brand == "fragranzy":
+        try:
+            from services.shopify_product_images import fragrance_shopify_hero
+
+            hero = await fragrance_shopify_hero(product or keyword)
+            if hero:
+                packed["image_url"] = hero[0]
+                packed["image_alt"] = hero[1]
+                packed["content_html"] = _sanitize_fragranzy_html(
+                    _swap_hero(packed.get("content_html") or "", hero[0], hero[1])
+                )
+        except Exception as exc:
+            print(f"[blog] fragranzy product hero: {exc}")
+        packed["content_html"] = _sanitize_fragranzy_html(packed.get("content_html") or "")
+        packed["button_url"] = button_url
+        packed["_brand"] = "fragranzy"
     return packed
 
 async def _save_draft(session: AsyncSession, packed: dict, owner_email: str = "") -> str:
@@ -1605,6 +2013,18 @@ async def _save_draft(session: AsyncSession, packed: dict, owner_email: str = ""
     payload["content_type"] = "blog"
     payload["publish_status"] = "draft"
     payload["saved_at"] = datetime.now(timezone.utc).isoformat()
+    brand = str(packed.get("_brand") or packed.get("brand") or "").strip().lower()
+    if brand == "fragranzy":
+        payload["_brand"] = "fragranzy"
+        payload["content_html"] = _sanitize_fragranzy_html(payload.get("content_html") or "")
+        payload["content"] = payload["content_html"]
+    else:
+        from services.internal_linking_service import apply_internal_links_to_block
+        payload = apply_internal_links_to_block(
+            payload,
+            city=str(packed.get("city") or ""),
+            state=str(packed.get("state") or ""),
+        )
     industry = str(packed.get("detected_industry") or "Blog")
     if existing:
         existing.seo_block = payload
@@ -1671,19 +2091,36 @@ async def repair_nonsense(req: BlogRepairRequest, session: AsyncSession = Depend
 
 
 @router.post("/generate")
-async def generate_blog(req: BlogGenerateRequest):
+async def generate_blog(
+    req: BlogGenerateRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_optional_user),
+):
     keyword = re.sub(r"\s+", " ", req.keyword).strip()
     if len(keyword) < 2:
         raise HTTPException(status_code=422, detail="Enter a keyword.")
     length = "long" if req.keyword_length.strip().lower() == "long" else "short"
+    brand = await _resolve_batch_brand(request, session, user, req.brand.strip())
+    brand = _brand_key(brand)
+    btn_url = req.button_url.strip() or ("https://www.fragranzy.com" if brand == "fragranzy" else "")
+    btn_label = req.button_label.strip() or ("Explore at Fragranzy" if brand == "fragranzy" else "")
     try:
-        return await _generate(keyword, req.button_label.strip(), req.button_url.strip(), req.word_count, keyword_length=length)
+        return await _generate(
+            keyword,
+            btn_label,
+            btn_url,
+            req.word_count,
+            keyword_length=length,
+            brand=brand,
+        )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 @router.post("/generate-batch")
 async def generate_blog_batch(
     req: BlogBatchRequest,
+    request: Request,
     session: AsyncSession = Depends(get_session),
     user=Depends(get_optional_user),
 ):
@@ -1733,7 +2170,11 @@ async def generate_blog_batch(
     failed = []
     used_slugs: set[str] = set()
 
-    def _topic_for(place: dict) -> str:
+    batch_brand = await _resolve_batch_brand(request, session, user, req.brand)
+    btn_label = req.button_label.strip() or ("Explore at Fragranzy" if batch_brand == "fragranzy" else "")
+    btn_url = req.button_url.strip() or ("https://www.fragranzy.com" if batch_brand == "fragranzy" else "")
+
+    def _topic_for(place: dict, index: int = 0) -> str:
         base = re.sub(r"\s+", " ", keyword or "").strip().strip("?. ")
         base = re.sub(
             r"\b(?:in|near|around|across)\s+[A-Za-z][A-Za-z .'-]{1,60}$",
@@ -1741,12 +2182,17 @@ async def generate_blog_batch(
             base,
             flags=re.I,
         ).strip(" ,.-")
+        if _is_fragranzy(batch_brand):
+            return _strip_location_from_keyword(base) or base
         return f"{base} in {place['city']}, {place['state_name']}"
 
-    def _city_slug(city: str) -> str:
-        city_part = _slug(city) or "city"
-        stem = _slug(keyword)[:48].rstrip("-") or "post"
-        slug = f"{city_part}-{stem}"[:80].rstrip("-")
+    def _city_slug(city: str, index: int = 0, angle: str = "") -> str:
+        stem = _slug(_strip_location_from_keyword(keyword))[:48].rstrip("-") or "post"
+        if _is_fragranzy(batch_brand):
+            slug = stem if index == 0 and not angle else f"{stem}-{_slug(angle)[:24]}".rstrip("-")[:80]
+        else:
+            city_part = _slug(city) or "city"
+            slug = f"{city_part}-{stem}"[:80].rstrip("-")
         if slug not in used_slugs:
             return slug
         extra = 2
@@ -1754,38 +2200,66 @@ async def generate_blog_batch(
             extra += 1
         return f"{slug[:70].rstrip('-')}-{extra}"
 
-    async def write_place(place: dict) -> dict:
-        topic = _topic_for(place)
+    async def write_place(place: dict, index: int) -> dict:
+        topic = _topic_for(place, index)
+        angle = ""
+        if _is_fragranzy(batch_brand) and len(places) > 1:
+            angle = _FRAGRANZY_ANGLES[index % len(_FRAGRANZY_ANGLES)]
         last_error = None
         for _attempt in range(2):
             try:
                 async with sem:
-                    return await _generate(topic, word_count=req.word_count, strict=False)
+                    return await _generate(
+                        topic,
+                        button_label=btn_label,
+                        button_url=btn_url,
+                        word_count=req.word_count,
+                        strict=False,
+                        brand=batch_brand,
+                        variation_hint=angle,
+                    )
             except Exception as exc:
                 last_error = exc
                 print(f"[blog] batch writer failed for {place.get('city')}: {exc}")
         raise last_error
 
-    for place in places:
+    for index, place in enumerate(places):
         city = place["city"]
+        angle = _FRAGRANZY_ANGLES[index % len(_FRAGRANZY_ANGLES)] if _is_fragranzy(batch_brand) and len(places) > 1 else ""
         try:
-            packed = await write_place(place)
+            packed = await write_place(place, index)
         except Exception as exc:
             failed.append({"city": city, "error": "The writer is busy. Generate this city again."})
             print(f"[blog] skipped short draft for {city}: {exc}")
             continue
-        slug = _city_slug(city)
+        slug = _city_slug(city, index, angle)
         used_slugs.add(slug)
-        packed.update({
-            "city": city,
-            "state": place["state"],
-            "county": place.get("county") or "",
-            "state_name": place.get("state_name") or "",
-            "slug": slug,
-            "keyword": f"{keyword} in {city}, {place.get('state_name') or ''}".strip(),
-            "primary_keyword": f"{keyword} in {city}",
-            "publish_status": "draft",
-        })
+        product = _strip_location_from_keyword(keyword)
+        if _is_fragranzy(batch_brand):
+            packed.update({
+                "slug": slug,
+                "keyword": product,
+                "primary_keyword": product,
+                "publish_status": "draft",
+                "city": "",
+                "state": "",
+                "county": "",
+                "state_name": "",
+                "_brand": "fragranzy",
+                "_publish_dest": "shopify",
+            })
+            packed["content_html"] = _sanitize_fragranzy_html(packed.get("content_html") or "")
+        else:
+            packed.update({
+                "city": city,
+                "state": place["state"],
+                "county": place.get("county") or "",
+                "state_name": place.get("state_name") or "",
+                "slug": slug,
+                "keyword": f"{keyword} in {city}, {place.get('state_name') or ''}".strip(),
+                "primary_keyword": f"{keyword} in {city}",
+                "publish_status": "draft",
+            })
         saved = ""
         for attempt in range(2):
             try:
@@ -1840,6 +2314,8 @@ class BlogDraftRequest(BaseModel):
     detected_industry: str = ""
     city: str = ""
     state: str = ""
+    brand: str = ""
+    publish_dest: str = ""
 
 @router.post("/draft")
 async def save_blog_draft(
@@ -1851,14 +2327,19 @@ async def save_blog_draft(
         raise HTTPException(status_code=422, detail="The writer is busy. Generate this post again.")
     slug, existing, owner = await claim_slug(session, _slug(req.slug), getattr(user, "email", "") or "")
     block = dict(existing.seo_block or {}) if existing and isinstance(existing.seo_block, dict) else {}
+    cleaned_html = _dedupe_repeated_opening(req.content_html or "")
+    draft_brand = (req.brand or block.get("_brand") or "").strip().lower()
+    publish_dest = (req.publish_dest or block.get("_publish_dest") or "").strip().lower()
+    if draft_brand == "fragranzy" or publish_dest == "shopify":
+        cleaned_html = _sanitize_fragranzy_html(cleaned_html)
     block.update({
         "keyword": req.keyword or block.get("keyword") or req.title,
         "slug": slug,
         "title": req.title or block.get("title") or req.seo_title,
         "seo_title": req.seo_title or block.get("seo_title") or "",
         "meta_description": req.meta_description or block.get("meta_description") or "",
-        "content_html": req.content_html,
-        "content": req.content_html,
+        "content_html": cleaned_html,
+        "content": cleaned_html,
         "detected_industry": req.detected_industry or block.get("detected_industry") or "",
         "city": req.city or block.get("city") or "",
         "state": req.state or block.get("state") or "",
@@ -1866,6 +2347,20 @@ async def save_blog_draft(
         "publish_status": block.get("publish_status") or "draft",
         "saved_at": datetime.now(timezone.utc).isoformat(),
     })
+    if (req.brand or "").strip():
+        block["_brand"] = req.brand.strip().lower()
+    if (req.publish_dest or "").strip():
+        block["_publish_dest"] = req.publish_dest.strip().lower()
+    if draft_brand != "fragranzy" and publish_dest != "shopify":
+        from services.internal_linking_service import apply_internal_links_to_block
+        block = apply_internal_links_to_block(
+            block,
+            city=req.city or block.get("city") or "",
+            state=req.state or block.get("state") or "",
+        )
+    elif draft_brand == "fragranzy" or publish_dest == "shopify":
+        block["content_html"] = _sanitize_fragranzy_html(block.get("content_html") or "")
+        block["content"] = block["content_html"]
     industry = req.detected_industry or block.get("detected_industry") or "Blog"
     if existing:
         existing.seo_block = block

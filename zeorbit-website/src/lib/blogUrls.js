@@ -8,7 +8,7 @@ function articlePath(path) {
 
 export function toSiteBlogHref(item) {
   const raw = (item?.url || item?.public_url || '').trim()
-  if (!raw) return '/blog'
+  if (!raw) return '/blogs'
   if (raw.startsWith('/p/')) return articlePath(raw.split('?')[0])
   if (raw.startsWith('/') && !raw.startsWith('//')) return articlePath(raw)
 
@@ -17,13 +17,13 @@ export function toSiteBlogHref(item) {
     const host = (u.hostname || '').toLowerCase()
     const path = articlePath(u.pathname || '/')
     if (host.includes('nip.io') || host.startsWith('seo.') || host.endsWith('zeorbit.com')) {
-      if (path === '/' || path === '/blog') return '/blog'
+      if (path === '/' || path === '/blog' || path === '/blogs') return '/blogs'
       return path
     }
   } catch {
-    return '/blog'
+    return '/blogs'
   }
-  return '/blog'
+  return '/blogs'
 }
 
 export function isOffsiteBlogHref(href) {

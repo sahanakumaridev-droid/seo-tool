@@ -58,6 +58,7 @@ function PortfolioCard({ item, heading: Heading = 'h2', eager = false, onOpen })
       </div>
       <div className="zo-port-meta">
         <div>
+          {item.current ? <span className="zo-port-current">Current</span> : null}
           {item.title ? <Heading>{item.title}</Heading> : <Heading className="is-quiet">{label}</Heading>}
           <p>{item.meta}</p>
         </div>
@@ -171,7 +172,9 @@ export default function PortfolioPage() {
 
           {visibleSections.map((section) => {
             const copy = PORTFOLIO_SECTIONS[section.id]
-            const items = grouped[section.id] || []
+            const allItems = grouped[section.id] || []
+            const ecommerce = section.id === 'websites' ? allItems.filter((item) => /ecommerce/i.test(item.meta || '')) : []
+            const items = section.id === 'websites' ? allItems.filter((item) => !/ecommerce/i.test(item.meta || '')) : allItems
             return (
               <section key={section.id} className="zo-port-section" aria-labelledby={`port-${section.id}`}>
                 {filter === 'all' ? (
@@ -195,6 +198,24 @@ export default function PortfolioPage() {
                     />
                   ))}
                 </div>
+                {ecommerce.length ? (
+                  <>
+                    <div className="zo-port-section-head zo-port-subhead">
+                      <h3 id="port-ecommerce">Ecommerce</h3>
+                      <p>Online stores we designed and launched.</p>
+                    </div>
+                    <div className="zo-port-grid is-websites">
+                      {ecommerce.map((item) => (
+                        <PortfolioCard
+                          key={item.id}
+                          item={item}
+                          heading="h3"
+                          onOpen={openPreview}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : null}
               </section>
             )
           })}

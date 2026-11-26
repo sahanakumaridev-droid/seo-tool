@@ -10,6 +10,8 @@ def normalize_owner(email: str | None) -> str:
     value = (email or "").strip().lower()
     if value in ("", "admin", "admin@zeorbit.com"):
         return "admin"
+    if value == "srinithi@zeorbit.com":
+        return "srinithi"
     return value
 
 

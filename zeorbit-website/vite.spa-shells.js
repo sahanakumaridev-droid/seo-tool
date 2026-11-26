@@ -1,12 +1,16 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { AREA_SLUGS } from './src/data/areas.js'
+import { KEYWORD_SLUGS, keywordLandingContent, keywordTopicImages } from './src/data/keywordLandings.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 /** Directories under public/ that would otherwise shadow the React app. */
 export const SPA_SHELL_ROUTES = [
   'blog',
+  'blogs',
+  'news',
   'contact',
   'portfolio',
   'mobile-apps',
@@ -16,12 +20,11 @@ export const SPA_SHELL_ROUTES = [
   'web-designer-near-me',
   'privacy-policy',
   'areas',
-  'areas/san-diego',
-  'areas/el-cajon',
-  'areas/los-angeles',
-  'areas/orange-county',
-  'areas/new-york',
+  ...AREA_SLUGS.map((slug) => `areas/${slug}`),
+  ...KEYWORD_SLUGS,
 ]
+
+const KEYWORD_SET = new Set(KEYWORD_SLUGS.map((s) => s.toLowerCase()))
 
 const SITE = 'https://zeorbit.com'
 
@@ -32,10 +35,22 @@ const ROUTE_SEO = {
       'Practical guides on websites, WordPress, Shopify, mobile apps, SEO, and digital growth from the ZeOrbit team.',
     canonical: `${SITE}/blog`,
   },
+  blogs: {
+    title: 'Insights — Website, App & SEO Guides | ZeOrbit',
+    description:
+      'Practical guides on websites, WordPress, Shopify, mobile apps, SEO, and digital growth from the ZeOrbit team.',
+    canonical: `${SITE}/blogs`,
+  },
+  news: {
+    title: 'News — Software, Web Design & Product Stories | ZeOrbit',
+    description:
+      'Short summaries of software, web design, and product news from Smashing Magazine, TechCrunch, and other industry publications. Each story links to the original article.',
+    canonical: `${SITE}/news`,
+  },
   contact: {
     title: 'Contact ZeOrbit — Websites, Apps & Growth',
     description:
-      'Talk with ZeOrbit about a website, mobile app, SEO, or custom software project. Call +1 (619) 724-9517 or email info@zeorbit.com. San Diego, CA 92117.',
+      'Talk with ZeOrbit about a website, mobile app, SEO, or custom software project. Use zeorbit.com/contact. San Diego, CA 92117.',
     canonical: `${SITE}/contact`,
   },
   portfolio: {
@@ -71,7 +86,7 @@ const ROUTE_SEO = {
   'web-designer-near-me': {
     title: 'Best Web Designer Near Me in San Diego | ZeOrbit',
     description:
-      'Looking for the best web designer near you in San Diego? ZeOrbit has a 5.0 Google rating, 20+ years experience, and builds WordPress, Shopify & custom websites. Call 619-724-9517.',
+      'Looking for the best web designer near you in San Diego? ZeOrbit has a 5.0 Google rating, 20+ years experience, and builds WordPress, Shopify & custom websites. Use zeorbit.com/contact.',
     canonical: `${SITE}/web-designer-near-me`,
   },
   'privacy-policy': {
@@ -90,11 +105,29 @@ const ROUTE_SEO = {
 function applyRouteSeo(html, route) {
   const seo = ROUTE_SEO[route]
   if (!seo) return html
+  return applyRouteSeoObject(html, seo)
+}
+
+function applyKeywordSeo(html, kw) {
+  const canonical = `${SITE}${kw.path}`
+  const hero = keywordTopicImages(kw.slug).hero || ''
+  const image = hero.startsWith('http') ? hero : `${SITE}${hero.startsWith('/') ? '' : '/'}${hero}`
+  const seo = {
+    title: kw.metaTitle,
+    description: kw.metaDescription,
+    canonical,
+    image,
+    imageAlt: kw.h1,
+  }
+  return applyRouteSeoObject(html, seo)
+}
+
+function applyRouteSeoObject(html, seo) {
   let out = html
   out = out.replace(/<title>[^<]*<\/title>/, `<title>${seo.title}</title>`)
   out = out.replace(
     /<meta name="description" content="[^"]*" \/>/,
-    `<meta name="description" content="${seo.description}" />`,
+    `<meta name="description" content="${seo.description.replace(/"/g, '&quot;')}" />`,
   )
   out = out.replace(
     /<link rel="canonical" href="[^"]*" \/>/,
@@ -104,14 +137,55 @@ function applyRouteSeo(html, route) {
   out = out.replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${seo.title}" />`)
   out = out.replace(
     /<meta property="og:description" content="[^"]*" \/>/,
-    `<meta property="og:description" content="${seo.description}" />`,
+    `<meta property="og:description" content="${seo.description.replace(/"/g, '&quot;')}" />`,
   )
+  out = out.replace(
+    /<meta name="twitter:title" content="[^"]*" \/>/,
+    `<meta name="twitter:title" content="${seo.title}" />`,
+  )
+  out = out.replace(
+    /<meta name="twitter:description" content="[^"]*" \/>/,
+    `<meta name="twitter:description" content="${seo.description.replace(/"/g, '&quot;')}" />`,
+  )
+  if (seo.image) {
+    out = out.replace(
+      /<meta property="og:image" content="[^"]*" \/>/,
+      `<meta property="og:image" content="${seo.image}" />`,
+    )
+    out = out.replace(
+      /<meta property="og:image:alt" content="[^"]*" \/>/,
+      `<meta property="og:image:alt" content="${(seo.imageAlt || seo.title).replace(/"/g, '&quot;')}" />`,
+    )
+    out = out.replace(
+      /<meta name="twitter:image" content="[^"]*" \/>/,
+      `<meta name="twitter:image" content="${seo.image}" />`,
+    )
+  }
   return out
+}
+
+function writeNginxKeywordLocations(dest) {
+  const blocks = KEYWORD_SLUGS.flatMap((slug) => {
+    const file = `/${slug}/index.html`
+    const loc = `location = /${slug} {
+    add_header Cache-Control "no-store, no-cache, must-revalidate, max-age=0" always;
+    try_files ${file} /index.html;
+}`
+    const locSlash = `location = /${slug}/ {
+    add_header Cache-Control "no-store, no-cache, must-revalidate, max-age=0" always;
+    try_files ${file} /index.html;
+}`
+    return [loc, locSlash]
+  })
+  const body = `# Generated — ZeOrbit keyword landings (same header/footer SPA)\n${blocks.join('\n')}\n`
+  fs.writeFileSync(dest, body)
 }
 
 function isSpaPath(urlPath) {
   const clean = (urlPath || '').split('?')[0].replace(/\/+$/, '') || '/'
-  return SPA_SHELL_ROUTES.some((route) => clean === `/${route}`)
+  if (SPA_SHELL_ROUTES.some((route) => clean === `/${route}`)) return true
+  const slug = clean.replace(/^\//, '')
+  return KEYWORD_SET.has(slug.toLowerCase())
 }
 
 /** Serve the Vite app instead of crawler-only public/{route}/index.html. */
@@ -138,8 +212,13 @@ export function spaPublicShells() {
       for (const route of SPA_SHELL_ROUTES) {
         const destDir = path.join(dist, route)
         fs.mkdirSync(destDir, { recursive: true })
-        fs.writeFileSync(path.join(destDir, 'index.html'), applyRouteSeo(index, route))
+        const kw = route === 'news' ? null : keywordLandingContent(route)
+        const html = kw
+          ? applyKeywordSeo(index, kw)
+          : applyRouteSeo(index, route)
+        fs.writeFileSync(path.join(destDir, 'index.html'), html)
       }
+      writeNginxKeywordLocations(path.join(dist, 'nginx-keyword-landings.conf'))
     },
   }
 }

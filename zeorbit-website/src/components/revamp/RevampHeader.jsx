@@ -5,10 +5,14 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   FileText,
+  Gift,
   Globe,
+  Home,
   Layout,
   LineChart,
+  Mail,
   MapPin,
   Menu,
   Paintbrush,
@@ -17,8 +21,10 @@ import {
   Server,
   ShoppingBag,
   Smartphone,
+  Briefcase,
+  Search,
+  Settings,
   Sparkles,
-  UserRound,
   Wrench,
   X,
 } from 'lucide-react'
@@ -64,6 +70,41 @@ function CountryFlag({ code, label, emoji }) {
   )
 }
 
+const NAV_ICON_META = {
+  Home: { Icon: Home, tone: 'emerald' },
+  Websites: { Icon: Globe, tone: 'sky' },
+  'Mobile Apps': { Icon: Smartphone, tone: 'violet' },
+  'SEO & Ads': { Icon: Search, tone: 'amber' },
+  'Custom Software': { Icon: Settings, tone: 'slate' },
+  Portfolio: { Icon: Briefcase, tone: 'indigo' },
+  Contact: { Icon: Mail, tone: 'rose' },
+  Work: { Icon: Briefcase, tone: 'indigo' },
+}
+
+function NavLabel({ label, mobile = false }) {
+  const meta = NAV_ICON_META[label]
+  if (!meta) return <span className="zo-nav-text">{label}</span>
+  const { Icon, tone } = meta
+  if (mobile) {
+    return (
+      <>
+        <span className={`zo-nav-icon-tile is-${tone}`} aria-hidden>
+          <Icon size={18} strokeWidth={2.25} />
+        </span>
+        <span className="zo-nav-text">{label}</span>
+      </>
+    )
+  }
+  return (
+    <>
+      <span className="zo-nav-tab-icon" aria-hidden>
+        <Icon size={15} strokeWidth={2.35} />
+      </span>
+      <span className="zo-nav-text">{label}</span>
+    </>
+  )
+}
+
 const ICON_MAP = {
   Globe,
   ShoppingBag,
@@ -75,6 +116,7 @@ const ICON_MAP = {
   Sparkles,
   FileText,
   LineChart,
+  Mail,
   MapPin,
   Server,
 }
@@ -115,8 +157,14 @@ const MEGA_BY_LABEL = {
             blurb: 'Refresh outdated sites without losing SEO equity.',
           },
           {
+            label: 'WordPress',
+            href: '/website-designing#wordpress',
+            icon: 'Globe',
+            blurb: 'WordPress sites, updates, and care.',
+          },
+          {
             label: 'Care & Maintenance',
-            href: '/website-designing#care',
+            href: '/master-care',
             icon: 'Wrench',
             blurb: 'Updates, security, and ongoing support.',
           },
@@ -264,6 +312,12 @@ const MEGA_BY_LABEL = {
             blurb: 'Internal tools your team actually uses.',
           },
           {
+            label: 'Microsoft 365',
+            href: '/custom-software#microsoft',
+            icon: 'Mail',
+            blurb: 'Business email setup and support.',
+          },
+          {
             label: 'CRM & Workflows',
             href: '/custom-software#crm',
             icon: 'Server',
@@ -298,7 +352,7 @@ const MEGA_BY_LABEL = {
   },
 }
 
-const MAIN_NAV = PRIMARY_NAV.filter((item) => item.label !== 'Contact')
+const MAIN_NAV = PRIMARY_NAV
 
 export default function RevampHeader() {
   const [open, setOpen] = useState(false)
@@ -326,9 +380,20 @@ export default function RevampHeader() {
   }, [pathname, hash])
 
   useEffect(() => {
-    document.body.style.overflow = open ? 'hidden' : ''
+    const root = document.documentElement
+    if (open) {
+      document.body.style.overflow = 'hidden'
+      root.style.overflow = 'hidden'
+      root.classList.add('zo-mobile-menu-open')
+    } else {
+      document.body.style.overflow = ''
+      root.style.overflow = ''
+      root.classList.remove('zo-mobile-menu-open')
+    }
     return () => {
       document.body.style.overflow = ''
+      root.style.overflow = ''
+      root.classList.remove('zo-mobile-menu-open')
     }
   }, [open])
 
@@ -391,19 +456,14 @@ export default function RevampHeader() {
     <header ref={headerRef} className={headerClass}>
       <div className="zo-topbar">
         <div className="zo-topbar-inner">
-          <a
-            className="zo-topbar-email"
-            href={`mailto:${SITE_CONTACT.email}`}
-            style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}
-          >
-            {SITE_CONTACT.email}
-          </a>
+          <p className="zo-topbar-tagline">Websites, apps &amp; SEO — U.S. businesses</p>
           <a
             className="zo-topbar-phone"
             href={`tel:${SITE_CONTACT.phoneTel}`}
             aria-label={`Call ${SITE_CONTACT.phone}`}
+            onClick={() => setOpenMenu(null)}
           >
-            <Phone size={13} strokeWidth={2.4} aria-hidden />
+            <Phone size={14} strokeWidth={2.4} aria-hidden />
             <span>{SITE_CONTACT.phone}</span>
           </a>
         </div>
@@ -437,7 +497,7 @@ export default function RevampHeader() {
                         }
                       }}
                     >
-                      {item.label}
+                      <NavLabel label={item.label} />
                     </Link>
                   </div>
                 )
@@ -452,7 +512,7 @@ export default function RevampHeader() {
                     aria-haspopup="true"
                     onClick={() => toggleMenu(item.label)}
                   >
-                    <span>{item.label}</span>
+                    <NavLabel label={item.label} />
                     <ChevronDown size={14} className="zo-nav-caret" aria-hidden />
                   </button>
                 </div>
@@ -506,12 +566,10 @@ export default function RevampHeader() {
               ) : null}
             </div>
 
-            <a className="zo-nav-icon-btn" href={`tel:${SITE_CONTACT.phoneTel}`} aria-label={`Call ${SITE_CONTACT.phone}`}>
-              <Phone size={18} strokeWidth={2.2} />
+            <a className="zo-nav-quote" href={`tel:${SITE_CONTACT.phoneTel}`} onClick={() => setOpenMenu(null)}>
+              <Phone size={16} color="#e11d48" fill="#e11d48" aria-hidden />
+              Call {SITE_CONTACT.phone}
             </a>
-            <Link to="/contact" className="zo-nav-icon-btn" aria-label="Contact ZeOrbit" onClick={() => setOpenMenu(null)}>
-              <UserRound size={18} strokeWidth={2.2} />
-            </Link>
             <button
               type="button"
               className="zo-mobile-toggle"
@@ -576,83 +634,157 @@ export default function RevampHeader() {
       ) : null}
 
       {open ? (
-        <nav className="zo-mobile-nav" aria-label="Mobile">
-          {mobilePanel ? (
-            <div className="zo-mobile-panel">
-              <button type="button" className="zo-mobile-back" onClick={() => setMobilePanel(null)}>
-                <ChevronLeft size={18} strokeWidth={2.4} />
-                Back
-              </button>
-              <p className="zo-mobile-panel-title">{mobilePanel.label}</p>
-              {mobilePanel.children.map((child) => (
+        <>
+          <button
+            type="button"
+            className="zo-mobile-backdrop"
+            aria-label="Close menu"
+            onClick={closeMobile}
+          />
+          <nav className="zo-mobile-nav" aria-label="Mobile">
+            <div className="zo-mobile-nav-head">
+              {mobilePanel ? (
+                <button
+                  type="button"
+                  className="zo-mobile-head-back"
+                  aria-label="Back to main menu"
+                  onClick={() => setMobilePanel(null)}
+                >
+                  <ChevronLeft size={20} strokeWidth={2.4} />
+                </button>
+              ) : (
                 <Link
-                  key={child.label}
-                  to={child.href}
-                  className="zo-mobile-panel-link"
-                  onClick={() => {
-                    closeMobile()
-                    const id = child.href.split('#')[1]
-                    if (id) window.setTimeout(() => scrollToHashId(id), 80)
+                  to="/"
+                  className="zo-mobile-nav-logo"
+                  aria-label="ZeOrbit home"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    onHome(event)
                   }}
                 >
-                  {child.label}
+                  <Logo size={36} onDark className="zo-mobile-nav-logo-img" />
                 </Link>
-              ))}
+              )}
+              {mobilePanel ? <p className="zo-mobile-nav-title">{mobilePanel.label}</p> : null}
+              <button type="button" className="zo-mobile-close" aria-label="Close menu" onClick={closeMobile}>
+                <X size={20} strokeWidth={2.2} />
+              </button>
             </div>
-          ) : (
-            <>
-              {MAIN_NAV.map((item) => {
-                const hasChildren = Boolean(item.children?.length)
-                if (!hasChildren) {
-                  return (
-                    <div key={item.label} className="zo-mobile-group">
-                      <Link
-                        to={item.href}
-                        className={isActive(pathname, item.href) ? 'active' : undefined}
-                        onClick={(event) => {
-                          if (item.href === '/') {
-                            event.preventDefault()
-                            onHome(event)
-                            return
-                          }
-                          closeMobile()
-                        }}
-                      >
-                        {item.label}
-                      </Link>
-                    </div>
-                  )
-                }
-
-                return (
-                  <div key={item.label} className="zo-mobile-group is-split">
+            <div className="zo-mobile-nav-sheet">
+            <div className="zo-mobile-nav-scroll">
+              {mobilePanel ? (
+                <div className="zo-mobile-panel">
+                  <ul className="zo-mobile-nav-list">
+                  <li>
                     <Link
-                      to={item.href}
-                      className={`zo-mobile-parent-link${isActive(pathname, item.href) ? ' active' : ''}`}
+                      to={mobilePanel.href}
+                      className="zo-mobile-row-link zo-mobile-panel-overview"
                       onClick={closeMobile}
                     >
-                      {item.label}
+                      <span className="zo-mobile-row-label">
+                        <span className="zo-nav-text">All {mobilePanel.label}</span>
+                      </span>
+                      <ArrowRight size={18} aria-hidden className="zo-mobile-row-chevron" />
                     </Link>
-                    <button
-                      type="button"
-                      className="zo-mobile-parent-more"
-                      aria-label={`${item.label} sections`}
-                      onClick={() => setMobilePanel(item)}
-                    >
-                      <ChevronDown size={16} className="zo-mobile-caret is-forward" aria-hidden />
-                    </button>
-                  </div>
-                )
-              })}
-              <a className="zo-mobile-call" href={`tel:${SITE_CONTACT.phoneTel}`} onClick={closeMobile}>
-                Call {SITE_CONTACT.phone}
-              </a>
-              <Link to="/contact" className="zo-mobile-call is-secondary" onClick={closeMobile}>
-                Contact us
-              </Link>
-            </>
-          )}
-        </nav>
+                  </li>
+                  {mobilePanel.children.map((child) => (
+                    <li key={child.label}>
+                      <Link
+                        to={child.href}
+                        className="zo-mobile-panel-link"
+                        onClick={() => {
+                          closeMobile()
+                          const id = child.href.split('#')[1]
+                          if (id) window.setTimeout(() => scrollToHashId(id), 80)
+                        }}
+                      >
+                        {child.label}
+                        <ArrowRight size={16} aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                  </ul>
+                </div>
+              ) : (
+                <ul className="zo-mobile-nav-list">
+                  {MAIN_NAV.map((item) => {
+                    const hasChildren = Boolean(item.children?.length)
+                    const active = isActive(pathname, item.href)
+                    if (hasChildren) {
+                      return (
+                        <li key={item.label}>
+                          <button
+                            type="button"
+                            className={`zo-mobile-row-link${active ? ' active' : ''}`}
+                            aria-label={`Open ${item.label} menu`}
+                            onClick={() => setMobilePanel(item)}
+                          >
+                            <span className="zo-mobile-row-label">
+                              <NavLabel label={item.label} mobile />
+                            </span>
+                            <ChevronRight size={18} aria-hidden className="zo-mobile-row-chevron" />
+                          </button>
+                        </li>
+                      )
+                    }
+
+                    return (
+                      <li key={item.label}>
+                        <Link
+                          to={item.href}
+                          className={`zo-mobile-row-link${active ? ' active' : ''}`}
+                          onClick={(event) => {
+                            if (item.href === '/') {
+                              event.preventDefault()
+                              onHome(event)
+                              return
+                            }
+                            closeMobile()
+                          }}
+                        >
+                          <span className="zo-mobile-row-label">
+                            <NavLabel label={item.label} mobile />
+                          </span>
+                          <ChevronRight size={18} aria-hidden className="zo-mobile-row-chevron" />
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+            {!mobilePanel ? (
+              <div className="zo-mobile-nav-foot">
+                <a className="zo-mobile-cta-call" href={`tel:${SITE_CONTACT.phoneTel}`} onClick={closeMobile}>
+                  <span className="zo-mobile-cta-leading">
+                    <Phone size={18} strokeWidth={2.2} aria-hidden />
+                    Call {SITE_CONTACT.phone}
+                  </span>
+                  <ChevronRight size={18} aria-hidden />
+                </a>
+                <Link to="/contact#contact" className="zo-mobile-cta-quote" onClick={closeMobile}>
+                  <span className="zo-mobile-cta-leading">
+                    <Gift size={18} strokeWidth={2.2} aria-hidden />
+                    Get a free quote
+                  </span>
+                  <ChevronRight size={18} aria-hidden />
+                </Link>
+                <div className="zo-mobile-socials" aria-label="Social media">
+                  <a href="https://www.instagram.com/zeorbit/" aria-label="Instagram" target="_blank" rel="noreferrer">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.8"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+                  </a>
+                  <a href="https://www.linkedin.com/company/zeorbit/" aria-label="LinkedIn" target="_blank" rel="noreferrer">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.5 9H4V20h2.5V9zM5.2 4A1.6 1.6 0 1 0 5.2 7.2 1.6 1.6 0 0 0 5.2 4zM20 20h-2.5v-5.6c0-1.6-.6-2.6-2-2.6-1 0-1.6.7-1.9 1.4-.1.2-.1.6-.1.9V20H11V9h2.4v1.5c.4-.7 1.3-1.8 3.2-1.8 2.3 0 4 1.5 4 4.8V20z"/></svg>
+                  </a>
+                  <a href="https://www.youtube.com/@ZeOrbit-Firm" aria-label="YouTube" target="_blank" rel="noreferrer">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M23 12.2s0-3.2-.4-4.6c-.2-.9-.9-1.6-1.8-1.8C19.2 5.4 12 5.4 12 5.4s-7.2 0-8.8.4c-.9.2-1.6.9-1.8 1.8C1 9 1 12.2 1 12.2s0 3.2.4 4.6c.2.9.9 1.6 1.8 1.8 1.6.4 8.8.4 8.8.4s7.2 0 8.8-.4c.9-.2 1.6-.9 1.8-1.8.4-1.4.4-4.6.4-4.6zM9.8 15.5v-6.6l6.2 3.3-6.2 3.3z"/></svg>
+                  </a>
+                </div>
+              </div>
+            ) : null}
+            </div>
+          </nav>
+        </>
       ) : null}
     </header>
   )

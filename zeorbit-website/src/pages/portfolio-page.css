@@ -115,6 +115,20 @@
 }
 
 .zo-port-section + .zo-port-section {
+  margin-top: 72px;
+}
+
+#port-websites,
+#port-apps,
+#port-ecommerce {
+  scroll-margin-top: 110px;
+}
+
+.zo-port-subhead {
+  margin-top: 36px;
+}
+
+.zo-port-section {
   margin-top: 56px;
 }
 
@@ -247,6 +261,16 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px 16px;
+}
+
+.zo-port-current {
+  display: inline-block;
+  margin-bottom: 6px;
+  color: #1E6FFF;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .zo-port-meta h2,

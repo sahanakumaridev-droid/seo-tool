@@ -37,7 +37,11 @@ import {
   PORTFOLIO,
   SERVICE_STRIPS,
 } from '../../data/premiumHome'
+import { industryPath } from '../../data/industryPages'
 import { SITE_CONTACT } from '../../data/revampContent'
+import PhoneLink from '../PhoneLink'
+import { HomeHero, HomeLogos, HomeServices, HomeWhy, HomeWork } from './HomeRevamp'
+import './home-revamp.css'
 
 const PremiumGoogleReviews = lazy(() => import('./PremiumGoogleReviews'))
 const SiteContactFinale = lazy(() => import('./SiteContactFinale'))
@@ -234,7 +238,7 @@ function ServiceStrip({ item }) {
         <div className="cz-strip-copy">
           <p className="cz-strip-label">{item.label}</p>
           <h2>{item.title}</h2>
-          <p>{item.line}</p>
+          {item.line ? <p>{item.line}</p> : null}
           <Link to={item.href} className="cz-btn-solid">
             {item.cta}
             <ArrowRight size={16} strokeWidth={2.4} />
@@ -260,196 +264,161 @@ function ServiceStrip({ item }) {
   )
 }
 
-function CaseCard({ item }) {
+const SELECTED_PROJECTS = [
+  {
+    num: '01',
+    title: 'Mobile Products',
+    copy: 'Native and cross-platform apps with real backends, clean UX, and App Store-ready delivery.',
+    href: '/portfolio#port-apps',
+    image: '/showcase/edits/mobile-products.png',
+    tone: 'blue',
+    tags: ['iOS', 'Android', 'Cross-platform'],
+  },
+  {
+    num: '02',
+    title: 'eCommerce Stores',
+    copy: 'Shopping experiences that convert — with beautiful design, secure checkout, and scalable infrastructure.',
+    href: '/portfolio#port-ecommerce',
+    image: '/showcase/pro/commerce-storefront.webp',
+    tone: 'sand',
+    tags: ['Shopify', 'WooCommerce', 'Payments'],
+  },
+  {
+    num: '03',
+    title: 'Performance Marketing',
+    copy: 'Technical SEO, paid media, and analytics platforms that show what is working — so you can scale faster.',
+    href: '/seo-ppc',
+    image: '/showcase/edits/performance-marketing.png',
+    tone: 'mint',
+    tags: ['SEO', 'Ads', 'Analytics'],
+  },
+  {
+    num: '04',
+    title: 'Premium Websites',
+    copy: 'High-converting websites with clear structure, fast load times, and SEO built in from day one.',
+    href: '/portfolio#port-websites',
+    image: '/showcase/hero-mac-ipad-product.webp',
+    tone: 'lilac',
+    tags: ['WordPress', 'Custom Web', 'Enterprise'],
+  },
+]
+
+function SelectedProjects() {
+  const scroller = useRef(null)
+  const [atStart, setAtStart] = useState(true)
+  const [atEnd, setAtEnd] = useState(false)
+
+  const sync = () => {
+    const el = scroller.current
+    if (!el) return
+    setAtStart(el.scrollLeft < 8)
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8)
+  }
+
+  useEffect(() => { sync() }, [])
+
+  const move = (dir) => {
+    const el = scroller.current
+    if (!el) return
+    const card = el.querySelector('.cz-selected-card')
+    const step = card ? card.getBoundingClientRect().width + 16 : 360
+    el.scrollBy({ left: dir * step, behavior: 'smooth' })
+  }
+
   return (
-    <Reveal eager className={`cz-case cz-case-${item.tone}${item.flip ? ' is-flip' : ''}`}>
-      <Link to={item.href} className="cz-case-link">
-        <div className={`cz-case-media${item.mediaFit === 'wide' ? ' is-wide' : ''}`}>
-          <FluidImg src={item.image} alt={item.alt || item.title} />
-          <div className="cz-case-shade" />
+    <section className="cz-selected" aria-label="Client work">
+      <div className="cz-selected-head">
+        <div>
+          <p>Client work</p>
+          <h2>Selected<br /><span>Projects</span></h2>
         </div>
-        <div className="cz-case-copy">
-          <h3>{item.title}</h3>
-          <p className="cz-case-meta">{item.meta}</p>
-          {item.copy ? <p className="cz-case-body">{item.copy}</p> : null}
-          {item.result ? <p className="cz-case-result">{item.result}</p> : null}
-          <span className="cz-case-cta">
-            View work
-            <ArrowRight size={16} strokeWidth={2.4} />
-          </span>
+        <p className="cz-selected-lead">Real ideas. Real products. From web platforms to mobile apps and eCommerce, here are some of the solutions we have built for our clients.</p>
+        <div className="cz-selected-nav">
+          <button type="button" aria-label="Previous projects" disabled={atStart} onClick={() => move(-1)}>←</button>
+          <button type="button" className="is-next" aria-label="Next projects" disabled={atEnd} onClick={() => move(1)}>→</button>
+          <Link to="/portfolio">View all projects <ArrowRight size={16} /></Link>
         </div>
-      </Link>
-    </Reveal>
+      </div>
+      <div className="cz-selected-row" ref={scroller} onScroll={sync}>
+        {SELECTED_PROJECTS.map((item) => (
+          <article key={item.num} className={`cz-selected-card is-${item.tone}`}>
+            <span className="cz-selected-num">{item.num}</span>
+            <h3>{item.title}</h3>
+            <p>{item.copy}</p>
+            <Link to={item.href}>View case study <ArrowRight size={15} /></Link>
+            <img src={item.image} alt="" />
+            <ul>
+              {item.tags.map((tag) => <li key={tag}>{tag}</li>)}
+            </ul>
+          </article>
+        ))}
+      </div>
+    </section>
   )
 }
 
 function IndustriesExplorer() {
   const items = INDUSTRIES.items
-  const [openLabel, setOpenLabel] = useState(null)
-  const openItem = items.find((item) => item.label === openLabel) || null
 
   return (
     <div className="cz-industries-explorer">
       <div className="cz-industries-grid">
         {items.map((item) => {
           const Icon = INDUSTRY_ICONS[item.icon]
-          const open = openLabel === item.label
           return (
-            <button
+            <Link
               key={item.label}
-              type="button"
-              className={`cz-industry-item${open ? ' is-open' : ''}`}
-              aria-expanded={open}
-              onClick={() => setOpenLabel(open ? null : item.label)}
+              to={industryPath(item.label)}
+              className="cz-industry-item"
             >
               <span className="cz-industry-item-icon" aria-hidden="true">
                 {Icon ? <Icon size={18} strokeWidth={1.8} /> : null}
               </span>
               <span>{item.label}</span>
-            </button>
+              <ArrowRight className="cz-industry-go" size={14} strokeWidth={2} aria-hidden />
+            </Link>
           )
         })}
       </div>
-
-      {openItem ? (
-        <div className="cz-industry-drawer is-open" aria-live="polite">
-          <div className="cz-industry-drawer-top">
-            <h3>{openItem.label}</h3>
-            <button type="button" className="cz-industry-drawer-close" onClick={() => setOpenLabel(null)}>
-              Close
-            </button>
-          </div>
-          <p>{openItem.blurb}</p>
-          <Link to="/contact#contact" className="cz-industry-drawer-cta">
-            Start a project
-            <ArrowRight size={15} strokeWidth={2.4} />
-          </Link>
-        </div>
-      ) : null}
     </div>
   )
 }
 
 export default function PremiumHome() {
-  const preferHeroVideo = usePreferMotionVideo({ allowNarrow: true })
   useHashScroll()
 
   return (
     <div className="cz-page" id="main">
       <RevampHeader />
 
-      <section id="cz-hero-dark" className="cz-hero cz-hero-film cz-hero-stagepad" aria-label="Introduction">
-        <div className="cz-hero-stagepad-frame">
-          <HeroVideo preferVideo={preferHeroVideo} />
-          <div className="cz-hero-inner cz-hero-film-inner">
-            <Reveal className="cz-hero-copy" eager>
-              <p className="cz-hero-eyebrow">{HERO.eyebrow}</p>
-              <h1 className="cz-hero-title">
-                <span className="cz-hero-title-line">Fundamental honesty</span>
-                <span className="cz-hero-title-line">is the keystone of business.</span>
-              </h1>
-              <p className="cz-hero-line">{HERO.line}</p>
-              <div className="cz-hero-cta">
-                <Link to={HERO.primaryHref} className="cz-btn-solid">
-                  {HERO.primaryCta}
-                  <ArrowRight size={18} strokeWidth={2.4} />
-                </Link>
-                <a className="cz-btn-ghost cz-hero-call" href={`tel:${SITE_CONTACT.phoneTel}`}>
-                  <Phone size={18} strokeWidth={2.4} aria-hidden />
-                  Call {SITE_CONTACT.phone}
-                </a>
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
+      <HomeHero />
+      <HomeServices />
+      <HomeWork />
+      <HomeWhy />
+      <HomeLogos />
 
-      <section className="cz-strips" aria-label="What we build">
-        <WireFrames />
-        <div className="cz-strips-rail">
-          {SERVICE_STRIPS.map((item) => (
-            <ServiceStrip key={item.id} item={item} />
-          ))}
-        </div>
-      </section>
-
-      {/* 3. WORK — image cases */}
-      <section id="work" className="cz-work">
-        <Reveal eager className="cz-work-intro">
-          <p className="cz-kicker">{PORTFOLIO.kicker}</p>
-          <h2>{PORTFOLIO.headline}</h2>
-          <Link to="/portfolio" className="cz-link">
-            See all work
-            <ArrowRight size={16} strokeWidth={2.4} />
-          </Link>
-        </Reveal>
-
-        {PORTFOLIO.items.slice(0, 2).map((item) => (
-          <CaseCard key={item.num} item={item} />
-        ))}
-      </section>
-
-      <section id="growth" className="cz-growth-band" aria-label="Digital Marketing">
-        <div className="cz-growth-band-glow" aria-hidden="true" />
-        <div className="cz-growth-band-inner">
-          <Reveal className="cz-growth-band-copy" eager>
-            <p className="cz-growth-band-kicker">Digital Marketing</p>
-            <h2>
-              Get found.
-              <span>Get chosen.</span>
-            </h2>
-            <p>
-              SEO, ads, and local growth strategies that put the right customers in front of your
-              business — with reporting you can actually act on.
-            </p>
-            <div className="cz-growth-band-stats" aria-hidden="true">
-              <div>
-                <strong>SEO</strong>
-                <span>Technical + local</span>
-              </div>
-              <div>
-                <strong>Ads</strong>
-                <span>Qualified demand</span>
-              </div>
-              <div>
-                <strong>Analytics</strong>
-                <span>Clear reporting</span>
-              </div>
-            </div>
-            <Link to="/seo-ppc" className="cz-growth-band-cta">
-              Explore growth
-              <ArrowRight size={16} strokeWidth={2.4} />
-            </Link>
-          </Reveal>
-          <Reveal className="cz-growth-band-visual" eager>
-            <SeoOrbit />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* 5. More work images */}
-      <section className="cz-work cz-work-continued" aria-label="More of our work">
-        {PORTFOLIO.items.slice(2).map((item) => (
-          <CaseCard key={item.num} item={item} />
-        ))}
-      </section>
+      <SelectedProjects />
 
       {/* 6. INDUSTRIES */}
       <section id="industries" className="cz-industries" aria-label="Industries we serve">
-        <div className="cz-industries-bg" aria-hidden="true">
-          <FluidImg src="/showcase/why-team.webp" alt="" sizes="100vw" />
-        </div>
         <div className="cz-industries-inner">
-          <Reveal className="cz-industries-head">
-            <p className="cz-industries-kicker">{INDUSTRIES.kicker}</p>
-            <h2>{INDUSTRIES.title}</h2>
-            <p>{INDUSTRIES.line}</p>
-          </Reveal>
+          <div className="cz-industries-top">
+            <Reveal className="cz-industries-head">
+              <p className="cz-industries-kicker">{INDUSTRIES.kicker}</p>
+              <h2>{INDUSTRIES.title}</h2>
+              <p>{INDUSTRIES.line}</p>
+            </Reveal>
+            <div className="cz-industries-photo">
+              <img src="/showcase/industries-boardroom.jpg" alt="" />
+            </div>
+          </div>
           <Reveal>
             <IndustriesExplorer />
           </Reveal>
+          <Link className="cz-industries-more" to="/industries">Explore all industries <ArrowRight size={16} /></Link>
         </div>
       </section>
+
 
       {/* 8. GOOGLE REVIEWS */}
       <WhenVisible minHeight={420}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, CheckCircle2, ChevronDown, Phone } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Phone } from 'lucide-react'
+import { FaqItem } from '../components/FaqAccordion'
 import RevampHeader from '../components/revamp/RevampHeader'
 import ContactForm from '../components/revamp/ContactForm'
 import SiteFooter from '../components/SiteFooter'
@@ -44,18 +45,6 @@ function usePreferMotionVideo() {
   }, [])
 
   return preferVideo
-}
-
-function FaqItem({ item, open, onToggle }) {
-  return (
-    <div className={`wds-faq-item${open ? ' is-open' : ''}`}>
-      <button type="button" className="wds-faq-q" onClick={onToggle} aria-expanded={open}>
-        <span>{item.q}</span>
-        <ChevronDown size={18} className="wds-faq-caret" />
-      </button>
-      {open ? <p className="wds-faq-a">{item.a}</p> : null}
-    </div>
-  )
 }
 
 export default function WebsiteDesignPage() {

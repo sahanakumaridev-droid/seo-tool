@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Loader2, Copy, Download, RefreshCw, Save, FileText, Calendar, Layers, CheckCircle2, Search, MapPin, Building2, Hash, Building, Home, Sparkles } from 'lucide-react'
-import { generateKeywordBlog, generateKeywordBlogBatch, getGeoAreas, getGeoCities, getGeoCounties, getGeoStates, getPage, getWriteCalendar, getWriteStats, publishToWeb, saveKeywordBlog, zeorbitArticleUrl } from '../api'
+import { Loader2, Copy, Download, RefreshCw, Save, FileText, Calendar, Layers, CheckCircle2, Search, MapPin, Building2, Hash, Building, Home, Sparkles, ChevronDown } from 'lucide-react'
+import { generateKeywordBlog, generateKeywordBlogBatch, getGeoAreas, getGeoCities, getGeoCounties, getGeoStates, getPage, getShopifyWriteCalendar, getShopifyWriteStats, getWriteCalendar, getWriteStats, publishToWeb, saveKeywordBlog, zeorbitArticleUrl } from '../api'
+import { isSrinithiMember } from '../utils/role'
+import { activeBrand, blogGenerateOptions } from '../utils/blogPublish'
+import { isShopifyEnvironment } from '../utils/appEnvironment'
+import {
+  clearWriteChannel,
+  readSavedBatch,
+  stashWritePreview,
+} from '../utils/writeChannel'
 
 function shiftMonth(month, step) {
   const [year, mon] = month.split('-').map(Number)
@@ -9,7 +17,129 @@ function shiftMonth(month, step) {
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`
 }
 
-function MonthCalendar({ month, data, onMonth }) {
+function formatPacificClock(iso) {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'America/Los_Angeles',
+    hour12: true,
+  })
+}
+
+function SrinithiTimingPanel({ timing, todayLabel, yesterdayLabel }) {
+  const [panelOpen, setPanelOpen] = useState(true)
+  const [openDays, setOpenDays] = useState({ today: true, yesterday: false })
+  if (!timing) return null
+  const sections = [
+    { key: 'today', label: todayLabel ? `Today, ${todayLabel}` : 'Today', data: timing.today },
+    { key: 'yesterday', label: yesterdayLabel ? `Yesterday, ${yesterdayLabel}` : 'Yesterday', data: timing.yesterday },
+  ]
+
+  function toggleDay(key) {
+    setOpenDays((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  const summary = sections
+    .filter((s) => s.data)
+    .map((s) => `${s.data.generated ?? 0} gen (${s.key === 'today' ? 'today' : 'yesterday'})`)
+    .join(' · ')
+
+  return (
+    <div className={`write-timing${panelOpen ? ' is-open' : ''}`}>
+      <button
+        type="button"
+        className="write-timing-main-toggle"
+        aria-expanded={panelOpen}
+        onClick={() => setPanelOpen((v) => !v)}
+      >
+        <ChevronDown size={18} className="write-timing-chev" aria-hidden />
+        <span>
+          <strong>When you generated vs published</strong>
+          {!panelOpen && summary ? <em className="write-timing-collapsed-sum">{summary}</em> : null}
+        </span>
+      </button>
+      {panelOpen ? (
+        <>
+          <p className="write-timing-sub">
+            US Pacific time. <strong className="write-badge write-badge--draft">Draft</strong> = saved in the tool, not on the site yet.
+            <strong className="write-badge write-badge--live">Live</strong> = published.
+            <strong> Wait</strong> applies only to live posts. Tap a day to expand or collapse.
+          </p>
+          {sections.map(({ key, label, data }) => {
+            if (!data) return null
+            const dayOpen = !!openDays[key]
+            const rows = data.recent || []
+            return (
+              <section key={key} className={`write-timing-block${dayOpen ? ' is-open' : ''}`}>
+                <button
+                  type="button"
+                  className="write-timing-day-toggle"
+                  aria-expanded={dayOpen}
+                  onClick={() => toggleDay(key)}
+                >
+                  <ChevronDown size={16} className="write-timing-chev" aria-hidden />
+                  <span className="write-timing-day-label">
+                    <strong>{label}</strong>
+                    <span>
+                      {data.generated ?? 0} generated · {data.published ?? 0} live · {data.pending ?? 0} draft
+                      {data.avg_wait_label ? ` · avg wait ${data.avg_wait_label}` : ''}
+                      {rows.length ? ` · showing latest ${rows.length}` : ''}
+                    </span>
+                  </span>
+                </button>
+                {dayOpen ? (
+                  !(rows.length) ? (
+                    <p className="write-timing-empty">No posts generated this day.</p>
+                  ) : (
+                    <div className="write-timing-scroll">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Post</th>
+                            <th>Status</th>
+                            <th>Generated</th>
+                            <th>Published</th>
+                            <th>Wait</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map((row) => {
+                            const isLive = row.status === 'live' || !!row.published_at
+                            return (
+                            <tr key={row.slug} className={isLive ? 'write-timing-row--live' : 'write-timing-row--draft'}>
+                              <td title={row.slug}>{row.title || row.slug}</td>
+                              <td>
+                                <span className={`write-badge${isLive ? ' write-badge--live' : ' write-badge--draft'}`}>
+                                  {isLive ? 'Live' : 'Draft'}
+                                </span>
+                              </td>
+                              <td>{formatPacificClock(row.generated_at)}</td>
+                              <td>{isLive && row.published_at ? formatPacificClock(row.published_at) : '—'}</td>
+                              <td>{isLive ? (row.wait_label || '—') : '—'}</td>
+                            </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )
+                ) : null}
+              </section>
+            )
+          })}
+        </>
+      ) : null}
+    </div>
+  )
+}
+
+function MonthCalendar({ month, data, onMonth, variant = 'gsc' }) {
+  const shopify = variant === 'shopify'
   const [year, mon] = month.split('-').map(Number)
   const first = new Date(year, mon - 1, 1)
   const days = data?.days || []
@@ -17,7 +147,7 @@ function MonthCalendar({ month, data, onMonth }) {
   const cells = [...Array(first.getDay()).fill(null), ...Array.from({ length: new Date(year, mon, 0).getDate() }, (_, index) => index + 1)]
   const label = first.toLocaleString('en-US', { month: 'long', year: 'numeric' })
   return (
-    <section className="write-cal" aria-label="Clicks, impressions, and indexed pages">
+    <section className="write-cal" aria-label={shopify ? 'Generated and published Shopify posts' : 'Clicks, impressions, and indexed pages'}>
       <div className="write-cal-head">
         <button type="button" onClick={() => onMonth(shiftMonth(month, -1))} aria-label="Previous month">‹</button>
         <strong>{label}</strong>
@@ -30,18 +160,33 @@ function MonthCalendar({ month, data, onMonth }) {
         {cells.map((day, index) => {
           if (!day) return <div key={`empty-${index}`} className="write-cal-day is-empty" />
           const key = `${month}-${String(day).padStart(2, '0')}`
-          const row = byDate[key] || { clicks: 0, impressions: 0, indexed: 0 }
+          const row = byDate[key] || { clicks: 0, impressions: 0, indexed: 0, generated: 0, published: 0 }
+          const generated = row.generated ?? row.clicks ?? 0
+          const published = row.published ?? row.impressions ?? 0
           return (
             <div key={key} className="write-cal-day">
               <b>{day}</b>
-              <span>{row.clicks} clicks</span>
-              <span>{row.impressions} impr.</span>
-              <span>{row.indexed} indexed</span>
+              {shopify ? (
+                <>
+                  <span>{generated} generated</span>
+                  <span>{published} published</span>
+                </>
+              ) : (
+                <>
+                  <span>{row.clicks} clicks</span>
+                  <span>{row.impressions} impr.</span>
+                  <span>{row.indexed} indexed</span>
+                </>
+              )}
             </div>
           )
         })}
       </div>
-      <p className="write-cal-note">Clicks and impressions come from Search Console and usually arrive two days later.</p>
+      <p className="write-cal-note">
+        {shopify
+          ? 'Generated = drafts in this tool for Shopify. Published = sent to the store from this tool.'
+          : 'Clicks and impressions come from Search Console and usually arrive two days later.'}
+      </p>
     </section>
   )
 }
@@ -55,52 +200,17 @@ function plainText(html) {
   return (box.innerText || '').replace(/\n{3,}/g, '\n\n').trim()
 }
 
-export function stashPreview(blog, batch) {
-  const payload = JSON.stringify({ blog, batch })
-  try {
-    sessionStorage.setItem('zeorbit-write-preview', payload)
-  } catch {
-    const slim = batch?.created
-      ? { ...batch, created: batch.created.map(({ content_html, ...rest }) => rest) }
-      : batch
-    sessionStorage.setItem('zeorbit-write-preview', JSON.stringify({ blog, batch: slim }))
-  }
-  if (batch?.created?.length) {
-    try {
-      sessionStorage.setItem('zeorbit-write-batch', JSON.stringify({ keyword: batch.keyword || '', batch }))
-    } catch {
-      const slim = { ...batch, created: batch.created.map(({ content_html, ...rest }) => rest) }
-      sessionStorage.setItem('zeorbit-write-batch', JSON.stringify({ keyword: batch.keyword || '', batch: slim }))
-    }
-  }
-}
-
-function savedBatch() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem('zeorbit-write-batch') || 'null')
-    if (saved?.batch?.created?.length) return saved.batch
-  } catch {
-    /* ignore broken storage */
-  }
-  try {
-    const preview = JSON.parse(sessionStorage.getItem('zeorbit-write-preview') || 'null')
-    if (preview?.batch?.created?.length) return preview.batch
-  } catch {
-    /* ignore broken storage */
-  }
-  return null
+/** @deprecated use stashWritePreview from utils/writeChannel */
+export function stashPreview(blog, batch, channel) {
+  stashWritePreview(blog, batch, channel)
 }
 
 export default function KeywordBlogPage() {
   const navigate = useNavigate()
-  const [keyword, setKeyword] = useState(() => {
-    try {
-      const saved = savedBatch()
-      return saved?.keyword || ''
-    } catch {
-      return ''
-    }
-  })
+  const shopifyFlow = isShopifyEnvironment()
+  const writeChannel = shopifyFlow ? 'shopify' : 'zeorbit'
+  const previewPath = shopifyFlow ? '/shopify/preview' : '/write/preview'
+  const [keyword, setKeyword] = useState(() => readSavedBatch(writeChannel).keyword)
   const [blog, setBlog] = useState(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(null)
@@ -128,9 +238,28 @@ export default function KeywordBlogPage() {
   const placeMenuRef = useRef(null)
   const [areaNote, setAreaNote] = useState('')
   const [chosenAreas, setChosenAreas] = useState([])
-  const [batch, setBatch] = useState(savedBatch)
+  const [batch, setBatch] = useState(() => readSavedBatch(writeChannel).batch)
   const [shownSlug, setShownSlug] = useState('')
-  const [stats, setStats] = useState(null)
+  const emptyStats = {
+    published: 0, today: 0, yesterday: 0, published_today: 0, published_yesterday: 0,
+    month: 0, crawled: 0, indexed: 0, successful: 0, tool_published: 0,
+  }
+  const [stats, setStats] = useState(emptyStats)
+
+  function formatMemberSince(iso) {
+    if (!iso) return ''
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return ''
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' })
+  }
+
+  let fallbackSince = ''
+  if (isSrinithiMember()) {
+    try {
+      fallbackSince = formatMemberSince(JSON.parse(localStorage.getItem('mp_user') || '{}').created_at)
+    } catch { /* ignore */ }
+  }
+  const memberSinceLabel = formatMemberSince(stats?.member_since) || fallbackSince
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
@@ -138,18 +267,60 @@ export default function KeywordBlogPage() {
   const [calendar, setCalendar] = useState(null)
 
   useEffect(() => {
-    getWriteStats().then((res) => setStats(res.data || null)).catch(() => setStats(null))
-  }, [batch, notice])
+    if (shopifyFlow) sessionStorage.setItem('seo_publish_dest', 'shopify')
+    else sessionStorage.removeItem('seo_publish_dest')
+    const saved = readSavedBatch(writeChannel)
+    setBatch(saved.batch)
+    setKeyword(saved.keyword)
+    setBlog(null)
+    setError('')
+    setNotice('')
+  }, [shopifyFlow, writeChannel])
 
   useEffect(() => {
     let cancelled = false
-    getWriteCalendar(calendarMonth).then((res) => {
-      if (!cancelled) setCalendar(res.data || null)
-    }).catch(() => {
-      if (!cancelled) setCalendar(null)
-    })
+    const load = shopifyFlow ? getShopifyWriteStats() : getWriteStats()
+    load
+      .then((res) => {
+        if (cancelled) return
+        const data = res.data
+        if (shopifyFlow && data?.channel !== 'shopify') {
+          setStats((s) => ({ ...emptyStats, today_label: data?.today_label || s?.today_label, yesterday_label: data?.yesterday_label || s?.yesterday_label, month_label: data?.month_label || s?.month_label }))
+          return
+        }
+        setStats(data || emptyStats)
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setStats(emptyStats)
+          const status = err?.response?.status
+          if (status === 401) {
+            setError('Session expired — sign out and sign in again to load your counts.')
+          }
+        }
+      })
     return () => { cancelled = true }
-  }, [calendarMonth])
+  }, [batch, notice, shopifyFlow])
+
+  useEffect(() => {
+    let cancelled = false
+    const load = shopifyFlow ? getShopifyWriteCalendar(calendarMonth) : getWriteCalendar(calendarMonth)
+    load
+      .then((res) => {
+        if (cancelled) return
+        const data = res.data || null
+        if (shopifyFlow && data?.channel !== 'shopify') return
+        setCalendar(data)
+      })
+      .catch(() => {
+        if (!cancelled) setCalendar(null)
+      })
+    return () => { cancelled = true }
+  }, [calendarMonth, shopifyFlow])
+
+  const draftSaveOpts = shopifyFlow
+    ? { brand: activeBrand().brand, publish_dest: 'shopify' }
+    : {}
 
   useEffect(() => {
     if (!busy) return undefined
@@ -265,9 +436,15 @@ export default function KeywordBlogPage() {
     setError('')
     setNotice('')
     try {
-      const res = await generateKeywordBlog(value, { keywordLength })
-      stashPreview({ ...res.data, entered_keyword: value }, null)
-      navigate('/write/preview')
+      const res = await generateKeywordBlog(value, blogGenerateOptions({ keywordLength, wordCount: shopifyFlow ? 750 : 800 }))
+      const blog = { ...res.data, entered_keyword: value, keyword: value }
+      stashWritePreview(blog, null, writeChannel)
+      navigate(previewPath)
+      if (shopifyFlow) {
+        saveKeywordBlog(blog, draftSaveOpts).catch(() => {
+          setNotice('Draft save failed — use Save on preview if counts do not update.')
+        })
+      }
     } catch (err) {
       const detail = err.response?.data?.detail
       setError(typeof detail === 'string' ? detail : 'The article could not be generated.')
@@ -319,6 +496,7 @@ export default function KeywordBlogPage() {
             const res = await generateKeywordBlogBatch({
               keyword: keyword.trim(),
               cities: [place],
+              ...blogGenerateOptions({ wordCount: shopifyFlow ? 750 : 800 }),
             })
             made = res.data?.created || []
             reason = res.data?.failed?.[0]?.error || reason
@@ -328,6 +506,11 @@ export default function KeywordBlogPage() {
           }
         }
         if (made.length) {
+          if (shopifyFlow) {
+            try {
+              await saveKeywordBlog({ ...made[0], keyword: keyword.trim() }, draftSaveOpts)
+            } catch { /* count may lag */ }
+          }
           created.push(made[0])
           rows[index] = { city: place.city, state: 'done' }
         } else {
@@ -339,14 +522,14 @@ export default function KeywordBlogPage() {
       const batch = { keyword: keyword.trim(), requested: places.length, created, failed }
       setBatch(batch)
       if (created.length === places.length && created[0]) {
-        stashPreview({ ...created[0], entered_keyword: keyword.trim() }, batch)
-        navigate('/write/preview')
+        stashWritePreview({ ...created[0], entered_keyword: keyword.trim() }, batch, writeChannel)
+        navigate(previewPath)
         return
       }
       if (created[0]) {
-        stashPreview({ ...created[0], entered_keyword: keyword.trim() }, batch)
+        stashWritePreview({ ...created[0], entered_keyword: keyword.trim() }, batch, writeChannel)
         setError(`${created.length} of ${places.length} posts were written. ${failed.map((item) => item.city).join(', ')} still need another try.`)
-        navigate('/write/preview')
+        navigate(previewPath)
         return
       }
       setError(failed[0]?.error || 'None of the posts could be written.')
@@ -460,7 +643,7 @@ export default function KeywordBlogPage() {
     setBatch({ ...batch, created: next })
     setNotice('Saving this edit on every city…')
     try {
-      for (const item of next) await saveKeywordBlog(item)
+      for (const item of next) await saveKeywordBlog(item, draftSaveOpts)
       setNotice(`Updated ${next.length} posts.`)
     } catch {
       setError('The edit was applied on screen, but saving every post failed.')
@@ -471,7 +654,7 @@ export default function KeywordBlogPage() {
     if (!blog) return
     setNotice('')
     try {
-      await saveKeywordBlog(blog)
+      await saveKeywordBlog(blog, draftSaveOpts)
       setNotice('Draft saved.')
     } catch (err) {
       const detail = err.response?.data?.detail
@@ -484,12 +667,25 @@ export default function KeywordBlogPage() {
       <div className="write-title">
         <span className="write-mark" aria-hidden="true"><FileText size={18} /></span>
         <div>
-          <h1>Generate Blog Posts</h1>
+          <h1>{shopifyFlow ? 'Shopify blog posts' : 'Generate Blog Posts'}</h1>
           <p>Each post takes the next template, so the layout and the article both change. Every place you select is included.</p>
+          {shopifyFlow ? (
+            <p style={{ margin: '8px 0 0', fontSize: 13, color: '#1d7a3a' }}>
+              Shopify environment — pick <strong>Single post</strong> or <strong>Multiple posts</strong>, generate, then publish to the active workspace store. No ZeOrbit Search Console on this screen.
+            </p>
+          ) : null}
         </div>
       </div>
       <div className="write-stats">
-        {[
+        {(shopifyFlow ? [
+          [FileText, 'On Shopify', stats?.published, 'Live on store'],
+          [Calendar, 'Generated', stats?.yesterday, stats?.yesterday_label ? `Yesterday, ${stats.yesterday_label}` : 'Yesterday'],
+          [Calendar, 'Generated', stats?.today, stats?.today_label ? `Today, ${stats.today_label}` : 'Today'],
+          [FileText, 'Published', stats?.published_yesterday, stats?.yesterday_label ? `Yesterday, ${stats.yesterday_label}` : 'Yesterday'],
+          [FileText, 'Published', stats?.published_today, stats?.today_label ? `Today, ${stats.today_label}` : 'Today'],
+          [Calendar, stats?.month_label || 'This month', stats?.month, 'Fragranzy drafts'],
+          [CheckCircle2, 'Via tool', stats?.tool_published ?? stats?.successful, 'Tracked publishes'],
+        ] : [
           [FileText, 'Published', stats?.published, ''],
           [Calendar, 'Generated', stats?.yesterday, stats?.yesterday_label ? `Yesterday, ${stats.yesterday_label}` : 'Yesterday'],
           [Calendar, 'Generated', stats?.today, stats?.today_label ? `Today, ${stats.today_label}` : 'Today'],
@@ -499,18 +695,38 @@ export default function KeywordBlogPage() {
           [Layers, 'Crawled', stats?.crawled, ''],
           [CheckCircle2, 'Indexed', stats?.indexed, ''],
           [CheckCircle2, 'Successful', stats?.successful, ''],
-        ].map(([Icon, label, count, when]) => (
+        ]).map(([Icon, label, count, when]) => (
           <div key={`${label}-${when}`} className="write-stat">
             <Icon size={18} />
             <div>
               <span>{label}{when ? ` - ${when}` : ''}</span>
-              <strong>{count ?? '—'}</strong>
+              <strong>{count ?? 0}</strong>
             </div>
           </div>
         ))}
       </div>
-      <p className="write-tz">Dates are US Pacific time.</p>
-      <MonthCalendar month={calendarMonth} data={calendar} onMonth={setCalendarMonth} />
+      <p className="write-tz">
+        {shopifyFlow ? 'Shopify counts only — separate from ZeOrbit Search Console. Dates are US Pacific time.' : 'Dates are US Pacific time.'}
+        {isSrinithiMember() && memberSinceLabel ? (
+          <> · Your SEO tool access started <strong>{memberSinceLabel}</strong> (US Pacific).</>
+        ) : null}
+        {isSrinithiMember() ? (
+          <> · <strong>Generated</strong> = drafts created; <strong>Published</strong> = live on site. Draft rows below are not errors — publish when ready.</>
+        ) : null}
+      </p>
+      {isSrinithiMember() && !shopifyFlow && stats?.timing ? (
+        <SrinithiTimingPanel
+          timing={stats.timing}
+          todayLabel={stats.today_label}
+          yesterdayLabel={stats.yesterday_label}
+        />
+      ) : null}
+      <MonthCalendar
+        month={calendarMonth}
+        data={calendar}
+        onMonth={setCalendarMonth}
+        variant={shopifyFlow ? 'shopify' : 'gsc'}
+      />
       <div className="write-modes">
         <div className="write-mode-group">
           <span>Post type</span>
@@ -558,7 +774,11 @@ export default function KeywordBlogPage() {
           <input
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder={keywordLength === 'short' ? 'app development' : 'best app development company in San Diego'}
+            placeholder={
+              shopifyFlow
+                ? (keywordLength === 'short' ? 'signature scent for men' : 'how to choose a long-lasting summer fragrance')
+                : (keywordLength === 'short' ? 'app development' : 'best app development company in San Diego')
+            }
             aria-label="Keyword or topic"
             className="loc-control"
           />
@@ -716,14 +936,23 @@ export default function KeywordBlogPage() {
         ) : null}
         <button type="submit" disabled={busy} className="loc-submit">
           {busy ? <Loader2 size={16} className="blog-spin" /> : <Sparkles size={16} />}
-          {busy && progress ? `${progress.done} of ${progress.total}` : 'Generate'}
+          {busy && progress ? `${progress.done} of ${progress.total}` : busy ? 'Writing…' : 'Generate'}
         </button>
-        {busy && progress ? (
+        {busy ? (
           <p className="loc-time" role="status">
             {clock(elapsed)} elapsed
-            {' · '}
-            about 3:00 left
-            {progress.rows.find((row) => row.state === 'writing') ? ` · ${progress.rows.find((row) => row.state === 'writing').city}` : ''}
+            {progress ? (
+              <>
+                {' · '}
+                about 3:00 left
+                {progress.rows.find((row) => row.state === 'writing') ? ` · ${progress.rows.find((row) => row.state === 'writing').city}` : ''}
+              </>
+            ) : (
+              <>
+                {' · '}
+                {shopifyFlow ? 'Fragranzy uses one AI pass — often 45–90s; Groq busy can take 2–3 min.' : 'Usually 1–3 minutes while the writer finishes.'}
+              </>
+            )}
           </p>
         ) : null}
         <style>{`
@@ -733,6 +962,31 @@ export default function KeywordBlogPage() {
           .write-mark { width: 36px; height: 36px; border-radius: 10px; background: #ecfdf3; color: #16a34a; display: grid; place-items: center; flex: none; }
           .write-stats { display: flex; align-items: center; gap: 0; background: #f3faf4; border-radius: 16px; padding: 14px 8px; margin-bottom: 6px; overflow-x: auto; }
           .write-tz { margin: 0 0 14px; color: #6b7280; font-size: 12px; }
+          .write-timing { border: 1px solid #d9f0df; background: #f8fdf9; border-radius: 14px; padding: 10px 12px 12px; margin-bottom: 14px; }
+          .write-timing-main-toggle, .write-timing-day-toggle { width: 100%; display: flex; align-items: flex-start; gap: 8px; border: 0; background: transparent; cursor: pointer; text-align: left; padding: 8px 6px; border-radius: 10px; color: inherit; font: inherit; }
+          .write-timing-main-toggle:hover, .write-timing-day-toggle:hover { background: #ecfdf3; }
+          .write-timing-main-toggle strong { display: block; font-size: 15px; letter-spacing: -0.02em; }
+          .write-timing-collapsed-sum { display: block; margin-top: 4px; font-size: 12px; font-style: normal; color: #6b7280; font-weight: 500; }
+          .write-timing-chev { flex-shrink: 0; margin-top: 2px; color: #16a34a; transition: transform 160ms ease; }
+          .write-timing.is-open > .write-timing-main-toggle .write-timing-chev,
+          .write-timing-block.is-open > .write-timing-day-toggle .write-timing-chev { transform: rotate(0deg); }
+          .write-timing:not(.is-open) > .write-timing-main-toggle .write-timing-chev { transform: rotate(-90deg); }
+          .write-timing-block:not(.is-open) > .write-timing-day-toggle .write-timing-chev { transform: rotate(-90deg); }
+          .write-timing-sub { margin: 0 8px 10px; font-size: 12px; color: #6b7280; }
+          .write-timing-block { margin-top: 4px; border-top: 1px solid #e3f3e7; }
+          .write-timing-day-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; min-width: 0; }
+          .write-timing-day-label span { color: #6b7280; font-size: 12px; line-height: 1.35; }
+          .write-timing-scroll { max-height: min(320px, 50vh); overflow: auto; border: 1px solid #e5efe7; border-radius: 10px; margin: 0 4px 8px; background: #fff; }
+          .write-badge { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+          .write-badge--draft { background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb; }
+          .write-badge--live { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+          .write-timing-sub .write-badge { vertical-align: baseline; margin: 0 2px; }
+          .write-timing-row--draft td { background: #fafafa; }
+          .write-timing-empty { margin: 0; font-size: 12px; color: #6b7280; }
+          .write-timing table { width: 100%; border-collapse: collapse; font-size: 12px; background: #fff; border-radius: 10px; overflow: hidden; }
+          .write-timing th, .write-timing td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef4ef; vertical-align: top; }
+          .write-timing th { color: #6b7280; font-weight: 650; background: #f3faf4; }
+          .write-timing td:first-child { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
           .write-cal { border: 1px solid #e5e7eb; border-radius: 12px; padding: 8px; margin-bottom: 14px; background: #fff; }
           .write-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font-size: 14px; }
           .write-cal-head button { width: 24px; height: 24px; border: 0; border-radius: 999px; background: #f3f4f6; cursor: pointer; font-size: 14px; }
@@ -818,8 +1072,7 @@ export default function KeywordBlogPage() {
             <button
               type="button"
               onClick={() => {
-                sessionStorage.removeItem('zeorbit-write-batch')
-                sessionStorage.removeItem('zeorbit-write-preview')
+                clearWriteChannel(writeChannel)
                 setBatch(null)
               }}
               style={btn}
@@ -835,7 +1088,7 @@ export default function KeywordBlogPage() {
                   <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>/{String(item.slug || '').replace(/^\/?blog\/?/i, '')}</div>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" onClick={() => { stashPreview({ ...item, entered_keyword: item.entered_keyword || batch?.keyword || '' }, batch); navigate('/write/preview') }} style={btn}>Preview</button>
+                  <button type="button" onClick={() => { stashWritePreview({ ...item, entered_keyword: item.entered_keyword || batch?.keyword || '' }, batch, writeChannel); navigate(previewPath) }} style={btn}>Preview</button>
                   <button type="button" onClick={() => setShownSlug((current) => current === item.slug ? '' : item.slug)} style={btn}>
                     {shownSlug === item.slug ? 'Hide' : 'Show'}
                   </button>

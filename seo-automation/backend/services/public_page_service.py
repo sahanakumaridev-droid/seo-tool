@@ -509,7 +509,7 @@ def _site_header() -> str:
 <header class="zo-site-header zo-host-header is-scrolled" id="zoArticleHeader">
   <div class="zo-topbar">
     <div class="zo-topbar-inner">
-      <a class="zo-topbar-email" href="mailto:{EMAIL}">{EMAIL}</a>
+      <p class="zo-topbar-tagline">Websites, apps &amp; SEO — U.S. businesses</p>
       <button type="button" class="zo-topbar-phone" data-zo-call="1">
         {phone_ico}<span>Call now (619) 724-9517</span>
       </button>
@@ -794,7 +794,6 @@ def _footer() -> str:
     <div class="rv-shell zo-host-footer-legal-inner">
       <p>© 2026 ZeOrbit — Websites, apps, SEO, and custom software for ambitious U.S. brands.</p>
       <div class="zo-host-footer-legal-links">
-        <a href="mailto:{EMAIL}">{EMAIL}</a>
         <button type="button" data-zo-call="1">Call now (619) 724-9517</button>
         <a href="{WEBSITE}/contact">Contact</a>
         <a href="https://www.apple.com/" rel="noopener noreferrer">Apple</a>
@@ -940,10 +939,6 @@ def _contact_finale() -> str:
             <span class="cz-finale-channel-icon" aria-hidden="true">{phone_ico}</span>
             <span class="cz-finale-channel-copy"><span>Call</span><strong>Call now (619) 724-9517</strong></span>
           </button>
-          <a class="cz-finale-channel" href="mailto:info@zeorbit.com">
-            <span class="cz-finale-channel-icon" aria-hidden="true">{mail_ico}</span>
-            <span class="cz-finale-channel-copy"><span>Email</span><strong>info@zeorbit.com</strong></span>
-          </a>
         </div>
       </div>
       <div class="cz-finale-studios" aria-label="Office locations">
@@ -1193,7 +1188,7 @@ def _vcard_html(headline: str = "", button_label: str = "", button_url: str = ""
     <p style="margin:0 0 14px;font-size:14px;color:#fff;max-width:none;">Websites, Apps, and SEO</p>
     <div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;">
       <a href="tel:+16197249517" style="display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;background:#fff;color:#1e3a8a;font-weight:700;text-decoration:none;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:currentColor;flex:0 0 auto;"><path d="M6.6 3.5h2.8l1.2 3.2-1.7 1a12 12 0 0 0 5.4 5.4l1-1.7 3.2 1.2v2.8a1.6 1.6 0 0 1-1.7 1.6A14 14 0 0 1 5 6.8a1.6 1.6 0 0 1 1.6-3.3z"/></svg><span>(619) 724-9517</span></a>
-      <a href="mailto:info@zeorbit.com" style="display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;background:#fff;color:#1e3a8a;font-weight:700;text-decoration:none;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;flex:0 0 auto;"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>info@zeorbit.com</span></a>
+      <a href="https://zeorbit.com/contact" style="display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;background:#fff;color:#1e3a8a;font-weight:700;text-decoration:none;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;flex:0 0 auto;"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>Contact form</span></a>
       <a href="https://zeorbit.com" style="display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;background:#fff;color:#1e3a8a;font-weight:700;text-decoration:none;"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;flex:0 0 auto;"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a12 12 0 0 1 0 16M12 4a12 12 0 0 0 0 16"/></svg><span>zeorbit.com</span></a>
     </div>
   </div>
@@ -1293,7 +1288,7 @@ def _polish_blog_body(body: str, featured: str = "") -> str:
         if "619" in tag or "724-9517" in tag:
             return re.sub(r'href="[^"]*"', 'href="tel:+16197249517"', tag, count=1)
         if "info@zeorbit.com" in tag:
-            return re.sub(r'href="[^"]*"', 'href="mailto:info@zeorbit.com"', tag, count=1)
+            return ""
         return tag
 
     body = re.sub(r"<style[\s\S]*?</style>", "", body, flags=re.I)
@@ -1482,12 +1477,28 @@ def render_public_html(block: SEOBlock, public_url: str = "") -> str:
     toc_html = ""
     if preserved:
         body = preserved
+        from services.ai_ask_bar import ensure_ai_ask_in_article
+
+        kw = getattr(getattr(block, "keywords", None), "primary", "") or getattr(block, "title", "") or ""
+        body = ensure_ai_ask_in_article(
+            body,
+            keyword=kw,
+            title=getattr(block, "title", "") or "",
+            public_url=public_url,
+            industry=str(getattr(block, "detected_industry", "") or ""),
+        )
     else:
         body = _build_content_html(block)
         body = re.sub(r'<div class="call-now-wrap">[\s\S]*?</div>', "", body)
-        # Never keep the old stacked Share + Ask AI chrome inside article HTML.
-        body = re.sub(r'<style>\s*\.ai-ask-wrap[\s\S]*?</style>', "", body, flags=re.I)
-        body = re.sub(r'<div class="ai-ask-wrap">[\s\S]*?</nav></div>', "", body)
+        from services.ai_ask_bar import ensure_ai_ask_in_article
+
+        kw = getattr(getattr(block, "keywords", None), "primary", "") or getattr(block, "title", "") or ""
+        body = ensure_ai_ask_in_article(
+            body,
+            keyword=kw,
+            title=getattr(block, "title", "") or "",
+            public_url=public_url,
+        )
         body = re.sub(r'<div class="share-bar"[^>]*>[\s\S]*?</div>', "", body)
         body = re.sub(r'<script type="application/ld\+json">[\s\S]*?</script>', "", body, flags=re.I)
         # Old generated schema used example.com — rewrite to the real public page URL.
@@ -2153,25 +2164,27 @@ def render_public_html(block: SEOBlock, public_url: str = "") -> str:
   }}
   .pull-quote {{ display:none; }} /* legacy pages */
 
-  .ai-ask-wrap {{ margin:8px 0 28px; padding:16px 0 4px; border-top:1px solid var(--line); }}
-  .ai-ask-kicker {{
-    font-size:12px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--faint);
-    margin:0 0 12px; font-family:var(--sans);
+  .ai-ask-wrap {{ margin:32px 0 28px; padding:8px 0; text-align:center; border:0; }}
+  .ai-ask-heading {{
+    margin:0 0 18px; font-family:var(--display); font-size:clamp(22px,3.2vw,30px); font-weight:700;
+    line-height:1.2; color:#1c305c; letter-spacing:-0.02em;
   }}
   .ai-ask-bar {{
-    margin:0; padding:0; display:flex; align-items:flex-start; gap:14px; flex-wrap:wrap;
+    margin:0 auto; padding:0; display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;
   }}
   .ai-ask-bar a {{
-    width:auto; min-width:64px; height:auto; border-radius:0; background:transparent !important; box-shadow:none;
-    display:inline-flex; flex-direction:column; align-items:center; gap:6px; text-decoration:none; color:var(--muted);
+    display:inline-flex; align-items:center; gap:10px; padding:12px 18px; min-height:48px;
+    border:1px solid #d8dee6; border-radius:12px; background:#fff !important; box-shadow:none;
+    text-decoration:none; color:#1c305c; font-family:var(--sans); font-size:15px; font-weight:600;
+    transition:border-color .15s ease, box-shadow .15s ease;
   }}
+  .ai-ask-bar a:hover {{ border-color:#9aa5b5; color:#0b1220; box-shadow:0 2px 8px rgba(28,48,92,.08); }}
   .ai-ask-bar a span.ico {{
-    width:36px; height:36px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center;
-    border:0; background:#111;
+    width:28px; height:28px; border-radius:0; display:inline-flex; align-items:center; justify-content:center;
+    border:0; background:transparent !important; flex-shrink:0;
   }}
-  .ai-ask-bar a:hover {{ transform:none; color:var(--ink); }}
-  .ai-ask-bar img {{ width:20px; height:20px; border-radius:4px; object-fit:contain; }}
-  .ai-ask-bar .ai-name {{ font-size:11px; font-weight:600; line-height:1.2; font-family:var(--sans); }}
+  .ai-ask-bar img {{ width:22px; height:22px; border-radius:4px; object-fit:contain; }}
+  .ai-ask-bar .ai-name {{ font-size:15px; font-weight:600; line-height:1.2; font-family:var(--sans); }}
 
   .share-bar {{
     margin:36px 0 8px; padding:18px 0 6px; border-top:1px solid var(--line);

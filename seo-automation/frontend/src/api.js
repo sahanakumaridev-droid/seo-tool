@@ -15,6 +15,15 @@ export function tokenExpired(token) {
   }
 }
 
+export function hasValidSession() {
+  try {
+    const token = localStorage.getItem('access_token') || localStorage.getItem('mp_token')
+    return localStorage.getItem('seo_auth') === 'true' && !!token && !tokenExpired(token)
+  } catch {
+    return false
+  }
+}
+
 export function sessionExpired() {
   localStorage.removeItem('seo_auth')
   localStorage.removeItem('access_token')
@@ -31,6 +40,10 @@ api.interceptors.request.use((config) => {
   const token = localStorage.getItem('access_token') || localStorage.getItem('mp_token')
   const url = config.url || ''
   const signingIn = url.includes('/users/login') || url.includes('/users/register')
+  if (!signingIn && localStorage.getItem('seo_auth') === 'true' && (!token || tokenExpired(token))) {
+    sessionExpired()
+    return Promise.reject(new Error('Session expired'))
+  }
   if (!signingIn && token && tokenExpired(token)) {
     sessionExpired()
     return Promise.reject(new Error('Session expired'))
@@ -38,6 +51,11 @@ api.interceptors.request.use((config) => {
   if (token && !tokenExpired(token)) {
     config.headers = config.headers || {}
     config.headers.Authorization = `Bearer ${token}`
+  }
+  const workspaceId = localStorage.getItem('seo_workspace_id')
+  if (workspaceId) {
+    config.headers = config.headers || {}
+    config.headers['X-Workspace-Id'] = workspaceId
   }
   return config
 })
@@ -85,23 +103,34 @@ export const registerUser = async ({ name, email, password, role = 'client' }) =
 export const generateKeywordBlog = (keyword, button = {}) =>
   api.post('/blog/generate', {
     keyword,
-    button_label: button.label || '',
-    button_url: button.url || '',
+    button_label: button.button_label ?? button.label ?? '',
+    button_url: button.button_url ?? button.url ?? '',
     word_count: button.wordCount || 800,
     keyword_length: button.keywordLength || 'short',
+    brand: button.brand || 'zeorbit',
   }, { timeout: 600000 })
 
 export const repairKeywordBlog = (body) =>
   api.post('/blog/repair', body, { timeout: 60000 })
 
-export const generateKeywordBlogBatch = ({ keyword, counties, cities, unique = false }) =>
-  api.post('/blog/generate-batch', { keyword, counties, cities, count: cities.length, unique }, { timeout: 1800000 })
+export const generateKeywordBlogBatch = ({ keyword, counties, cities, unique = false, brand, button_label, button_url, word_count }) =>
+  api.post('/blog/generate-batch', {
+    keyword,
+    counties,
+    cities,
+    count: cities.length,
+    unique,
+    brand: brand || 'zeorbit',
+    button_label: button_label || '',
+    button_url: button_url || '',
+    word_count: word_count || 800,
+  }, { timeout: 1800000 })
 
 export const getUsCounties = () => api.get('/locations/us-counties')
 export const getCountyCities = (state, county) =>
   api.get('/locations/county-cities', { params: { state, county, limit: 25 } })
 
-export const saveKeywordBlog = (blog) =>
+export const saveKeywordBlog = (blog, opts = {}) =>
   api.post('/blog/draft', {
     keyword: blog.keyword || blog.primary_keyword || blog.title || blog.slug,
     slug: blog.slug,
@@ -112,6 +141,8 @@ export const saveKeywordBlog = (blog) =>
     detected_industry: blog.detected_industry,
     city: blog.city || '',
     state: blog.state || '',
+    brand: blog._brand || opts.brand || '',
+    publish_dest: blog._publish_dest || opts.publish_dest || '',
   })
 
 export const generateBulk = (data) =>
@@ -219,6 +250,12 @@ export const listPostedBlogs = (skip = 0, limit = 500) =>
 
 export const getWriteStats = () => api.get('/pages/write-stats')
 
+/** Shopify mode: counts for the active workspace store blog (not ZeOrbit GSC). */
+export const getShopifyWriteStats = () => api.get('/shopify/write-stats')
+
+export const getShopifyWriteCalendar = (month) =>
+  api.get('/shopify/write-calendar', { params: { month }, timeout: 60000 })
+
 export const getWriteCalendar = (month) => api.get('/pages/write-calendar', { params: { month }, timeout: 60000 })
 
 export const bulkUpdatePublishedContent = (data) =>
@@ -240,6 +277,19 @@ export const publishToWordPress = (seoBlock, wpConfig) =>
 
 export const publishBulkToWordPress = (pages, wpConfig) =>
   api.post('/wordpress/publish/bulk', { pages, wp_config: wpConfig })
+
+export const getGbpStatus = () => api.get('/gbp/status')
+export const getGbpConfig = () => api.get('/gbp/config')
+export const saveGbpConfig = (body) => api.put('/gbp/config', body)
+export const testGbpConnection = () => api.post('/gbp/test', {})
+export const suggestGbpPost = (body) => api.post('/gbp/suggest', body)
+export const publishGbpPost = (body) => api.post('/gbp/post', body)
+
+export const listWorkspaces = () => api.get('/workspaces')
+export const getWorkspace = (id) => api.get(`/workspaces/${id}`)
+export const updateWorkspace = (id, body) => api.patch(`/workspaces/${id}`, body)
+export const beginShopifyOAuth = (workspaceId) => api.post('/shopify/oauth/begin', null, { params: { workspace_id: workspaceId } })
+export const shopifyOAuthRedirectHelp = () => api.get('/shopify/oauth/redirect-setup')
 
 export const publishToShopify = (seoBlock) =>
   api.post('/shopify/publish', seoBlock, { timeout: 60000 })
@@ -281,11 +331,14 @@ export function zeorbitArticleUrl(slugOrUrl) {
   return zeorbitBlogUrl()
 }
 
-export const publishToWeb = (seoBlock, extra = {}) =>
-  api.post('/pages/publish-web', { ...seoBlock, ...extra })
+export const publishToWeb = (seoBlock, extra = {}, { bulk = false } = {}) =>
+  api.post('/pages/publish-web', { ...seoBlock, ...extra }, { params: bulk ? { bulk: 1 } : {} })
 
 export const publishAllToWeb = (pages) =>
   api.post('/pages/publish-web/bulk', pages)
+
+export const refreshPublishedSitemaps = () =>
+  api.post('/pages/refresh-sitemaps')
 
 // ── Jobs (async bulk operations) ─────────────────────────────────
 export const startBulkGenerateJob = (data) =>

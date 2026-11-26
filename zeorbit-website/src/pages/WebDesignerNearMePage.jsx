@@ -6,6 +6,7 @@ import ContactForm from '../components/revamp/ContactForm'
 import PremiumGoogleReviews from '../components/premium/PremiumGoogleReviews'
 import { Reveal } from '../components/premium/Reveal'
 import { NEAR_ME_FAQS, SITE_URL, ZEO_LOCAL } from '../data/localBusiness'
+import FaqAccordion from '../components/FaqAccordion'
 import { SITE_CONTACT } from '../data/revampContent'
 import '../components/premium/premium-home.css'
 import './near-me-page.css'
@@ -193,14 +194,7 @@ export default function WebDesignerNearMePage() {
       <section className="zo-near-me-block zo-near-me-faq" aria-label="FAQ">
         <div className="zo-near-me-shell">
           <h2>Web designer near me — common questions</h2>
-          <div className="zo-near-me-faq-list">
-            {NEAR_ME_FAQS.map((item) => (
-              <details key={item.q} className="zo-near-me-faq-item">
-                <summary>{item.q}</summary>
-                <p>{item.a}</p>
-              </details>
-            ))}
-          </div>
+          <FaqAccordion items={NEAR_ME_FAQS} singleOpen={false} className="zo-near-me-faq-list" />
         </div>
       </section>
 

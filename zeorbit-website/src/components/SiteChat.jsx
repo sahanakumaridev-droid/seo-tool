@@ -61,8 +61,7 @@ const TOPICS = [
       'Perfect. Share a short brief — goals, timeline, and budget range — and we’ll map the next step. You can type here or jump to a free quote form.',
     followUps: [
       { id: 'quote', label: 'Open free quote form', kind: 'quote' },
-      { id: 'call', label: 'Prefer a call', kind: 'tel' },
-      { id: 'email', label: 'Email us instead', kind: 'email' },
+      { id: 'call-form', label: 'Request a call back', kind: 'quote' },
     ],
   },
 ]
@@ -95,11 +94,30 @@ export default function SiteChat() {
   const [showCapture, setShowCapture] = useState(false)
   const [captureStatus, setCaptureStatus] = useState('')
   const [savingLead, setSavingLead] = useState(false)
+  const [captcha, setCaptcha] = useState({ id: '', image: '' })
+  const [captchaAnswer, setCaptchaAnswer] = useState('')
+  const [chatStartedAt] = useState(() => Date.now())
+  const [hpWebsite, setHpWebsite] = useState('')
   const titleId = useId()
   const listRef = useRef(null)
   const inputRef = useRef(null)
   const sendingRef = useRef(false)
   const transcriptRef = useRef([])
+
+  async function loadCaptcha() {
+    const apiBase = (import.meta.env.VITE_API_URL || '/api').trim().replace(/\/$/, '')
+    try {
+      const res = await fetch(`${apiBase}/leads/captcha`)
+      if (!res.ok) return
+      const data = await res.json()
+      setCaptcha({ id: data.id || '', image: data.image || '' })
+      setCaptchaAnswer('')
+    } catch { /* ignore */ }
+  }
+
+  useEffect(() => {
+    if (open && showCapture) loadCaptcha()
+  }, [open, showCapture])
 
   useEffect(() => {
     const onOpen = (event) => {
@@ -219,36 +237,6 @@ export default function SiteChat() {
       return
     }
 
-    if (chip.kind === 'tel') {
-      setChips([])
-      setMessages((prev) => [
-        ...prev,
-        { id: `u-${Date.now()}`, role: 'user', text: chip.label },
-        {
-          id: `a-${Date.now() + 1}`,
-          role: 'assistant',
-          text: `Call us at ${SITE_CONTACT.phone} — or leave a message here and we’ll follow up.`,
-          ctaTel: SITE_CONTACT.phoneTel,
-        },
-      ])
-      return
-    }
-
-    if (chip.kind === 'email') {
-      setChips([])
-      setMessages((prev) => [
-        ...prev,
-        { id: `u-${Date.now()}`, role: 'user', text: chip.label },
-        {
-          id: `a-${Date.now() + 1}`,
-          role: 'assistant',
-          text: `Email ${SITE_CONTACT.email} anytime — or keep chatting here.`,
-          ctaMail: SITE_CONTACT.email,
-        },
-      ])
-      return
-    }
-
     if (chip.kind === 'reply' && chip.reply) {
       void handleSend(chip.label, { replyText: chip.reply, nextChips: [] })
     }
@@ -279,7 +267,10 @@ export default function SiteChat() {
           service: 'Chat inquiry',
           message: transcriptRef.current.slice(-12).join('\n') || 'Chat capture',
           page_url: typeof window !== 'undefined' ? window.location.href : '',
-          website_url: '',
+          website_url: hpWebsite,
+          captcha_id: captcha.id,
+          captcha_answer: captchaAnswer.trim(),
+          started_at: chatStartedAt,
         }),
       })
       const data = await res.json().catch(() => ({}))
@@ -305,8 +296,6 @@ export default function SiteChat() {
       setSavingLead(false)
     }
   }
-
-  const mailHref = `mailto:${SITE_CONTACT.email}?subject=${encodeURIComponent('Chat with ZeOrbit')}&body=${encodeURIComponent("Hi ZeOrbit — I'd like help with my website / app project. Here's what I need:\n\n")}`
 
   return (
     <>
@@ -355,11 +344,6 @@ export default function SiteChat() {
                         {m.cta.label}
                       </Link>
                     ) : null}
-                    {m.ctaTel ? (
-                      <a className="zo-site-chat-inline-cta" href={`tel:${m.ctaTel}`}>
-                        Call now
-                      </a>
-                    ) : null}
                     {m.ctaMail ? (
                       <a className="zo-site-chat-inline-cta" href={`mailto:${m.ctaMail}`}>
                         Send email
@@ -394,11 +378,28 @@ export default function SiteChat() {
 
             {showCapture ? (
               <form className="zo-site-chat-capture" onSubmit={saveChatLead}>
-                <input value={capture.name} onChange={(e) => setCapture((c) => ({ ...c, name: e.target.value }))} placeholder="Name (or email or phone)" autoComplete="name" />
-                <input type="email" value={capture.email} onChange={(e) => setCapture((c) => ({ ...c, email: e.target.value }))} placeholder="Email" autoComplete="email" />
-                <input type="tel" value={capture.phone} onChange={(e) => setCapture((c) => ({ ...c, phone: e.target.value }))} placeholder="U.S. phone" autoComplete="tel" />
+                <input type="text" name="website_url" value={hpWebsite} onChange={(e) => setHpWebsite(e.target.value)} tabIndex={-1} autoComplete="off" className="zo-chat-hp" aria-hidden="true" />
+                <input value={capture.name} onChange={(e) => setCapture((c) => ({ ...c, name: e.target.value }))} placeholder="Name" autoComplete="name" required />
+                <input type="email" value={capture.email} onChange={(e) => setCapture((c) => ({ ...c, email: e.target.value }))} placeholder="Email" autoComplete="email" required />
+                <input type="tel" value={capture.phone} onChange={(e) => setCapture((c) => ({ ...c, phone: e.target.value }))} placeholder="U.S. phone" autoComplete="tel" required />
+                {captcha.image ? (
+                  <div className="zo-chat-captcha">
+                    <img src={captcha.image} alt="Security code" width={160} height={50} />
+                    <button type="button" onClick={loadCaptcha} aria-label="Refresh code">
+                      ↻
+                    </button>
+                  </div>
+                ) : null}
+                <input
+                  value={captchaAnswer}
+                  onChange={(e) => setCaptchaAnswer(e.target.value.toUpperCase())}
+                  placeholder="Type code"
+                  autoComplete="off"
+                  maxLength={8}
+                  required
+                />
                 {captureStatus ? <p className="zo-site-chat-capture-status">{captureStatus}</p> : null}
-                <button type="submit" disabled={savingLead}>{savingLead ? 'Saving…' : 'Save my details'}</button>
+                <button type="submit" disabled={savingLead}>{savingLead ? 'Saving…' : 'Send'}</button>
               </form>
             ) : null}
 
@@ -423,10 +424,8 @@ export default function SiteChat() {
             </form>
 
             <footer className="zo-site-chat-footer">
-              <a href={mailHref}>Email us</a>
-              <a href={`tel:${SITE_CONTACT.phoneTel}`}>Call {SITE_CONTACT.phone}</a>
               <Link to="/contact#contact" onClick={() => setOpen(false)}>
-                Free quote
+                Contact form
               </Link>
             </footer>
           </div>

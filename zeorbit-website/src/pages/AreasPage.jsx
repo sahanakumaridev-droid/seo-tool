@@ -6,8 +6,16 @@ import SiteContactFinale from '../components/premium/SiteContactFinale'
 import SeoHead from '../components/SeoHead'
 import ContactForm from '../components/revamp/ContactForm'
 import { Reveal } from '../components/premium/Reveal'
-import { AREA_HUB, AREA_PAGES, AREA_TIER_A, AREA_TIER_B, getAreaPage } from '../data/areas'
+import {
+  AREA_FEATURED_SLUGS,
+  AREA_HUB,
+  AREA_INVENTORY,
+  AREA_PAGES,
+  getAreaPage,
+  getAreaRegionGroups,
+} from '../data/areas'
 import { SITE_CONTACT } from '../data/revampContent'
+import FaqAccordion from '../components/FaqAccordion'
 import '../components/premium/premium-home.css'
 import './areas-page.css'
 
@@ -29,20 +37,46 @@ function AreaServices({ items }) {
 function AreaFaq({ faqs }) {
   if (!faqs?.length) return null
   return (
-    <div className="zo-area-faq">
-      {faqs.map((item) => (
-        <details key={item.q} className="zo-area-faq-item">
-          <summary>{item.q}</summary>
-          <p>{item.a}</p>
-        </details>
-      ))}
-    </div>
+    <FaqAccordion items={faqs} singleOpen={false} className="zo-area-faq" />
+  )
+}
+
+function AreasInventory() {
+  const groups = getAreaRegionGroups()
+
+  return (
+    <section className="zo-areas-inventory" aria-label="Complete location page list">
+      <div className="zo-areas-shell">
+        <p className="cz-kicker">Page inventory</p>
+        <h2>All location URLs ({AREA_INVENTORY.length} pages)</h2>
+        <p className="zo-areas-lead zo-areas-inventory-lead">
+          Every link below is a live page with unique copy, services, and FAQs — not a find-and-replace city template.
+        </p>
+        {groups.map((group) => (
+          <div key={group.id} className="zo-areas-inventory-group">
+            <h3>{group.title}</h3>
+            <p className="zo-areas-inventory-desc">{group.description}</p>
+            <ul className="zo-areas-inventory-list">
+              {group.pages.map((city) => (
+                <li key={city.slug}>
+                  <Link to={`/areas/${city.slug}`}>
+                    <strong>{city.name}</strong>
+                    <span>{city.region}</span>
+                    <em>zeorbit.com/areas/{city.slug}</em>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 
 function AreasHub() {
-  const featured = AREA_TIER_A.map((slug) => AREA_PAGES[slug])
-  const more = AREA_TIER_B.map((slug) => AREA_PAGES[slug])
+  const featured = AREA_FEATURED_SLUGS.map((slug) => AREA_PAGES[slug]).filter(Boolean)
+  const groups = getAreaRegionGroups()
 
   return (
     <div className="cz-page zo-areas-page">
@@ -84,21 +118,34 @@ function AreasHub() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
 
-          <div className="zo-areas-more-block">
-            <p className="zo-areas-more-kicker">Also serving</p>
-            <div className="zo-areas-more-grid">
-              {more.map((city) => (
-                <Link key={city.slug} to={`/areas/${city.slug}`} className="zo-areas-more-card">
-                  <span>{city.region}</span>
-                  <strong>{city.name}</strong>
-                  <em>
-                    View page
-                    <ArrowRight size={14} strokeWidth={2.4} aria-hidden />
-                  </em>
-                </Link>
-              ))}
-            </div>
+      <AreasInventory />
+
+      <section className="zo-areas-region-section" aria-label="Browse by region">
+        <div className="zo-areas-shell">
+          <p className="cz-kicker">Browse by region</p>
+          <h2>San Diego, Los Angeles, San Francisco & beyond</h2>
+          <div className="zo-areas-region-stack">
+            {groups.map((group) => (
+              <Reveal key={group.id} className="zo-areas-region-block">
+                <h3>{group.title}</h3>
+                <p>{group.description}</p>
+                <div className="zo-areas-more-grid">
+                  {group.pages.map((city) => (
+                    <Link key={city.slug} to={`/areas/${city.slug}`} className="zo-areas-more-card">
+                      <span>{city.region}</span>
+                      <strong>{city.name}</strong>
+                      <em>
+                        View page
+                        <ArrowRight size={14} strokeWidth={2.4} aria-hidden />
+                      </em>
+                    </Link>
+                  ))}
+                </div>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>
@@ -141,7 +188,8 @@ function AreaCityPage({ page }) {
         <div className="zo-areas-shell zo-area-split">
           <Reveal className="zo-area-copy">
             <p className="cz-kicker">Why {page.name}</p>
-            <h2>We serve {page.name} with agency craft — not cookie-cutter templates.</h2>
+            <h2>{page.whyTitle || `Why ${page.name} businesses work with ZeOrbit`}</h2>
+            {page.localSpotlight ? <p className="zo-area-spotlight">{page.localSpotlight}</p> : null}
             <ul className="zo-area-why">
               {page.why.map((line) => (
                 <li key={line}>{line}</li>
@@ -160,7 +208,7 @@ function AreaCityPage({ page }) {
 
           <Reveal className="zo-area-side">
             <p className="cz-kicker">What we deliver</p>
-            <h2>Services for {page.name}</h2>
+            <h2>{page.servicesTitle || `Services for ${page.name}`}</h2>
             <AreaServices items={page.services} />
           </Reveal>
         </div>
@@ -169,7 +217,7 @@ function AreaCityPage({ page }) {
       <section className="zo-area-faq-section" aria-label="FAQ">
         <div className="zo-areas-shell">
           <p className="cz-kicker">FAQ</p>
-          <h2>Questions about working with us in {page.name}</h2>
+          <h2>{page.faqTitle || `Questions about ${page.name} projects`}</h2>
           <AreaFaq faqs={page.faqs} />
         </div>
       </section>
@@ -178,7 +226,7 @@ function AreaCityPage({ page }) {
         <div className="zo-areas-shell zo-area-contact-grid">
           <div>
             <p className="cz-kicker">Project inquiry</p>
-            <h2>Tell us about your {page.name} project</h2>
+            <h2>{page.contactTitle || `Tell us about your ${page.name} project`}</h2>
             <p className="zo-areas-lead">
               Share a short brief — we’ll reply with next steps. Mention {page.name} so we can route you correctly.
             </p>

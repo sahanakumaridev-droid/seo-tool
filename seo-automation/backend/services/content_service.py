@@ -5460,6 +5460,14 @@ async def generate_seo_block(
         normalize_markdown_sections(block.content or "", list(block.h2s or [])),
         directory=(kind != "blog"),
     )
+    if kind == "blog":
+        block.content = insert_internal_links(
+            block.content or "",
+            [],
+            max_links=6,
+            city=(block.city or city or "").strip(),
+            state=(block.state or state or "").strip(),
+        )
     block.intro = (block.intro or "").strip()
     if not scores_meet_floor(quality.score, kw_use):
         block = boost_block_to_floor(block)
@@ -5702,6 +5710,14 @@ def boost_block_to_floor(block: "SEOBlock") -> "SEOBlock":
         normalize_markdown_sections(content, list(getattr(block, "h2s", None) or [])),
         directory=not is_blog,
     )
+    if is_blog:
+        block.content = insert_internal_links(
+            block.content or "",
+            [],
+            max_links=6,
+            city=(block.city or "").strip(),
+            state=(block.state or "").strip(),
+        )
     block.keyword_density = kw_use
     feat_alt = ""
     if block.in_content_images:
@@ -6660,6 +6676,14 @@ def _article_block_from_fields(
         body = insert_internal_links(
             body, profile.page_inventory, max_links=5,
             preferred_urls=preferred_link_urls or [],
+            city=city, state=state,
+        )
+    elif body:
+        # Even without a page inventory, inject the guaranteed service + location links
+        body = insert_internal_links(
+            body, [], max_links=5,
+            preferred_urls=preferred_link_urls or [],
+            city=city, state=state,
         )
 
     bt = primary_keyword.title()

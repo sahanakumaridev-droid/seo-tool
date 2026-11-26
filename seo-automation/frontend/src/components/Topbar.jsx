@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Bell, Search, ChevronDown, LogOut, Menu } from 'lucide-react'
+import EnvironmentSwitcher from './EnvironmentSwitcher'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 
@@ -37,7 +38,11 @@ function signedInUser() {
   }
 }
 
-export default function Topbar({ onLogout, onMenuClick }) {
+export default function Topbar({ onLogout, onMenuClick, environment = 'zeorbit' }) {
+  const shopify = environment === 'shopify'
+  const isAdmin = (() => {
+    try { return JSON.parse(localStorage.getItem('mp_user') || '{}').role === 'admin' } catch { return false }
+  })()
   const status = useBackendStatus()
   const navigate = useNavigate()
   const [showMenu, setShowMenu] = useState(false)
@@ -66,13 +71,14 @@ export default function Topbar({ onLogout, onMenuClick }) {
         <Search size={13} style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-4)', pointerEvents: 'none' }} />
         <input
           type="text"
-          placeholder="Search contacts, companies, keywords…"
+          placeholder={shopify ? 'Search store keywords, drafts…' : 'Search contacts, companies, keywords…'}
           style={{ width: '100%', paddingLeft: 34, paddingRight: 40, paddingTop: 8, paddingBottom: 8, fontSize: 13 }}
         />
         <kbd style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', fontSize: 10, padding: '2px 5px', borderRadius: 4, color: 'var(--text-4)', background: 'var(--bg-raised)', border: '1px solid var(--border)', pointerEvents: 'none' }}>⌘K</kbd>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {isAdmin ? <EnvironmentSwitcher variant="topbar" /> : null}
         {/* API status */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, padding: '4px 10px', borderRadius: 6, color: S.color, background: S.bg, border: `1px solid ${S.border}` }}>
           <span style={{ width: 6, height: 6, borderRadius: '50%', background: S.color, flexShrink: 0, display: 'inline-block' }} />

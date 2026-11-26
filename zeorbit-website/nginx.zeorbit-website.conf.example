@@ -86,6 +86,8 @@ server {
         rewrite ^/p/(.*)$ /$1 permanent;
     }
 
+    include /etc/nginx/snippets/zeorbit-keyword-landings.conf;
+
     # SEO articles at /web-design-san-diego (keyword + city). SPA routes stay on Vite.
     # Missing/removed tool pages must return real 404 so Google drops test URLs.
     location ~ "^/(?!(?:blog|contact|portfolio|mobile-apps|custom-software|seo-ppc|website-designing|web-designer-near-me|areas|revamp-preview|us-only|health|api|assets|videos|showcase|p)(?:/|$))([a-z0-9][a-z0-9-]{2,})/?$" {

@@ -37,6 +37,8 @@ import SocialPage from './pages/SocialPage'
 import LeadsPage from './pages/LeadsPage'
 import ProspectsPage from './pages/ProspectsPage'
 import CustomPluginPage from './pages/CustomPluginPage'
+import WorkspacesPage from './pages/WorkspacesPage'
+import GbpStudioPage from './pages/GbpStudioPage'
 import NewsFeedsPage from './pages/NewsFeedsPage'
 import LeadEnginePage from './pages/LeadEnginePage'
 import InstantQuotePage from './pages/InstantQuotePage'
@@ -48,6 +50,9 @@ import ProfessionalsPage from './pages/ProfessionalsPage'
 import MessagesPage from './pages/MessagesPage'
 import CreditsPage from './pages/CreditsPage'
 import AdminPage from './pages/AdminPage'
+import ShopifyShell from './components/ShopifyShell'
+import { applyZeorbitEnvironment } from './utils/appEnvironment'
+import { hasValidSession } from './api'
 
 function useAuth() {
   const [authed, setAuthed] = useState(() => {
@@ -71,17 +76,45 @@ function useAuth() {
   return { authed, login, logout }
 }
 
+function RequireAdmin({ children }) {
+  let role = ''
+  let email = ''
+  try {
+    const u = JSON.parse(localStorage.getItem('mp_user') || '{}')
+    role = u.role || ''
+    email = (u.email || '').toLowerCase()
+  } catch { /* ignore */ }
+  const ok = String(role).toLowerCase() === 'admin' || email === 'admin' || email === 'admin@zeorbit.com'
+  if (!ok) return <Navigate to="/content" replace />
+  return children
+}
+
+function WritePageGate({ onLogout }) {
+  const location = useLocation()
+  if (new URLSearchParams(location.search).get('publish') === 'shopify') {
+    return <Navigate to="/shopify" replace />
+  }
+  return (
+    <DashboardLayout onLogout={onLogout}>
+      <KeywordBlogPage />
+    </DashboardLayout>
+  )
+}
+
 function DashboardLayout({ children, onLogout }) {
   const [navOpen, setNavOpen] = useState(false)
   const location = useLocation()
   // Close the mobile drawer on route change
   useEffect(() => { setNavOpen(false) }, [location.pathname])
+  useEffect(() => {
+    if (!location.pathname.startsWith('/shopify')) applyZeorbitEnvironment()
+  }, [location.pathname])
   return (
     <div className="crm-shell" style={{ display: 'flex', minHeight: '100vh', background: '#ffffff', color: '#1d1d1f' }}>
-      <Sidebar open={navOpen} />
+      <Sidebar open={navOpen} environment="zeorbit" />
       {navOpen && <div className="sidebar-backdrop" onClick={() => setNavOpen(false)} />}
       <div className="main-content" style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <Topbar onLogout={onLogout} onMenuClick={() => setNavOpen(v => !v)} />
+        <Topbar onLogout={onLogout} onMenuClick={() => setNavOpen(v => !v)} environment="zeorbit" />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
           <div className="dashboard-content-pad" style={{ flex: 1 }}>
             {children}
@@ -98,13 +131,13 @@ function RequireAuth({ authed, children }) {
   // after login()/onLogin() fires a navigate() in the same event handler —
   // localStorage is written synchronously, so fall back to it to avoid
   // bouncing through "/" on that first render.
-  const isAuthed = authed || localStorage.getItem('seo_auth') === 'true'
+  const isAuthed = authed || hasValidSession()
   if (!isAuthed) return <Navigate to="/login" state={{ from: location }} replace />
   return children
 }
 
 function HomeGate({ authed, onLogout }) {
-  const isAuthed = authed || localStorage.getItem('seo_auth') === 'true'
+  const isAuthed = authed || hasValidSession()
   if (!isAuthed) return <LandingPage />
   return <DashboardLayout onLogout={onLogout}><ContentPage /></DashboardLayout>
 }
@@ -170,12 +203,26 @@ export default function App() {
       } />
       <Route path="/write" element={
         <RequireAuth authed={authed}>
-          <DashboardLayout onLogout={logout}><KeywordBlogPage /></DashboardLayout>
+          <WritePageGate onLogout={logout} />
         </RequireAuth>
       } />
       <Route path="/write/preview" element={
         <RequireAuth authed={authed}>
           <DashboardLayout onLogout={logout}><BlogPreviewPage /></DashboardLayout>
+        </RequireAuth>
+      } />
+      <Route path="/shopify" element={
+        <RequireAuth authed={authed}>
+          <RequireAdmin>
+            <ShopifyShell onLogout={logout}><KeywordBlogPage /></ShopifyShell>
+          </RequireAdmin>
+        </RequireAuth>
+      } />
+      <Route path="/shopify/preview" element={
+        <RequireAuth authed={authed}>
+          <RequireAdmin>
+            <ShopifyShell onLogout={logout}><BlogPreviewPage /></ShopifyShell>
+          </RequireAdmin>
         </RequireAuth>
       } />
       <Route path="/articles" element={
@@ -237,9 +284,41 @@ export default function App() {
           <DashboardLayout onLogout={logout}><ProspectsPage /></DashboardLayout>
         </RequireAuth>
       } />
+      <Route path="/gbp-studio" element={
+        <RequireAuth authed={authed}>
+          {(() => {
+            let role = ''
+            try { role = JSON.parse(localStorage.getItem('mp_user') || '{}').role || '' } catch { /* ignore */ }
+            if (role !== 'admin') return <Navigate to="/content" replace />
+            return <DashboardLayout onLogout={logout}><GbpStudioPage /></DashboardLayout>
+          })()}
+        </RequireAuth>
+      } />
+      <Route path="/shopify-blog" element={
+        <RequireAuth authed={authed}>
+          <RequireAdmin>
+            <Navigate to="/shopify" replace />
+          </RequireAdmin>
+        </RequireAuth>
+      } />
+      <Route path="/workspaces" element={
+        <RequireAuth authed={authed}>
+          {(() => {
+            let role = ''
+            try { role = JSON.parse(localStorage.getItem('mp_user') || '{}').role || '' } catch { /* ignore */ }
+            if (role !== 'admin') return <Navigate to="/content" replace />
+            return <DashboardLayout onLogout={logout}><WorkspacesPage /></DashboardLayout>
+          })()}
+        </RequireAuth>
+      } />
       <Route path="/custom-plugin" element={
         <RequireAuth authed={authed}>
-          <DashboardLayout onLogout={logout}><CustomPluginPage /></DashboardLayout>
+          {(() => {
+            let role = ''
+            try { role = JSON.parse(localStorage.getItem('mp_user') || '{}').role || '' } catch { /* ignore */ }
+            if (role !== 'admin') return <Navigate to="/content" replace />
+            return <DashboardLayout onLogout={logout}><CustomPluginPage /></DashboardLayout>
+          })()}
         </RequireAuth>
       } />
       <Route path="/news-feeds" element={

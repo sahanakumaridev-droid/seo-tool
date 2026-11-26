@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     # Shopify Admin API. Store is the *.myshopify.com host. Blog id is optional.
     SHOPIFY_STORE: str = ""
     SHOPIFY_ACCESS_TOKEN: str = ""
+    SHOPIFY_CLIENT_ID: str = ""
+    SHOPIFY_CLIENT_SECRET: str = ""
     SHOPIFY_BLOG_ID: str = ""
     FRONTEND_URL: str = ""
     # Base URL used to build public "Publish to Web" links. If empty, it is

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" role="img" aria-label="HG">
+  <defs>
+    <linearGradient id="hgG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#115e59"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="44" height="32" rx="10" fill="url(#hgG)"/>
+  <text x="24" y="27" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="800" fill="#ecfdf5">HG</text>
+  <text x="58" y="26" font-family="system-ui,sans-serif" font-size="18" font-weight="700" fill="#0f172a">HG SEO</text>
+</svg>

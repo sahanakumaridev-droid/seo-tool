@@ -7,6 +7,9 @@ const api = axios.create({ baseURL: BASE })
 export const listBlogPosts = (skip = 0, limit = 24) =>
   api.get('/pages/blog', { params: { skip, limit } })
 
+export const listNews = (page = 1, limit = 12) =>
+  api.get('/news', { params: { page, limit } })
+
 export const getPublishedPage = (slug) =>
   api.get(`/pages/${encodeURIComponent(slug)}`)
 

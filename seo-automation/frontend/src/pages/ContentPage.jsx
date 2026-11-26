@@ -10,6 +10,7 @@ import { generateBulk, exportJson, generateSingle,
 import axios from 'axios'
 import LocationMap from '../components/LocationMap'
 import { rateContent } from '../utils/contentRating'
+import { isAppAdmin } from '../utils/role'
 
 const BUSINESS_TYPES = [
   'Web Design', 'Website Redesign', 'Small Business Web Design', 'Small Business WordPress Web Design',
@@ -130,14 +131,18 @@ function metaLenTone(n, goodMin, goodMax) {
   return { cls: 'is-ok', label: `${n} — Google-ready` }
 }
 
-const PUBLISH_TARGETS = [
+const PUBLISH_TARGETS_ALL = [
   { id: 'custom', label: 'ZeOrbit' },
   { id: 'wordpress', label: 'WordPress' },
   { id: 'shopify', label: 'Shopify' },
 ]
 
+function publishTargetsForUser() {
+  return isAppAdmin() ? PUBLISH_TARGETS_ALL : PUBLISH_TARGETS_ALL.filter((t) => t.id !== 'shopify')
+}
+
 function publishTargetLabel(id) {
-  return PUBLISH_TARGETS.find((item) => item.id === id)?.label || 'ZeOrbit'
+  return PUBLISH_TARGETS_ALL.find((item) => item.id === id)?.label || 'ZeOrbit'
 }
 
 function PublishTargetSelect({ value, onChange }) {
@@ -150,7 +155,7 @@ function PublishTargetSelect({ value, onChange }) {
         className="rounded-lg px-2 py-1.5 text-xs"
         style={{ border: '1px solid var(--border)', background: '#fff', color: '#0f172a' }}
       >
-        {PUBLISH_TARGETS.map((item) => (
+        {publishTargetsForUser().map((item) => (
           <option key={item.id} value={item.id}>{item.label}</option>
         ))}
       </select>
@@ -1008,6 +1013,9 @@ export default function ContentPage() {
   const [scheduleAt, setScheduleAt] = useState('')
   const [publishTarget, setPublishTarget] = useState('custom')
   const publishLabel = publishTargetLabel(publishTarget)
+  useEffect(() => {
+    if (!isAppAdmin() && publishTarget === 'shopify') setPublishTarget('custom')
+  }, [publishTarget])
   const [briefAiBusy, setBriefAiBusy] = useState('') // '' | 'all' | field key
   const [showAdvancedBrief, setShowAdvancedBrief] = useState(true)
   const [sdCounty, setSdCounty] = useState(null)

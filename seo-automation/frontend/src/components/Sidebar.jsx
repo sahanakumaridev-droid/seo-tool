@@ -3,15 +3,22 @@ import {
   LayoutDashboard, Search, Newspaper, TrendingUp, BarChart2,
   HelpCircle, Share2, Users, Shield,
   UserPlus, Target, ChevronDown, Megaphone, ScanSearch, Plug, Rocket, Globe2, Building2, Server,
-  Trophy, Bot, Hand, LineChart, Rss,
+  Trophy, Bot, Hand, LineChart, Rss, ShoppingBag, MapPin, ArrowLeftRight,
 } from 'lucide-react'
 import Logo from './Logo'
+import WorkspaceSwitcher from './WorkspaceSwitcher'
+import EnvironmentSwitcher from './EnvironmentSwitcher'
 import useProjectInfo from '../hooks/useProjectInfo'
+import { isAppAdmin } from '../utils/role'
 
 const CRM_NAV = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/leads',     icon: UserPlus, label: 'Contacts' },
   { to: '/prospects', icon: Building2, label: 'Prospects' },
+]
+
+const SHOPIFY_ENV_NAV = [
+  { to: '/shopify', icon: Newspaper, label: 'Generate posts' },
 ]
 
 const SEO_NAV = [
@@ -41,14 +48,26 @@ const CONTENT_AUTOMATION_NAV = [
   { to: '/news-feeds', icon: Rss,              label: 'News Feeds' },
 ]
 
+function writeNavActive(to, location) {
+  const path = location.pathname
+  const onShopify = path === '/shopify' || path.startsWith('/shopify/')
+  const onZeWrite = path === '/write' || path === '/write/preview'
+  if (to === '/shopify') return onShopify
+  if (to === '/write') return onZeWrite
+  if (to.includes('publish=shopify')) return onShopify
+  return false
+}
+
 function NavItem({ to, icon: Icon, label, end }) {
   const location = useLocation()
   const contentHome = to === '/content' && (location.pathname === '/' || location.pathname === '/landing' || location.pathname === '/revamp-preview')
+  const writeRoute = to === '/write' || to === '/shopify' || to.includes('publish=shopify')
+  const active = writeRoute ? writeNavActive(to, location) : false
   return (
     <NavLink
       to={to}
       end={end}
-      className={({ isActive }) => ((isActive || contentHome) ? 'nav-active' : 'nav-inactive')}
+      className={({ isActive }) => ((writeRoute ? active : (isActive || contentHome)) ? 'nav-active' : 'nav-inactive')}
       style={{
         display: 'flex', alignItems: 'center', gap: 8,
         padding: '7px 10px',
@@ -63,23 +82,26 @@ function NavItem({ to, icon: Icon, label, end }) {
   )
 }
 
-function isAdmin() {
-  try { return JSON.parse(localStorage.getItem('mp_user') || '{}').role === 'admin' } catch { return false }
-}
-
-export default function Sidebar({ open = false }) {
+export default function Sidebar({ open = false, environment = 'zeorbit' }) {
   const project = useProjectInfo()
-  const admin = isAdmin()
-  const projectName = project.business_name || (project.base_location ? `${project.base_location.split(',')[0]} Project` : 'New Workspace')
-  const projectSub = project.website || 'zeorbit.com'
+  const admin = isAppAdmin()
+  const shopify = environment === 'shopify'
+  const projectName = shopify
+    ? (project.business_name || 'Fragranzy')
+    : 'ZeOrbit'
+  const projectSub = shopify
+    ? (project.website || 'www.fragranzy.com')
+    : 'zeorbit.com'
 
   return (
-    <aside className={`sidebar${open ? ' open' : ''}`}>
+    <aside className={`sidebar${open ? ' open' : ''}${shopify ? ' sidebar-shopify' : ''}`}>
       <div className="sidebar-logo">
         <Logo size={34} onDark />
-        <div className="sidebar-kicker">CRM + SEO</div>
+        <div className="sidebar-kicker">{shopify ? 'Fragranzy store blog' : 'CRM + SEO'}</div>
       </div>
 
+      {admin && shopify ? <WorkspaceSwitcher /> : null}
+      {admin ? <EnvironmentSwitcher variant="sidebar" /> : null}
       <div className="sidebar-project">
         <div className="sidebar-project-btn">
           <div style={{ minWidth: 0 }}>
@@ -91,19 +113,41 @@ export default function Sidebar({ open = false }) {
       </div>
 
       <nav className="sidebar-nav">
-        <div className="sidebar-section">CRM</div>
-        {CRM_NAV.map(item => <NavItem key={item.to} {...item} />)}
-
-        <div className="sidebar-section">SEO</div>
-        {SEO_NAV.map(item => <NavItem key={item.to} {...item} />)}
-
-        <div className="sidebar-section">Content Automation</div>
-        {CONTENT_AUTOMATION_NAV.map(item => <NavItem key={item.to} {...item} />)}
-
-        {admin && (
+        {shopify ? (
           <>
-            <div className="sidebar-section">Admin</div>
-            <NavItem to="/admin" icon={Shield} label="Admin Panel" />
+            <div className="sidebar-section">Store blog</div>
+            {SHOPIFY_ENV_NAV.map((item) => <NavItem key={item.to} {...item} />)}
+            <div className="sidebar-section">CRM</div>
+            {CRM_NAV.map((item) => <NavItem key={item.to} {...item} />)}
+            <div className="sidebar-section">Switch</div>
+            <NavItem to="/write" icon={ArrowLeftRight} label="ZeOrbit" />
+            {admin ? (
+              <>
+                <div className="sidebar-section">Admin</div>
+                <NavItem to="/workspaces" icon={Building2} label="Client workspaces" />
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <div className="sidebar-section">CRM</div>
+            {CRM_NAV.map((item) => <NavItem key={item.to} {...item} />)}
+
+            <div className="sidebar-section">SEO</div>
+            {SEO_NAV.map((item) => <NavItem key={item.to} {...item} />)}
+
+            <div className="sidebar-section">Content Automation</div>
+            {CONTENT_AUTOMATION_NAV.map((item) => <NavItem key={item.to} {...item} />)}
+
+            {admin ? (
+              <>
+                <div className="sidebar-section">Admin</div>
+                <NavItem to="/gbp-studio" icon={MapPin} label="Google Business" />
+                <NavItem to="/custom-plugin" icon={Server} label="Publish servers" />
+                <NavItem to="/workspaces" icon={Building2} label="Client workspaces" />
+                <NavItem to="/admin" icon={Shield} label="Admin Panel" />
+              </>
+            ) : null}
           </>
         )}
       </nav>

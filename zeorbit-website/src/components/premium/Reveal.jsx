@@ -110,7 +110,11 @@ export function WhenVisible({ children, rootMargin = '480px', minHeight }) {
       { rootMargin },
     )
     io.observe(el)
-    return () => io.disconnect()
+    const timer = window.setTimeout(() => setShow(true), 1500)
+    return () => {
+      io.disconnect()
+      window.clearTimeout(timer)
+    }
   }, [rootMargin])
 
   return (

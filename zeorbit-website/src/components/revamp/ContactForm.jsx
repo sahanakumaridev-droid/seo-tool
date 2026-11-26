@@ -221,9 +221,11 @@ export default function ContactForm({
 
   return (
     <>
-      <div className="zo-ai-above-form">
-        <AiPlatformLinks />
-      </div>
+      {isContactPage ? null : (
+        <div className="zo-ai-above-form">
+          <AiPlatformLinks />
+        </div>
+      )}
     <div
       className={`rv-contact-card${isContactPage ? ' is-contact-page' : ''}`}
       role="region"

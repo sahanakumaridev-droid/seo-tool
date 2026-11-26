@@ -20,6 +20,7 @@ function isIntentLink(anchor) {
     return false
   }
   if (href.startsWith('tel:') || href.startsWith('mailto:')) return false
+  if (anchor.closest('.zo-host-header, .zo-mobile-nav')) return false
   return (
     href.includes('/contact') ||
     href.includes('#contact') ||
@@ -41,8 +42,8 @@ async function postIntentLead(fields) {
       contact_name: fields.name.trim(),
       email: fields.email.trim(),
       phone: fields.phone.trim(),
-      service: 'Site click',
-      message: `Clicked from ${typeof window !== 'undefined' ? window.location.pathname : ''}`,
+      service: '',
+      message: '',
       page_url: typeof window !== 'undefined' ? window.location.href : '',
       website_url: '',
     }),

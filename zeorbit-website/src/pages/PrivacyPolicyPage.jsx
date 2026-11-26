@@ -9,7 +9,7 @@ const SECTIONS = [
     title: 'Who we are',
     body: [
       `Our website address is https://zeorbit.com. ZeOrbit is a U.S. digital agency based in San Diego, California (${SITE_CONTACT.address.line1}, ${SITE_CONTACT.address.line2}).`,
-      `You can reach us at ${SITE_CONTACT.email} or ${SITE_CONTACT.phone}.`,
+      `You can reach us at zeorbit.com/contact.`,
     ],
   },
   {
@@ -50,7 +50,7 @@ const SECTIONS = [
     title: 'Your rights',
     body: [
       'Depending on where you live, you may have rights to request access to, correction of, or deletion of personal information we hold about you, or to opt out of certain processing.',
-      `To make a request, email ${SITE_CONTACT.email} with the subject line “Privacy request.” We may need to verify your identity before fulfilling the request.`,
+      'To make a request, use the contact form at zeorbit.com/contact with the subject “Privacy request.” We may need to verify your identity before fulfilling the request.',
     ],
   },
   {
@@ -68,7 +68,7 @@ const SECTIONS = [
   {
     title: 'Contact',
     body: [
-      `Questions about this Privacy Policy? Email ${SITE_CONTACT.email}, call ${SITE_CONTACT.phone}, or write to ZeOrbit, ${SITE_CONTACT.address.line1}, ${SITE_CONTACT.address.line2}.`,
+      `Questions about this Privacy Policy? Use zeorbit.com/contact or write to ZeOrbit, ${SITE_CONTACT.address.line1}, ${SITE_CONTACT.address.line2}.`,
     ],
   },
 ]

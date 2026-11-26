@@ -23,8 +23,15 @@ export const PORTFOLIO_SECTIONS = {
 
 export const PORTFOLIO_ITEMS = [
   // Websites
+  { id: 'sacramento-medical', category: 'websites', current: true, title: 'Sacramento Medical Transport', meta: 'Transport · WordPress', href: 'https://sacramentomedicaltransport.com/', image: '/from-zeorbit/portfolio/sacramento-medical.jpg', remote: '' },
+  { id: 'ab-med', category: 'websites', current: true, title: 'AB Medical Transport', meta: 'Transport · WordPress', href: 'https://abmedtransport.com/', image: '/from-zeorbit/portfolio/ab-med.png', remote: '' },
+  { id: 'sd-atm', category: 'websites', current: true, title: 'San Diego ATM Business', meta: 'Business · WordPress', href: 'https://www.sandiegoatmbusiness.com/', image: '/from-zeorbit/portfolio/sd-atm.png', remote: '' },
+  { id: 'always-ride', category: 'websites', current: true, title: 'Always Ride On Time', meta: 'Transport · WordPress', href: 'https://alwaysrideontime.com/', image: '/from-zeorbit/portfolio/always-ride.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/7.png' },
+  { id: 'matti-auto', category: 'websites', current: true, title: 'Matti Auto Sales', meta: 'Auto · WordPress', href: 'https://mattiautosales.com/', image: '/from-zeorbit/portfolio/matti-auto.png', remote: '' },
+  { id: 'compass-rose', category: 'websites', current: true, title: 'Compass Rose International', meta: 'Infrastructure · WordPress', href: 'https://compassrose-international.com/', image: '/from-zeorbit/portfolio/compass-rose.png', remote: '' },
+  { id: 'drof', category: 'websites', current: true, title: 'DROF Infrastructure', meta: 'Infrastructure · WordPress', href: 'https://drofinfrastructure.com/', image: '/from-zeorbit/portfolio/drof.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/5-1024x576.png' },
+  { id: 'extra-storage', category: 'websites', current: true, title: 'Extra Storage LG', meta: 'Storage · WordPress', href: 'https://extrastoragelg.com/', image: '/from-zeorbit/portfolio/extra-storage.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/6-1024x576.png' },
   { id: 'my-home', category: 'websites', title: 'My Home LLC', meta: 'Business · WordPress', href: 'https://myhomellcnc.com/', image: '/from-zeorbit/portfolio/my-home.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/1-1024x576.png' },
-  { id: 'always-ride', category: 'websites', title: 'Always Ride On Time', meta: 'Transport · WordPress', href: 'https://alwaysrideontime.com/', image: '/from-zeorbit/portfolio/always-ride.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/7.png' },
   { id: 'my-places', category: 'websites', title: 'My Places App', meta: 'Product · WordPress', href: 'https://myplacesapp.com/', image: '/from-zeorbit/portfolio/my-places.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/10.png' },
   { id: 'all-trim', category: 'websites', title: 'All Trim Carpentry', meta: 'Trade · WordPress', href: 'https://alltrimcarpentry.ca/', image: '/from-zeorbit/portfolio/all-trim.png', remote: 'https://zeorbit.com/wp-content/uploads/2025/07/zbit-l4-1024x576.png' },
   { id: 'dithd', category: 'websites', title: 'DITHD', meta: 'Business · WordPress', href: 'https://www.dithd.com/', image: '/from-zeorbit/portfolio/dithd.png', remote: 'https://zeorbit.com/wp-content/uploads/2025/07/Screenshot-2025-07-01-203756-1-1024x576.png' },
@@ -44,7 +51,6 @@ export const PORTFOLIO_ITEMS = [
   { id: 'kids-cfc', category: 'websites', title: 'Kids Christian Fishing Clubs', meta: 'Nonprofit · WordPress', href: 'https://www.kidschristianfishingclubs.org/', image: '/from-zeorbit/portfolio/kids-cfc.jpg', remote: 'https://zeorbit.com/wp-content/uploads/2024/04/pol7-1024x576.jpg' },
   { id: 'clairemont', category: 'websites', title: 'Clairemont Vacuum Repair', meta: 'Local service · WordPress', href: 'https://clairemontvacuumrepair.com/', image: '/from-zeorbit/portfolio/clairemont.png', remote: 'https://zeorbit.com/wp-content/uploads/2024/11/pol54-1024x609.png' },
   { id: '2s2', category: 'websites', title: '2S2', meta: 'Business · WordPress', href: 'https://2s2.com/', image: '/from-zeorbit/portfolio/2s2.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/2-1024x576.png' },
-  { id: 'drof', category: 'websites', title: 'DROF Infrastructure', meta: 'Infrastructure · WordPress', href: 'https://drofinfrastructure.com/', image: '/from-zeorbit/portfolio/drof.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/5-1024x576.png' },
   { id: 'emdr', category: 'websites', title: 'EMDR Healing Therapy', meta: 'Healthcare · WordPress', href: 'https://emdrhealingtherapy.com/', image: '/from-zeorbit/portfolio/emdr.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/11-1024x576.png' },
   { id: 'isuperclean', category: 'websites', title: 'iSuperClean', meta: 'Services · Booking', href: 'https://isuperclean.com/', image: '/from-zeorbit/portfolio/isuperclean.png', remote: 'https://zeorbit.com/wp-content/uploads/2025/10/Screenshot-2025-10-09-183351-1-1024x576.png' },
   { id: 'roots', category: 'websites', title: 'Roots & Refuge Center', meta: 'Wellness · WordPress', href: 'https://rootsandrefugecenter.com/', image: '/from-zeorbit/portfolio/roots.png', remote: 'https://zeorbit.com/wp-content/uploads/2025/07/zbit-l5-1024x576.png' },
@@ -66,7 +72,6 @@ export const PORTFOLIO_ITEMS = [
   { id: 'global-hvac', category: 'websites', title: 'Global Heating & Air', meta: 'HVAC · Local SEO', href: 'https://www.globalheatingairconditioning.com/', image: '/from-zeorbit/portfolio/global-hvac.jpg', remote: 'https://zeorbit.com/wp-content/uploads/2024/04/pol39-1024x576.jpg' },
   { id: 'milagros', category: 'websites', title: 'Milagros Fitness', meta: 'Fitness · WordPress', href: 'https://milagrosfitness.com/', image: '/from-zeorbit/portfolio/milagros.png', remote: 'https://zeorbit.com/wp-content/uploads/2024/11/pol51-1024x609.png' },
   { id: 'ai-systems', category: 'websites', title: 'AI Systems', meta: 'Technology · WordPress', href: 'https://aisystems.us/', image: '/from-zeorbit/portfolio/ai-systems.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/3-1024x576.png' },
-  { id: 'extra-storage', category: 'websites', title: 'Extra Storage LG', meta: 'Storage · WordPress', href: 'https://extrastoragelg.com/', image: '/from-zeorbit/portfolio/extra-storage.png', remote: 'https://zeorbit.com/wp-content/uploads/2026/07/6-1024x576.png' },
   { id: 'booty-pal', category: 'websites', title: 'Booty Pal', meta: 'Ecommerce · WordPress', href: 'https://bootypal.com/', image: '/from-zeorbit/portfolio/booty-pal.png', remote: 'https://zeorbit.com/wp-content/uploads/2025/10/Screenshot-2025-10-09-183554-1-1024x576.png' },
   { id: 'dc-mobile', category: 'websites', title: 'DC Mobile Auto Repair', meta: 'Auto · WordPress', href: 'https://dcmobileautorepair.com/', image: '/from-zeorbit/portfolio/dc-mobile.png', remote: 'https://zeorbit.com/wp-content/uploads/2025/07/zbit-l2-1024x576.png' },
   { id: 'cartesian', category: 'websites', title: 'Cartesian Kinetics', meta: 'Technology · WordPress', href: 'https://cartesiankinetics.com/', image: '/from-zeorbit/portfolio/cartesian.png', remote: 'https://zeorbit.com/wp-content/uploads/2025/07/zbit-l3-1024x576.png' },
@@ -89,7 +94,7 @@ export const PORTFOLIO_ITEMS = [
   { id: 'cotulla', category: 'websites', title: 'Cotulla Smiles', meta: 'Healthcare · WordPress', href: 'https://cotullasmiles.com/', image: '/from-zeorbit/portfolio/cotulla.png', remote: 'https://zeorbit.com/wp-content/uploads/2025/07/zbit-l7-1024x576.png' },
 
   // Apps
-  ...[1, 7, 2, 3, 6, 5, 4, 8].map((n) => ({
+  ...[7, 2, 3, 6, 5, 4, 8].map((n) => ({
     id: `app-${n}`,
     category: 'apps',
     title: '',

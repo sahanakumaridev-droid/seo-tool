@@ -136,7 +136,7 @@ async def stripe_webhook(request: Request, session: AsyncSession = Depends(get_s
 async def create_lead(lead: LeadCreate, request: Request, session: AsyncSession = Depends(get_session)):
     """Manually create a lead and email it to the ZeOrbit inbox."""
     public = captcha_service.is_public_source(lead.source)
-    light = (lead.source or "").strip().lower() in {"chat", "intent"}
+    light = (lead.source or "").strip().lower() == "intent"
 
     if public or light:
         if captcha_service.honeypot_tripped(lead.website_url):

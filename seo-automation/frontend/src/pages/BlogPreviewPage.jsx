@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Copy, Download, RefreshCw, Save } from 'lucide-react'
-import { generateKeywordBlog, getPage, publishToShopify, publishToWeb, publishToWordPress, repairKeywordBlog, saveKeywordBlog, zeorbitArticleUrl } from '../api'
+import { generateKeywordBlog, getPage, publishToShopify, publishToWeb, publishToWordPress, refreshPublishedSitemaps, repairKeywordBlog, saveKeywordBlog, zeorbitArticleUrl } from '../api'
 
 const NONSENSE = [
   'the first decision',
@@ -25,7 +25,10 @@ function postTopic(item) {
   const state = String(item?.state || '').trim()
   return `${keyword} in ${city}${state ? `, ${state}` : ''}`
 }
-import { stashPreview } from './KeywordBlogPage'
+import { isAppAdmin } from '../utils/role'
+import { blogGenerateOptions, blogToSeoBlock } from '../utils/blogPublish'
+import { isShopifyEnvironment } from '../utils/appEnvironment'
+import { activeWriteChannel, readWritePreview, stashWritePreview } from '../utils/writeChannel'
 
 function plainText(html) {
   const box = document.createElement('div')
@@ -63,16 +66,11 @@ function htmlFromBlocks(skeleton, blocks) {
 
 const BLOCK_LABEL = { h1: 'Title', h2: 'Heading', h3: 'Heading', h4: 'Heading', p: 'Paragraph', li: 'List item' }
 
-function readStash() {
-  try {
-    return JSON.parse(sessionStorage.getItem('zeorbit-write-preview') || 'null')
-  } catch {
-    return null
-  }
-}
-
 export default function BlogPreviewPage() {
-  const stored = readStash()
+  const shopifyFlow = isShopifyEnvironment()
+  const writeChannel = activeWriteChannel()
+  const stored = readWritePreview(writeChannel)
+  const writeBack = shopifyFlow ? '/shopify' : '/write'
   const [blog, setBlog] = useState(stored?.blog || null)
   const [batch, setBatch] = useState(stored?.batch || null)
   const [editing, setEditing] = useState(false)
@@ -81,7 +79,7 @@ export default function BlogPreviewPage() {
   const [openBlock, setOpenBlock] = useState('')
   const [busy, setBusy] = useState(false)
   const [publishing, setPublishing] = useState(false)
-  const [sendTo, setSendTo] = useState('zeorbit')
+  const sendTo = shopifyFlow ? 'shopify' : 'zeorbit'
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const repaired = useRef('')
@@ -115,10 +113,14 @@ export default function BlogPreviewPage() {
     }).catch(() => setError('That post could not be opened.'))
   }, [blog?.slug, blog?.content_html, blog?.city])
 
+  useEffect(() => {
+    if (shopifyFlow) sessionStorage.setItem('seo_publish_dest', 'shopify')
+  }, [shopifyFlow])
+
   function remember(nextBlog, nextBatch = batch) {
     setBlog(nextBlog)
     setBatch(nextBatch)
-    stashPreview(nextBlog, nextBatch)
+    stashWritePreview(nextBlog, nextBatch, writeChannel)
   }
 
   async function copy(text, label) {
@@ -147,7 +149,7 @@ export default function BlogPreviewPage() {
     setBusy(true)
     setError('')
     try {
-      const res = await generateKeywordBlog(value)
+      const res = await generateKeywordBlog(value, blogGenerateOptions())
       remember(res.data, null)
       setEditing(false)
     } catch (err) {
@@ -159,36 +161,7 @@ export default function BlogPreviewPage() {
   }
 
   function publishBody(item) {
-    return {
-      title: item.seo_title || item.title,
-      h1: item.title,
-      slug: item.slug,
-      meta_description: item.meta_description || item.title,
-      intro: '',
-      content: plainText(item.content_html),
-      content_html: item.content_html,
-      cta: 'Talk with ZeOrbit',
-      h2s: ['Guide'],
-      h3s: [],
-      city: item.city || '',
-      state: item.state || '',
-      content_type: 'blog',
-      business_type: item.detected_industry || 'ZeOrbit',
-      focus_keyword: item.primary_keyword || item.keyword,
-      keywords: {
-        primary: item.keyword || item.primary_keyword || item.title,
-        secondary: item.related_keywords || [],
-        long_tail: [],
-        near_me: [],
-      },
-      schema_markup: {},
-      faqs: [],
-      featured_image_url: '',
-      quality_score: 92,
-      readability_score: 92,
-      keyword_density: 92,
-      publishable: true,
-    }
+    return { ...blogToSeoBlock(item), publishable: true, quality_score: 92, readability_score: 92, keyword_density: 92 }
   }
 
   function destinationName() {
@@ -204,7 +177,7 @@ export default function BlogPreviewPage() {
     return err.message || fallback
   }
 
-  async function sendOne(item) {
+  async function sendOne(item, { bulk = false } = {}) {
     const body = publishBody(item)
     if (sendTo === 'wordpress') {
       const res = await publishToWordPress(body, { status: 'publish' })
@@ -212,12 +185,29 @@ export default function BlogPreviewPage() {
       return res.data.post_url || 'WordPress'
     }
     if (sendTo === 'shopify') {
+      if (!isAppAdmin()) throw new Error('Shopify publishing is for admins only.')
       const res = await publishToShopify(body)
       if (!res.data?.success) throw new Error(res.data?.error || 'Shopify publish failed.')
       return res.data.post_url || 'Shopify'
     }
-    const res = await publishToWeb(body)
+    const res = await publishToWeb(body, {}, { bulk })
     return zeorbitArticleUrl(res.data?.public_url || res.data?.slug || item.slug)
+  }
+
+  async function publishWithRetry(item, bulk = false, tries = 4) {
+    let lastErr = null
+    for (let i = 0; i < tries; i += 1) {
+      try {
+        return await sendOne(item, { bulk })
+      } catch (err) {
+        lastErr = err
+        const status = err.response?.status
+        const transient = !status || status >= 500 || status === 429 || status === 502
+        if (!transient || i >= tries - 1) throw err
+        await new Promise((r) => setTimeout(r, 500 * (i + 1)))
+      }
+    }
+    throw lastErr
   }
 
   async function publish() {
@@ -247,9 +237,17 @@ export default function BlogPreviewPage() {
           const res = await getPage(full.slug)
           full = { ...(res.data?.seo_block || {}), ...full, slug: full.slug }
         }
-        await sendOne(full)
+        await publishWithRetry(full, true)
         done += 1
         setNotice(`Published ${done} of ${items.length} to ${destinationName()}.`)
+        await new Promise((r) => setTimeout(r, 120))
+      }
+      if (sendTo === 'zeorbit') {
+        try {
+          await refreshPublishedSitemaps()
+        } catch {
+          /* sitemap refresh is best-effort */
+        }
       }
       setNotice(`Published ${done} posts to ${destinationName()}.`)
     } catch (err) {
@@ -324,14 +322,14 @@ export default function BlogPreviewPage() {
       <div style={{ maxWidth: 860, margin: '0 auto', padding: '12px 0 48px' }}>
         <h1 style={{ fontSize: 28, margin: '0 0 8px' }}>Preview</h1>
         <p style={{ color: '#475569' }}>Generate a post first, then the preview opens here.</p>
-        <Link to="/write" style={{ color: '#1d1d1f', fontWeight: 700 }}>Back to generate</Link>
+        <Link to={writeBack} style={{ color: '#1d1d1f', fontWeight: 700 }}>Back to generate</Link>
       </div>
     )
   }
 
   return (
     <div style={{ maxWidth: 860, margin: '0 auto', padding: '12px 0 48px' }}>
-      <Link to="/write" style={{ color: '#475569', fontSize: 14, textDecoration: 'none' }}>← Back to generate</Link>
+      <Link to={writeBack} style={{ color: '#475569', fontSize: 14, textDecoration: 'none' }}>← Back to generate</Link>
       <h1 style={{ fontSize: 28, letterSpacing: '-0.03em', margin: '12px 0 16px' }}>Preview</h1>
       {batch?.created?.length > 1 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
@@ -348,14 +346,6 @@ export default function BlogPreviewPage() {
           <button type="button" onClick={() => copy(plainText(blog.content_html), 'Plain text')} style={btn}>Copy plain text</button>
           <button type="button" onClick={download} style={btn}><Download size={14} /> Download HTML</button>
           <button type="button" onClick={regenerate} disabled={busy} style={btn}><RefreshCw size={14} /> Regenerate</button>
-          <label style={{ ...btn, cursor: 'default' }}>
-            Send to
-            <select value={sendTo} onChange={(e) => setSendTo(e.target.value)} aria-label="Send to" style={sendSelect}>
-              <option value="zeorbit">ZeOrbit</option>
-              <option value="wordpress">WordPress</option>
-              <option value="shopify">Shopify</option>
-            </select>
-          </label>
           <button type="button" onClick={publish} disabled={publishing} style={{ ...btn, background: '#1d1d1f', color: '#fff', borderColor: '#1d1d1f' }}>
             {publishing ? 'Publishing…' : `Publish to ${destinationName()}`}
           </button>
@@ -448,6 +438,14 @@ export default function BlogPreviewPage() {
           .blog-html p { margin: 0 0 12px; }
           .blog-html img.blog-hero { width: 100%; height: 320px; object-fit: cover; border-radius: 16px; margin: 4px 0 18px; display: block; }
           .blog-html .blog-cta { display: inline-flex; align-items: center; background: #1d1d1f; color: #fff; text-decoration: none; border-radius: 999px; padding: 12px 18px; font-weight: 650; }
+          .blog-html .ai-ask-wrap { margin: 32px 0 28px; text-align: center; }
+          .blog-html .ai-ask-heading { margin: 0 0 18px; font-size: clamp(22px, 3.2vw, 30px); font-weight: 700; color: #1c305c; letter-spacing: -0.02em; }
+          .blog-html .ai-ask-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+          .blog-html .ai-ask-bar a { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; min-height: 48px; border: 1px solid #d8dee6; border-radius: 12px; background: #fff; text-decoration: none; color: #1c305c; font-size: 15px; font-weight: 600; font-family: system-ui, -apple-system, sans-serif; }
+          .blog-html .ai-ask-bar a:hover { border-color: #9aa5b5; box-shadow: 0 2px 8px rgba(28,48,92,.08); }
+          .blog-html .ai-ask-bar .ico { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; flex-shrink: 0; }
+          .blog-html .ai-ask-bar .ico svg { width: 22px !important; height: 22px !important; max-width: 22px; display: block; }
+          .blog-html .ai-ask-bar svg { width: 22px !important; height: 22px !important; max-width: 22px; }
         `}</style>
       </article>
     </div>
@@ -458,9 +456,6 @@ const field = { border: '1px solid #d6d6d8', borderRadius: 10, padding: '12px 14
 const btn = {
   border: '1px solid #d6d6d8', background: '#fff', borderRadius: 8, padding: '8px 12px',
   display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-}
-const sendSelect = {
-  border: 'none', background: 'transparent', fontSize: 13, fontWeight: 700, color: '#1d1d1f', cursor: 'pointer',
 }
 const card = { background: '#f6f6f7', borderRadius: 12, padding: 16 }
 const kicker = { fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#64748b', fontWeight: 700 }

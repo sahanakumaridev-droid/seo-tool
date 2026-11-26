@@ -1,0 +1,78 @@
+/* Shared FAQ accordion — service, area, and blog pages */
+.wds-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wds-faq-item {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wds-faq-item.is-open {
+  border-color: rgba(255, 90, 78, 0.35);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+}
+
+.wds-faq-q {
+  width: 100%;
+  appearance: none;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0b1220;
+}
+
+.wds-faq-q span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wds-faq-caret {
+  flex-shrink: 0;
+  color: #64748b;
+  transition: transform 0.3s ease, color 0.2s ease;
+  pointer-events: none;
+}
+
+.wds-faq-item.is-open .wds-faq-caret {
+  transform: rotate(180deg);
+  color: #ff5a4e;
+}
+
+.wds-faq-a {
+  margin: 0;
+  padding: 0 20px 20px;
+  color: #526078;
+  font-size: 15px;
+  line-height: 1.6;
+  animation: wds-faq-in 0.28s ease;
+}
+
+.wds-faq-a p {
+  margin: 0;
+}
+
+@keyframes wds-faq-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .wds-faq-q {
+    padding: 16px;
+    font-size: 15px;
+  }
+}

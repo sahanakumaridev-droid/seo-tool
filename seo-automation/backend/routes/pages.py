@@ -1,9 +1,17 @@
 from fastapi import APIRouter, HTTPException, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
-from auth import get_optional_user
+from sqlalchemy import delete, func, select
+from auth import get_current_active_user, get_optional_user
 from db import get_session, PageRecord, PublishedUrlRecord
-from services.post_owner import claim_slug, owner_clause
+from services.post_owner import claim_slug, normalize_owner, owner_clause
+from services.write_stats_dates import (
+    build_timing_window,
+    count_published_on_day,
+    local_bounds,
+    on_local_day,
+    slug_from_url,
+    when_local,
+)
 from services.content_service import generate_seo_block
 from services.slug_utils import article_slug
 from models.schemas import SEOBlock
@@ -268,6 +276,7 @@ async def publish_to_web(
     user=Depends(get_optional_user),
     session: AsyncSession = Depends(get_session),
     force: bool = False,
+    bulk: bool = False,
 ):
     """Save an already-generated page and expose it at a public /{slug} URL.
 
@@ -281,6 +290,18 @@ async def publish_to_web(
 
     from services.zeorbit_local_seo import apply_zip_faq_only
     apply_zip_faq_only(block, getattr(block, "city", "") or "", getattr(block, "state", "") or "", getattr(block, "zip", "") or "")
+
+    if (getattr(block, "content_type", "") or "").lower() in ("blog", "post"):
+        from services.internal_linking_service import apply_internal_links_to_block
+        patched = apply_internal_links_to_block(
+            block.model_dump(),
+            city=getattr(block, "city", "") or "",
+            state=getattr(block, "state", "") or "",
+        )
+        if patched.get("content"):
+            block.content = patched["content"]
+        if patched.get("content_html"):
+            block.content_html = patched["content_html"]
 
     q = float(getattr(block, "quality_score", None) or getattr(block, "readability_score", None) or 0)
     kw = float(getattr(block, "keyword_density", None) or 0)
@@ -383,7 +404,17 @@ async def publish_to_web(
             owner_email=owner,
             seo_block=block.model_dump(),
         ))
-    await session.commit()
+    import asyncio
+    from sqlalchemy.exc import OperationalError
+
+    for attempt in range(6):
+        try:
+            await session.commit()
+            break
+        except OperationalError as exc:
+            if "locked" not in str(exc).lower() or attempt >= 5:
+                raise
+            await asyncio.sleep(0.35 * (attempt + 1))
 
     public_url = f"{_public_base(request)}/{slug}"
     if hold_for_schedule:
@@ -397,13 +428,27 @@ async def publish_to_web(
             "publishable": block.publishable,
         }
 
-    indexing = await track_public_publish(url=public_url, block=block, session=session)
-    ads = await maybe_auto_create_ads(public_url=public_url, block=block)
-    try:
-        from services.sitemap_service import persist_live_sitemaps
-        await persist_live_sitemaps(session, site_base=_public_base(request))
-    except Exception:
-        pass
+    if bulk:
+        indexing = {"indexing": "deferred", "detail": "bulk publish"}
+        ads = None
+    else:
+        indexing = await track_public_publish(url=public_url, block=block, session=session)
+        ads = await maybe_auto_create_ads(public_url=public_url, block=block)
+        try:
+            from services.sitemap_service import persist_live_sitemaps
+            await persist_live_sitemaps(session, site_base=_public_base(request))
+        except Exception:
+            pass
+        if existing:
+            from sqlalchemy.orm.attributes import flag_modified
+
+            stamp = datetime.now(timezone.utc).isoformat()
+            data = dict(existing.seo_block) if isinstance(existing.seo_block, dict) else {}
+            data["_published_at"] = stamp
+            existing.seo_block = data
+            flag_modified(existing, "seo_block")
+            existing.updated_at = datetime.now(timezone.utc)
+            await session.commit()
 
     return {
         "slug": slug,
@@ -481,6 +526,15 @@ async def publish_to_web_bulk(
             continue
         indexing = await track_public_publish(url=public_url, block=block, session=session)
         ads = await maybe_auto_create_ads(public_url=public_url, block=block)
+        if existing:
+            from sqlalchemy.orm.attributes import flag_modified
+
+            stamp = datetime.now(timezone.utc).isoformat()
+            data = dict(existing.seo_block) if isinstance(existing.seo_block, dict) else {}
+            data["_published_at"] = stamp
+            existing.seo_block = data
+            flag_modified(existing, "seo_block")
+            existing.updated_at = datetime.now(timezone.utc)
         published.append({
             "slug": slug, "city": block.city, "state": block.state,
             "title": block.title, "public_url": public_url,
@@ -665,27 +719,14 @@ async def save_block(req: SaveBlockRequest, session: AsyncSession = Depends(get_
 @router.get("/write-stats")
 async def write_stats(
     session: AsyncSession = Depends(get_session),
-    user=Depends(get_optional_user),
+    user=Depends(get_current_active_user),
 ):
-    """Counts for the Generate blog screen: published, today, this month, crawled, successful."""
-    local = ZoneInfo("America/Los_Angeles")
-    now = datetime.now(local)
-    start_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    start_yesterday = start_day - timedelta(days=1)
-    start_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    today_label = now.strftime("%b %d").replace(" 0", " ")
-    yesterday_label = start_yesterday.strftime("%b %d").replace(" 0", " ")
-
-    def _when(value):
-        if value is None:
-            return None
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=timezone.utc)
-        return value.astimezone(local)
+    """Counts for the Generate blog screen (requires sign-in — member totals, not public zeros)."""
+    local, _now, start_day, start_yesterday, start_month, labels = local_bounds()
+    end_today = start_day + timedelta(days=1)
 
     def _on_day(value, start, end):
-        stamp = _when(value)
-        return bool(stamp and start <= stamp < end)
+        return on_local_day(value, start, end, local)
 
     owned_pages = (await session.execute(
         select(PageRecord).where(owner_clause(getattr(user, "email", None)))
@@ -707,54 +748,63 @@ async def write_stats(
             return True
         return "crawl" in coverage or coverage == "indexed" or "submitted and indexed" in coverage
 
-    if not live:
-        pages = owned_pages
-        blogs = []
-        for page in pages:
-            block = page.seo_block if isinstance(page.seo_block, dict) else {}
-            if block.get("content_html") or (block.get("content_type") or "").lower() in ("blog", "post"):
-                blogs.append(page)
-        return {
-            "published": len(blogs),
-            "today": sum(1 for page in blogs if _on_day(page.created_at, start_day, start_day + timedelta(days=1))),
-            "yesterday": sum(1 for page in blogs if _on_day(page.created_at, start_yesterday, start_day)),
-            "published_today": 0,
-            "published_yesterday": 0,
-            "month": sum(1 for page in blogs if _when(page.created_at) and _when(page.created_at) >= start_month),
-            "today_label": today_label,
-            "yesterday_label": yesterday_label,
-            "month_label": now.strftime("%B"),
-            "timezone": "US Pacific",
-            "crawled": 0,
-            "indexed": 0,
-            "successful": len(blogs),
-        }
-
     pages = owned_pages
-    written = []
+    blogs = []
     for page in pages:
         block = page.seo_block if isinstance(page.seo_block, dict) else {}
         if block.get("content_html") or (block.get("content_type") or "").lower() in ("blog", "post"):
-            written.append(page)
-    today_count = sum(1 for page in written if _on_day(page.created_at, start_day, start_day + timedelta(days=1)))
-    yesterday_count = sum(1 for page in written if _on_day(page.created_at, start_yesterday, start_day))
-    month_count = sum(1 for page in written if _when(page.created_at) and _when(page.created_at) >= start_month)
+            blogs.append(page)
 
-    return {
-        "published": len(live),
+    url_by_slug: dict[str, PublishedUrlRecord] = {}
+    for row in live:
+        slug = slug_from_url(row.url or "")
+        if slug and slug in owned_slugs:
+            prev = url_by_slug.get(slug)
+            if prev is None or when_local(row.updated_at or row.created_at, local) > when_local(
+                prev.updated_at or prev.created_at, local
+            ):
+                url_by_slug[slug] = row
+
+    today_count = sum(1 for page in blogs if _on_day(page.created_at, start_day, end_today))
+    yesterday_count = sum(1 for page in blogs if _on_day(page.created_at, start_yesterday, start_day))
+    month_count = sum(1 for page in blogs if when_local(page.created_at, local) and when_local(page.created_at, local) >= start_month)
+
+    extra: dict = {}
+    owner = normalize_owner(getattr(user, "email", None))
+    if owner == "srinithi" and user and getattr(user, "email", None):
+        from db_marketplace import UserRecord
+
+        ident = (user.email or "").strip().lower()
+        q = select(UserRecord).where(
+            (func.lower(UserRecord.email) == ident) | (func.lower(UserRecord.email) == "srinithi@zeorbit.com")
+        )
+        account = (await session.execute(q)).scalar_one_or_none()
+        if account and account.created_at:
+            extra["member_since"] = account.created_at.astimezone(timezone.utc).isoformat()
+        extra["stats_scope"] = "srinithi"
+        extra["timing"] = {
+            "today": build_timing_window(blogs, url_by_slug, start_day, end_today, local, sample_limit=30),
+            "yesterday": build_timing_window(blogs, url_by_slug, start_yesterday, start_day, local, sample_limit=30),
+        }
+
+    payload = {
+        "authenticated": True,
+        "published": len(live) if live else len(blogs),
         "today": today_count,
         "yesterday": yesterday_count,
-        "published_today": sum(1 for row in live if _on_day(row.created_at, start_day, start_day + timedelta(days=1))),
-        "published_yesterday": sum(1 for row in live if _on_day(row.created_at, start_yesterday, start_day)),
+        "published_today": count_published_on_day(blogs, url_by_slug, start_day, end_today, local),
+        "published_yesterday": count_published_on_day(blogs, url_by_slug, start_yesterday, start_day, local),
         "month": month_count,
-        "today_label": today_label,
-        "yesterday_label": yesterday_label,
-        "month_label": now.strftime("%B"),
-        "timezone": "US Pacific",
+        "today_label": labels["today_label"],
+        "yesterday_label": labels["yesterday_label"],
+        "month_label": labels["month_label"],
+        "timezone": labels["timezone"],
         "crawled": sum(1 for row in live if _crawled(row)),
         "indexed": sum(1 for row in live if (row.status or "").lower() == "indexed" or "submitted and indexed" in (row.coverage_state or "").lower() or (row.coverage_state or "").lower() == "indexed"),
-        "successful": sum(1 for row in live if (row.status or "").lower() in ("published", "success", "live", "indexed", "crawled")),
+        "successful": sum(1 for row in live if (row.status or "").lower() in ("published", "success", "live", "indexed", "crawled")) if live else len(blogs),
+        **extra,
     }
+    return payload
 
 
 @router.get("/write-calendar")
@@ -1160,7 +1210,7 @@ async def get_page(slug: str, session: AsyncSession = Depends(get_session)):
     if isinstance(block, dict) and block.get("content_html"):
         from routes.blog import _only_opening_image
         from services.public_page_service import collapse_article_ctas, drop_banned_sections
-        from services.public_page_service import _keyword_in_body
+        from routes.blog import _balance_keyword as _keyword_in_body
         keyword = str(block.get("primary_keyword") or block.get("keyword") or block.get("focus_keyword") or block.get("title") or "").split("|")[0]
         html = collapse_article_ctas(drop_banned_sections(_only_opening_image(block.get("content_html") or "")))
         from routes.blog import _is_length_template, _pack, _repair_topic, _safe_keyword_draft, _split_html_paragraphs
@@ -1194,6 +1244,15 @@ async def get_page(slug: str, session: AsyncSession = Depends(get_session)):
                 await session.commit()
             except Exception:
                 pass
+        from services.ai_ask_bar import ensure_ai_ask_in_article
+
+        html = ensure_ai_ask_in_article(
+            html,
+            keyword=keyword,
+            title=str(block.get("title") or ""),
+            public_url=f"{_reader_base()}/{row.slug}",
+            industry=str(block.get("detected_industry") or ""),
+        )
         block = {**block, "content_html": _keyword_in_body(html, keyword)}
     return {
         "id": row.id,
@@ -1205,6 +1264,17 @@ async def get_page(slug: str, session: AsyncSession = Depends(get_session)):
         "public_url": f"{_reader_base()}/{row.slug}",
         "created_at": row.created_at.isoformat() if row.created_at else None,
     }
+
+@router.post("/refresh-sitemaps", response_model=dict)
+async def refresh_sitemaps(session: AsyncSession = Depends(get_session)):
+    """Rebuild sitemap files after a long bulk publish (skips per-item GSC during bulk=1)."""
+    try:
+        from services.sitemap_service import persist_live_sitemaps
+        await persist_live_sitemaps(session, site_base=LIVE_SITE)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    return {"ok": True}
+
 
 @router.delete("/{slug}")
 async def delete_page(slug: str, session: AsyncSession = Depends(get_session)):

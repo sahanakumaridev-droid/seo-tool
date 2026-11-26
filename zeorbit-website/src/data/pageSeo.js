@@ -42,7 +42,7 @@ export const PAGE_SEO = {
   '/contact': {
     title: 'Contact ZeOrbit — Websites, Apps & Growth',
     description:
-      'Talk with ZeOrbit about a website, mobile app, SEO, or custom software project. Call +1 (619) 724-9517 or email info@zeorbit.com. San Diego, CA 92117.',
+      'Talk with ZeOrbit about a website, mobile app, SEO, or custom software project. Call +1 (619) 724-9517 or use zeorbit.com/contact. San Diego, CA 92117.',
     image: DEFAULT_OG_IMAGE,
   },
   '/blog': {

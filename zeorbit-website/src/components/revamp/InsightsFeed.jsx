@@ -185,7 +185,7 @@ export default function InsightsFeed({
         ) : null}
         {!loading && posts.length === 0 && !useFallback ? (
           <p className="rv-insights-status">
-            No published articles yet. Publish from the ZeOrbit SEO tool to populate this feed.
+            No published articles yet. Check back soon.
           </p>
         ) : null}
 
@@ -197,7 +197,7 @@ export default function InsightsFeed({
 
         {showViewAll ? (
           <div className="rv-insights-more">
-            <a className="btn btn-secondary" href="/blog">
+            <a className="btn btn-secondary" href="/blogs">
               View all blog posts <ArrowRight size={16} />
             </a>
           </div>
@@ -225,7 +225,7 @@ export default function InsightsFeed({
 
       {!loading && posts.length === 0 && !useFallback ? (
         <p className="rv-insights-status">
-          No published articles yet. Publish from the ZeOrbit SEO tool to populate this feed.
+            No published articles yet. Check back soon.
         </p>
       ) : null}
 

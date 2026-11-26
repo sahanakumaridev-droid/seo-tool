@@ -137,6 +137,262 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
+  .workspace-switcher {
+    position: relative;
+    padding: 8px 8px 0;
+    flex-shrink: 0;
+  }
+  .workspace-switcher-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(29, 122, 58, 0.22);
+    color: #e8f5ec;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .workspace-switcher-menu {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: calc(100% - 2px);
+    z-index: 40;
+    background: #1a1f2e;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+  }
+  .workspace-switcher-menu button {
+    text-align: left;
+    border: none;
+    background: transparent;
+    color: #e5e7eb;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .workspace-switcher-menu button strong { font-size: 12px; }
+  .workspace-switcher-menu button span { font-size: 10px; color: #9ca3af; }
+  .workspace-switcher-menu button.is-active,
+  .workspace-switcher-menu button:hover {
+    background: rgba(255,255,255,0.08);
+  }
+  .env-switch-sidebar {
+    padding: 4px 8px 8px;
+    flex-shrink: 0;
+  }
+  .env-switch-sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9ca3af;
+    margin: 0 2px 6px;
+  }
+  .env-switch-seg {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+  }
+  .env-switch-seg--dark {
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .env-switch-seg--light {
+    background: #f3f4f6;
+    border: 1px solid var(--border);
+  }
+  .env-switch-seg button {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 7px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .env-switch-seg--dark button {
+    background: transparent;
+    color: #cbd5e1;
+  }
+  .env-switch-seg--dark button.is-active {
+    background: rgba(29, 122, 58, 0.45);
+    color: #ecfdf3;
+  }
+  .env-switch-seg--light button {
+    background: transparent;
+    color: #64748b;
+  }
+  .env-switch-seg--light button.is-active {
+    background: #fff;
+    color: #166534;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  .env-switch-login {
+    margin-bottom: 4px;
+  }
+  .env-switch-login-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+    margin: 0 0 8px;
+  }
+  .env-switch-login-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .env-switch-login-row button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-raised);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-1);
+    text-align: left;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .env-switch-login-row button.is-active {
+    border-color: #22c55e;
+    box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
+    background: rgba(34, 197, 94, 0.06);
+  }
+  .env-switch-login-hint {
+    margin: 8px 0 0;
+    font-size: 11px;
+    color: var(--text-4);
+    line-height: 1.4;
+  }
+  .workspaces-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+    gap: 20px;
+  }
+  .shopify-studio {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 8px 0 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .shopify-studio-head {
+    margin-bottom: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .shopify-studio-head > div { flex: 1; min-width: 200px; }
+  .shopify-studio-pill { margin-left: auto; align-self: center; }
+  .shopify-studio-hero { margin-top: 0; }
+  .shopify-studio-connect-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1d1d1f;
+    cursor: pointer;
+    text-align: left;
+  }
+  .shopify-studio-connect-toggle .is-open { transform: rotate(180deg); }
+  .shopify-studio-connect-body {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #e8e8ed;
+  }
+  .shopify-studio-block h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .shopify-studio-hint {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-3);
+  }
+  .shopify-studio-fields {
+    display: grid;
+    gap: 12px;
+  }
+  .shopify-studio-fields label,
+  .shopify-studio-keyword {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .shopify-studio-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .shopify-studio-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #15803d;
+  }
+  .shopify-studio-warn {
+    font-size: 13px;
+    font-weight: 600;
+    color: #b45309;
+  }
+  .shopify-studio-preview {
+    margin: 14px 0 16px;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #fafafa;
+    max-height: 320px;
+    overflow: auto;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  @media (max-width: 720px) {
+    .workspaces-layout {
+      grid-template-columns: 1fr;
+    }
+    .workspace-switcher-menu {
+      position: static;
+      margin-top: 6px;
+    }
+  }
   .sidebar-project {
     padding: 8px;
     border-bottom: 1px solid rgba(255,255,255,0.08);

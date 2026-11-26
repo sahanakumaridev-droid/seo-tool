@@ -1,6 +1,6 @@
 export const SITE_CONTACT = {
   email: 'info@zeorbit.com',
-  phone: '619-724-9517',
+  phone: '(619) 724-9517',
   phoneTel: '+16197249517',
   address: {
     line1: '4231 Balboa Avenue, Suite 1340',
@@ -8,24 +8,10 @@ export const SITE_CONTACT = {
     mapsUrl:
       'https://www.google.com/maps/search/?api=1&query=4231+Balboa+Avenue+Suite+1340+San+Diego+CA+92117',
     streetEmbed:
-      'https://maps.google.com/maps?ll=32.80964,-117.20147&z=16&t=m&hl=en&iwloc=&output=embed',
+      'https://maps.google.com/maps?q=4231+Balboa+Avenue+Suite+1340,+San+Diego,+CA+92117&z=16&output=embed',
   },
-  offices: [
-    {
-      label: 'El Cajon',
-      lines: ['1860 Greenfield Dr', 'El Cajon, CA 92021, USA'],
-      mapsUrl:
-        'https://www.google.com/maps/search/?api=1&query=1860+Greenfield+Dr+El+Cajon+CA+92021',
-      streetEmbed:
-        'https://maps.google.com/maps?ll=32.8192,-116.9628&z=16&t=m&hl=en&iwloc=&output=embed',
-    },
-    {
-      label: 'Los Angeles',
-      lines: ['3938 Red Maple Drive', 'Los Angeles, CA 90071'],
-      mapsUrl:
-        'https://www.google.com/maps/search/?api=1&query=3938+Red+Maple+Drive+Los+Angeles+CA+90071',
-    },
-  ],
+  /** Additional studios (must differ from `address` — contact page dedupes by maps URL). */
+  offices: [],
   social: [
     { label: 'Facebook', href: 'https://www.facebook.com/zeorbit.web.designers.mobileapp.developers' },
     { label: 'Instagram', href: 'https://www.instagram.com/zeorbit/' },
@@ -59,8 +45,9 @@ export const PRIMARY_NAV = [
       { label: 'Shopify & Ecommerce', href: '/website-designing#ecommerce' },
       { label: 'Landing Pages', href: '/website-designing#landing' },
       { label: 'Website Redesign', href: '/website-designing#redesign' },
+      { label: 'WordPress', href: '/website-designing#wordpress' },
       { label: 'UI / UX Design', href: '/website-designing#ux' },
-      { label: 'Care & Maintenance', href: '/website-designing#care' },
+      { label: 'Care & Maintenance', href: '/master-care' },
     ],
   },
   {
@@ -91,17 +78,14 @@ export const PRIMARY_NAV = [
     href: '/custom-software',
     children: [
       { label: 'Dashboards', href: '/custom-software#platforms' },
+      { label: 'Microsoft 365', href: '/custom-software#microsoft' },
       { label: 'CRM & Workflows', href: '/custom-software#crm' },
       { label: 'API Integrations', href: '/custom-software#integrations' },
       { label: 'Automation', href: '/custom-software#automation' },
     ],
   },
-  { label: 'Work', href: '/portfolio' },
-  {
-    label: 'Contact',
-    href: '/contact',
-    children: [{ label: 'Areas We Serve', href: '/areas' }],
-  },
+  { label: 'Portfolio', href: '/portfolio' },
+  { label: 'Contact', href: '/contact' },
 ]
 
 export const TRUST_ITEMS = [

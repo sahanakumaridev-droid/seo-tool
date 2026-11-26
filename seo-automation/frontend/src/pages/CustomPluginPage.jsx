@@ -8,6 +8,8 @@ const EMPTY = {
   wp_app_password: '',
   wp_seo_plugin: 'rankmath',
   shopify_store: '',
+  shopify_client_id: '',
+  shopify_client_secret: '',
   shopify_access_token: '',
   shopify_blog_id: '',
 }
@@ -59,6 +61,7 @@ export default function CustomPluginPage() {
           wp_username: data.wp_username || '',
           wp_seo_plugin: data.wp_seo_plugin || 'rankmath',
           shopify_store: data.shopify_store || '',
+          shopify_client_id: data.shopify_client_id || '',
           shopify_blog_id: data.shopify_blog_id || '',
         }))
       })
@@ -77,7 +80,7 @@ export default function CustomPluginPage() {
       const res = await savePublishServers(form)
       setSaved(res.data)
       setChecks(res.data.checks || null)
-      setForm((prev) => ({ ...prev, wp_app_password: '', shopify_access_token: '' }))
+      setForm((prev) => ({ ...prev, wp_app_password: '', shopify_access_token: '', shopify_client_secret: '' }))
       setMessage('Saved. Publish now uses these servers.')
     } catch (err) {
       const detail = err.response?.data?.detail
@@ -175,12 +178,24 @@ export default function CustomPluginPage() {
           <Field label="Store">
             <input value={form.shopify_store} onChange={set('shopify_store')} placeholder="your-store.myshopify.com" autoComplete="off" />
           </Field>
-          <Field label="Admin API access token">
+          <Field label="Dev app Client ID">
+            <input value={form.shopify_client_id} onChange={set('shopify_client_id')} placeholder="From Dev Dashboard → Credentials" autoComplete="off" />
+          </Field>
+          <Field label="Dev app Client secret">
+            <input
+              type="password"
+              value={form.shopify_client_secret}
+              onChange={set('shopify_client_secret')}
+              placeholder={saved.shopify_client_secret_set ? 'Saved. Type a new one to replace it.' : 'shpss_…'}
+              autoComplete="new-password"
+            />
+          </Field>
+          <Field label="Legacy Admin API token (optional)">
             <input
               type="password"
               value={form.shopify_access_token}
               onChange={set('shopify_access_token')}
-              placeholder={saved.shopify_token_set ? 'Saved. Type a new one to replace it.' : 'shpat_…'}
+              placeholder={saved.shopify_token_set ? 'Saved. Type a new one to replace it.' : 'shpat_… or leave blank'}
               autoComplete="new-password"
             />
           </Field>
@@ -189,7 +204,7 @@ export default function CustomPluginPage() {
           </Field>
         </div>
         <p style={{ margin: 0, fontSize: 12, color: '#6e6e73' }}>
-          In Shopify: Settings → Apps and sales channels → Develop apps. The app needs read_content and write_content.
+          Install ZeOrbit SEO Tool on the store from dev.shopify.com. Scopes: read_content and write_content. Use Client ID + secret from the app Overview.
         </p>
         {checks?.shopify ? <p style={{ margin: 0, fontSize: 13, color: '#1d1d1f' }}>{checks.shopify.detail}</p> : null}
       </section>

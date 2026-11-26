@@ -3,12 +3,13 @@ import { useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { Eye, EyeOff, ArrowRight } from 'lucide-react'
 import AuthLayout from '../components/auth/AuthLayout'
 import { loginUser } from '../api'
+import EnvironmentSwitcher from '../components/EnvironmentSwitcher'
+import { ENV_SHOPIFY, ENV_ZEORBIT, getPreferredEnvironment, homeAfterLogin, setPreferredEnvironment } from '../utils/appEnvironment'
 
 function nextPath(location, hasProject, role) {
   const from = location.state?.from?.pathname
   if (from && !['/login', '/register', '/forgot-password'].includes(from)) return from
-  if (role === 'admin') return '/content'
-  return hasProject ? '/' : '/onboarding'
+  return homeAfterLogin(role, hasProject)
 }
 
 export default function LoginPage({ onLogin }) {
@@ -22,6 +23,7 @@ export default function LoginPage({ onLogin }) {
   const [showPw, setShowPw] = useState(false)
   const [error, setError] = useState(() => (sessionStorage.getItem('seo_session_expired') === '1' ? 'Session expired. Sign in again.' : ''))
   const [loading, setLoading] = useState(false)
+  const [startEnv, setStartEnv] = useState(() => getPreferredEnvironment())
 
   if (alreadyAuthed) {
     let role = ''
@@ -42,9 +44,27 @@ export default function LoginPage({ onLogin }) {
           website: 'https://zeorbit.com',
         }))
       }
+      const isAdmin = String(role || '').toLowerCase() === 'admin'
+      const env = isAdmin && startEnv === ENV_SHOPIFY ? ENV_SHOPIFY : ENV_ZEORBIT
+      setPreferredEnvironment(env)
       onLogin()
       sessionStorage.removeItem('seo_session_expired')
+      const signedEmail = String(res.data?.user?.email || '').toLowerCase()
+      const created = res.data?.user?.created_at
+      if (signedEmail === 'srinithi' && created) {
+        sessionStorage.setItem('srinithi_access_since', created)
+      }
       const hasProject = !!localStorage.getItem('seo_project')
+      const from = location.state?.from?.pathname
+      if (!from || ['/login', '/register', '/forgot-password'].includes(from)) {
+        if (isAdmin && env === ENV_SHOPIFY) {
+          navigate('/shopify', { replace: true })
+          return
+        }
+      }
+      if (!isAdmin && startEnv === ENV_SHOPIFY) {
+        setError('Fragranzy (Shopify) is for admin accounts only. Opened ZeOrbit SEO.')
+      }
       navigate(nextPath(location, hasProject, role))
     } catch (err) {
       const detail = err.response?.data?.detail
@@ -60,12 +80,17 @@ export default function LoginPage({ onLogin }) {
       subtitle="Sign in with your ZeOrbit account"
     >
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <EnvironmentSwitcher
+          variant="login"
+          value={startEnv}
+          onChange={setStartEnv}
+        />
         <div>
           <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-2)', marginBottom: 6 }}>Username</label>
           <input
             type="text" required value={form.email}
             onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-            placeholder="Email" autoComplete="username"
+            placeholder="Email or username" autoComplete="username"
             style={{ width: '100%', padding: '11px 14px' }}
           />
         </div>
@@ -87,6 +112,12 @@ export default function LoginPage({ onLogin }) {
             </button>
           </div>
         </div>
+
+        {!error && /^srinithi$/i.test(form.email.trim()) ? (
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-3)', lineHeight: 1.45 }}>
+            After sign-in, Generate Blog shows when your access started, each post&apos;s generate and publish times, and how long you waited between them.
+          </p>
+        ) : null}
 
         {error && <div className="alert alert-error">⚠ {error}</div>}
 

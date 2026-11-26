@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "name": "hg-seo-tool",
+  "buildCommand": "cd seo-automation/frontend && npm ci && npm run build",
+  "installCommand": "cd seo-automation/frontend && npm ci",
+  "outputDirectory": "seo-automation/frontend/dist",
+  "framework": "vite",
+  "env": {
+    "VITE_APP_BRAND": "hg",
+    "VITE_SKIP_US_GATE": "true"
+  },
+  "rewrites": [
+    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+  ]
+}

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { PAGE_SEO, DEFAULT_OG_IMAGE } from '../data/pageSeo'
 import { AREA_HUB, AREA_PAGES } from '../data/areas'
+import { keywordLandingContent, keywordTopicImages } from '../data/keywordLandings'
 import {
   SITE_URL,
   buildFaqSchema,
@@ -133,7 +134,7 @@ export default function SeoHead({
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-          { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blog` },
+          { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE_URL}/blogs` },
           { '@type': 'ListItem', position: 3, name: title, item: url },
         ],
       })
@@ -168,6 +169,15 @@ export function seoForPath(pathname) {
         description: page.metaDescription || AREA_HUB.metaDescription,
         image: DEFAULT_OG_IMAGE,
       }
+    }
+  }
+  const kw = keywordLandingContent(path.replace(/^\//, ''))
+  if (kw) {
+    return {
+      path: kw.path,
+      title: kw.metaTitle,
+      description: kw.metaDescription,
+      image: keywordTopicImages(kw.slug).hero,
     }
   }
   return null

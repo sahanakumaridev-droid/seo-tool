@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, CheckCircle2, ChevronDown, Mail, MapPin, Phone } from 'lucide-react'
+import { ArrowRight, CheckCircle2, MapPin, Phone } from 'lucide-react'
+import { FaqItem } from '../components/FaqAccordion'
 import RevampHeader from '../components/revamp/RevampHeader'
 import ContactForm from '../components/revamp/ContactForm'
 import SiteFooter from '../components/SiteFooter'
@@ -21,52 +22,41 @@ function scrollToContact() {
   scrollToHashId('contact')
 }
 
-function FaqItem({ item, open, onToggle }) {
-  return (
-    <div className={`wds-faq-item${open ? ' is-open' : ''}`}>
-      <button type="button" className="wds-faq-q" onClick={onToggle} aria-expanded={open}>
-        <span>{item.q}</span>
-        <ChevronDown size={18} className="wds-faq-caret" />
-      </button>
-      {open ? <p className="wds-faq-a">{item.a}</p> : null}
-    </div>
+function contactLocations() {
+  const seen = new Set()
+  const out = []
+
+  const add = (key, title, lines, mapsUrl, embed) => {
+    const norm = (mapsUrl || embed || lines.join(', ')).replace(/\s+/g, ' ').trim().toLowerCase()
+    if (!norm || seen.has(norm)) return
+    seen.add(norm)
+    out.push({ key, title, lines, mapsUrl, embed, address: lines.join(', ') })
+  }
+
+  add(
+    'sanDiego',
+    'San Diego HQ',
+    [SITE_CONTACT.address.line1, SITE_CONTACT.address.line2],
+    SITE_CONTACT.address.mapsUrl,
+    SITE_CONTACT.address.streetEmbed,
   )
+  for (const office of SITE_CONTACT.offices || []) {
+    add(
+      office.label.replace(/\s+/g, '-').toLowerCase(),
+      office.label,
+      office.lines || [],
+      office.mapsUrl,
+      office.streetEmbed,
+    )
+  }
+  return out
 }
 
 function ContactPageLayout({ page }) {
   const { hash } = useLocation()
   useHashScroll()
   const formFirst = hash === '#contact'
-
-  const maps = [
-    {
-      key: 'sanDiego',
-      title: 'San Diego HQ',
-      address: `${SITE_CONTACT.address.line1}, ${SITE_CONTACT.address.line2}`,
-      mapsUrl: SITE_CONTACT.address.mapsUrl,
-      embed: SITE_CONTACT.address.streetEmbed,
-    },
-    {
-      key: 'elCajon',
-      title: SITE_CONTACT.offices[0].label,
-      address: SITE_CONTACT.offices[0].lines.join(', '),
-      mapsUrl: SITE_CONTACT.offices[0].mapsUrl,
-      embed: SITE_CONTACT.offices[0].streetEmbed,
-    },
-  ]
-
-  const places = [
-    {
-      title: 'San Diego HQ',
-      lines: [SITE_CONTACT.address.line1, SITE_CONTACT.address.line2],
-      mapsUrl: SITE_CONTACT.address.mapsUrl,
-    },
-    {
-      title: SITE_CONTACT.offices[0].label,
-      lines: SITE_CONTACT.offices[0].lines,
-      mapsUrl: SITE_CONTACT.offices[0].mapsUrl,
-    },
-  ]
+  const locations = contactLocations()
 
   return (
     <div className={`cz-page zo-contact-page${formFirst ? ' is-form-first' : ''}`}>
@@ -124,20 +114,11 @@ function ContactPageLayout({ page }) {
                     <b>{SITE_CONTACT.phone}</b>
                   </span>
                 </a>
-                <a className="zo-contact-line" href={`mailto:${SITE_CONTACT.email}`}>
-                  <span className="zo-contact-line-icon">
-                    <Mail size={16} strokeWidth={2.2} />
-                  </span>
-                  <span>
-                    <strong>Email</strong>
-                    <b>{SITE_CONTACT.email}</b>
-                  </span>
-                </a>
               </div>
 
               <div className="zo-contact-places">
-                {places.map((place) => (
-                  <article key={place.title} className="zo-contact-place">
+                {locations.map((place) => (
+                  <article key={place.key} className="zo-contact-place">
                     <MapPin size={16} strokeWidth={2.2} />
                     <div>
                       <h3>{place.title}</h3>
@@ -165,13 +146,13 @@ function ContactPageLayout({ page }) {
         </div>
       </section>
 
-      {formFirst ? null : (
+      {formFirst || locations.length === 0 ? null : (
       <section className="zo-contact-map" aria-label="Find ZeOrbit on the map">
         <div className="zo-contact-map-inner">
-          <p className="cz-kicker">Studios</p>
-          <h2>Visit us in California.</h2>
-          <div className="zo-contact-maps">
-            {maps.map((map) => (
+          <p className="cz-kicker">Studio</p>
+          <h2>{locations.length > 1 ? 'Visit us in California.' : 'Find us in San Diego.'}</h2>
+          <div className={`zo-contact-maps${locations.length === 1 ? ' is-single' : ''}`}>
+            {locations.map((map) => (
               <article key={map.key} className="zo-contact-map-card">
                 <div className="zo-contact-map-frame">
                   <iframe

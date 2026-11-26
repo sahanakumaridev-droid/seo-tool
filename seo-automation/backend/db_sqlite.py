@@ -8,7 +8,11 @@ from sqlalchemy import Column, Integer, String, DateTime, JSON, Boolean, Float, 
 from sqlalchemy.sql import func
 from config import settings
 
-engine = create_async_engine(settings.DATABASE_URL, echo=False)
+engine = create_async_engine(
+    settings.DATABASE_URL,
+    echo=False,
+    connect_args={"timeout": 60},
+)
 AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 class Base(DeclarativeBase):
@@ -121,6 +125,8 @@ async def init_db():
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.execute(text("PRAGMA journal_mode=WAL"))
+        await conn.execute(text("PRAGMA busy_timeout=60000"))
     try:
         async with engine.begin() as conn:
             await conn.execute(text("ALTER TABLE pages ADD COLUMN owner_email VARCHAR(200)"))

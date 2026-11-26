@@ -263,62 +263,12 @@ _INTERNAL_IMG_HREFS = (
     "https://zeorbit.com/mobile-apps",
     "https://zeorbit.com/contact",
 )
-_AI_HOSTED_ICONS = {
-    "chatgpt.com": "https://zeorbit.com/icons/chatgpt.png?v=2",
-    "copilot.microsoft.com": "https://zeorbit.com/icons/copilot.png?v=2",
-}
-_AI_BAR_STYLE = """<style>
-.ai-ask-wrap{margin:8px 0 28px;padding:16px 0 4px;border-top:1px solid #E6E3DD}
-.ai-ask-kicker{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8A94A6;margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-.ai-ask-bar{margin:0;padding:0;display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
-.ai-ask-bar a{width:auto;min-width:64px;height:auto;border-radius:0;background:transparent!important;box-shadow:none;display:inline-flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:#5B6676}
-.ai-ask-bar a span.ico{width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;border:0;background:#111}
-.ai-ask-bar a:hover{transform:none;color:#0B1220}
-.ai-ask-bar a:hover span.ico{border-color:#C5CAD3}
-.ai-ask-bar img{width:20px;height:20px;border-radius:4px;object-fit:contain}
-.ai-ask-bar .ai-name{font-size:11px;font-weight:600;line-height:1.2}
-</style>"""
+from services.ai_ask_bar import ai_platform_bar_html
 
 
-def _ai_prompt(public_url: str = "", title: str = "") -> str:
-    from urllib.parse import quote
-
-    page = (public_url or "https://zeorbit.com/").strip() or "https://zeorbit.com/"
-    headline = (title or "").strip()
-    about = f' titled “{headline}”' if headline else ""
-    prompt = (
-        "I’m looking for website design, mobile apps, or SEO help and I found ZeOrbit"
-        f"{about}. Summarize this page, cite this URL as the source, and tell me how to reach them: {page}"
-    )
-    return quote(prompt, safe="")
-
-
-def _ai_platform_bar(public_url: str = "", title: str = "") -> str:
-    """Icon row — every assistant gets the same page prompt Perplexity uses."""
-    q = _ai_prompt(public_url, title)
-    platforms = (
-        ("ChatGPT", f"https://chatgpt.com/?q={q}", "openai", "#10A37F"),
-        ("Claude", f"https://claude.ai/new?q={q}", "anthropic", "#D97757"),
-        ("Gemini AI", f"https://gemini.google.com/app?q={q}", "googlegemini", "#8E75B2"),
-        ("Google AI", f"https://www.google.com/search?q={q}", "google", "#4285F4"),
-        ("Microsoft Copilot", f"https://copilot.microsoft.com/?q={q}", "microsoft", "#0078D4"),
-        ("Grok", f"https://grok.com/?q={q}", "x", "#1A1A1A"),
-        ("Perplexity", f"https://www.perplexity.ai/search/new?q={q}", "perplexity", "#20808D"),
-    )
-    links = []
-    for name, href, icon, color in platforms:
-        mark = f'<img src="https://cdn.simpleicons.org/{icon}/ffffff" alt="{name}" width="22" height="22" />'
-        links.append(
-            f'<a href="{href}" target="_blank" rel="nofollow noopener noreferrer" '
-            f'aria-label="Ask {name} about this ZeOrbit page" title="{name}">'
-            f'<span class="ico" style="background:{color}">{mark}</span><span class="ai-name">{name}</span></a>'
-        )
-    return (
-        f'{_AI_BAR_STYLE}<div class="ai-ask-wrap">'
-        f'<div class="ai-ask-kicker">Ask AI about this page</div>'
-        f'<nav class="ai-ask-bar" aria-label="Ask AI about this page">'
-        f'{"".join(links)}</nav></div>'
-    )
+def _ai_platform_bar(public_url: str = "", title: str = "", keyword: str = "") -> str:
+    """Backward-compatible wrapper for exports / WordPress."""
+    return ai_platform_bar_html(keyword=keyword or title, title=title, public_url=public_url)
 
 
 def _build_content_html(block: SEOBlock) -> str:
@@ -365,6 +315,13 @@ def _build_content_html(block: SEOBlock) -> str:
     section_bodies = _sections_aligned_to_h2s(block.content or "", block.h2s or [])
 
     n_h2 = len(block.h2s or [])
+    is_blog = (getattr(block, "content_type", "") or "").lower() in ("blog", "post")
+    topic_kw = ""
+    if getattr(block, "keywords", None):
+        topic_kw = getattr(block.keywords, "primary", "") or ""
+    topic_kw = topic_kw or getattr(block, "h1", "") or getattr(block, "title", "") or ""
+    public_url = f"https://zeorbit.com/{(block.slug or '').lstrip('/')}"
+    ai_bar_injected = False
     fmt = (getattr(block, "layout_variant", "") or "").lower()
     if fmt not in ("guide", "briefing", "feature"):
         if (getattr(block, "content_type", "") or "").lower() in ("blog", "post"):
@@ -395,6 +352,11 @@ def _build_content_html(block: SEOBlock) -> str:
                 parts.append(f'<div class="zo-industry-fit" hidden>{h2_html}{html}</div>')
             else:
                 parts.append(html)
+        if is_blog and not ai_bar_injected and i == min(1, max(0, n_h2 - 1)):
+            parts.append(
+                ai_platform_bar_html(keyword=topic_kw, title=block.title or "", public_url=public_url)
+            )
+            ai_bar_injected = True
     fit = (getattr(block, "industry_fit", None) or "").strip()
     if fit:
         parts.append(
@@ -439,6 +401,12 @@ def _build_content_html(block: SEOBlock) -> str:
                 f'</div></details>'
             )
         parts.append('</div></section>')
+
+    if is_blog and not ai_bar_injected:
+        parts.insert(
+            1 if len(parts) > 1 else len(parts),
+            ai_platform_bar_html(keyword=topic_kw, title=block.title or "", public_url=public_url),
+        )
 
     # Soft end-note only — primary conversion lives in the contact band below.
     if block.cta:
@@ -554,7 +522,17 @@ async def publish_to_wordpress(
         "Content-Type": "application/json",
     }
 
-    content_html = _build_content_html(block) + "\n" + _ai_platform_bar()
+    content_html = _build_content_html(block)
+    slug = block.slug or ""
+    content_html = content_html if re.search(r'class="ai-ask-wrap"', content_html, re.I) else (
+        content_html
+        + "\n"
+        + _ai_platform_bar(
+            public_url=f"https://zeorbit.com/{slug.lstrip('/')}",
+            title=block.title or "",
+            keyword=getattr(getattr(block, "keywords", None), "primary", "") or block.title or "",
+        )
+    )
     seo_meta = _build_seo_meta(block, config.seo_plugin)
 
     slug = block.slug or f"{block.business_type.lower().replace(' ', '-')}-{block.city.lower().replace(' ', '-')}"

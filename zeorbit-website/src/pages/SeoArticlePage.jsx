@@ -5,6 +5,7 @@ import SiteFooter from '../components/SiteFooter'
 import SeoHead from '../components/SeoHead'
 import { getPublishedPage } from '../api'
 import { SITE_CONTACT } from '../data/revampContent'
+import FaqAccordion from '../components/FaqAccordion'
 
 const LAYOUTS = ['qa', 'steps', 'story', 'cards', 'split', 'timeline']
 
@@ -550,12 +551,15 @@ export default function SeoArticlePage() {
               {faqs.length > 0 ? (
                 <div className="zo-article-faqs">
                   <h2>Frequently Asked Questions</h2>
-                  {faqs.map((faq, i) => (
-                    <div key={i} className="zo-article-faq">
-                      <h3>{faq.question || faq.q}</h3>
-                      <p><MdInline text={linkifyFaqZip(faq.answer || faq.a, block.zip, block.city, block.state)} /></p>
-                    </div>
-                  ))}
+                  <FaqAccordion
+                    items={faqs}
+                    singleOpen={false}
+                    renderAnswer={({ a, raw }) => (
+                      <p>
+                        <MdInline text={linkifyFaqZip(a, block.zip, block.city, block.state || raw?.state)} />
+                      </p>
+                    )}
+                  />
                 </div>
               ) : null}
             </article>

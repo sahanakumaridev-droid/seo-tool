@@ -1185,6 +1185,23 @@ _WORDPRESS_IMAGES = [
 ]
 
 # Shopify / ecommerce storefront
+_FRAGRANCE_IMAGES = [
+    "https://images.unsplash.com/photo-1541643600914-78b084683601",
+    "https://images.unsplash.com/photo-1523293182086-7651a899d37f",
+    "https://images.unsplash.com/photo-1519699047748-de8e457a634e",
+    "https://images.unsplash.com/photo-1615634260167-c8cdede054de",
+    "https://images.unsplash.com/photo-1544161515-4ab6ce6db874",
+]
+
+_FRAGRANCE_HERO_SUFFIX = "?w=1200&h=675&fit=crop&auto=format&q=80"
+
+
+def fragrance_hero_for(keyword: str, title: str = "") -> str:
+    """Stable, verified Unsplash heroes for Fragranzy / perfume articles."""
+    seed = (keyword or title or "fragrance").strip().lower()
+    idx = sum(ord(c) for c in seed) % len(_FRAGRANCE_IMAGES)
+    return _FRAGRANCE_IMAGES[idx] + _FRAGRANCE_HERO_SUFFIX
+
 _SHOPIFY_IMAGES = [
     "https://images.unsplash.com/photo-1556740749-887f6717d7e4",  # online shopping
     "https://images.unsplash.com/photo-1441986300917-64674bd600d8",  # retail / products
@@ -1238,6 +1255,11 @@ _CURATED_TOPIC_IMAGES = {
     "ecommerce": list(_SHOPIFY_IMAGES),
     "e-commerce": list(_SHOPIFY_IMAGES),
     "online store": list(_SHOPIFY_IMAGES),
+    "fragrance": list(_FRAGRANCE_IMAGES),
+    "perfume": list(_FRAGRANCE_IMAGES),
+    "cologne": list(_FRAGRANCE_IMAGES),
+    "scent": list(_FRAGRANCE_IMAGES),
+    "niche fragrance": list(_FRAGRANCE_IMAGES),
     "squarespace": list(_WEB_DESIGN_IMAGES),
     "webflow": list(_WEB_DESIGN_IMAGES),
     "weebly": list(_WEB_DESIGN_IMAGES),

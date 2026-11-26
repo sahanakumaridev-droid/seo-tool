@@ -4,7 +4,7 @@ Replaces the in-memory _users dict from the original auth.py.
 """
 from fastapi import APIRouter, HTTPException, status, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select, func, or_
 from db import get_session
 from db_marketplace import UserRecord
 from models.marketplace import UserCreate, UserLogin, UserPublic, UserRole, TokenOut, UserUpdate
@@ -55,6 +55,32 @@ async def ensure_local_admin() -> None:
             )
         await session.commit()
         logger.info("Local admin login ready: admin / admin")
+
+
+async def _resolve_login_user(session: AsyncSession, ident: str) -> UserRecord | None:
+    """Match full email, short username (no @), or display name when unambiguous."""
+    key = (ident or "").strip().lower()
+    if not key:
+        return None
+
+    result = await session.execute(select(UserRecord).where(func.lower(UserRecord.email) == key))
+    user = result.scalar_one_or_none()
+    if user:
+        return user
+
+    if "@" not in key:
+        by_prefix = await session.execute(
+            select(UserRecord).where(
+                or_(
+                    func.lower(UserRecord.email).like(f"{key}@%"),
+                    func.lower(UserRecord.name) == key,
+                )
+            )
+        )
+        matches = list(by_prefix.scalars().all())
+        if len(matches) == 1:
+            return matches[0]
+    return None
 
 
 def _user_to_public(u: UserRecord) -> UserPublic:
@@ -137,10 +163,7 @@ async def login(req: UserLogin, session: AsyncSession = Depends(get_session)):
             user.is_active = True
             await session.commit()
     else:
-        result = await session.execute(
-            select(UserRecord).where(func.lower(UserRecord.email) == ident.lower())
-        )
-        user = result.scalar_one_or_none()
+        user = await _resolve_login_user(session, ident)
         if not user or not verify_password(req.password, user.password_hash):
             raise HTTPException(status_code=401, detail="Invalid credentials")
     if not user.is_active:

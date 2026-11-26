@@ -11,7 +11,7 @@ from db import get_session
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
-from routes import locations, content, pages, keywords, wordpress
+from routes import locations, content, pages, keywords, wordpress, workspaces as workspaces_routes
 from routes import social, leads, jobs, images, seo_audit, google_ads, gbp
 try:
     from routes import google_live
@@ -19,6 +19,7 @@ except ImportError:  # older deploys may lack this module
     google_live = None
 from db import init_db
 import db_marketplace  # registers marketplace ORM models with Base
+import db_workspaces  # workspaces + members
 from logging_config import setup_logging, logger
 from config import settings
 import uuid
@@ -38,10 +39,18 @@ async def lifespan(app: FastAPI):
 
     logger.info("Starting SEO Automation API v2.1")
     from services.publish_config import apply_saved
+    from services.gbp_studio_config import apply_saved as apply_gbp_saved
     apply_saved()
+    apply_gbp_saved()
     await init_db()
+    from services.workspace_migrations import migrate_workspace_shopify_oauth
+
+    await migrate_workspace_shopify_oauth()
     from routes.marketplace_auth import ensure_local_admin
     await ensure_local_admin()
+    from routes.workspaces import bootstrap_workspaces
+    async with AsyncSessionLocal() as session:
+        await bootstrap_workspaces(session)
     logger.info("Database initialized")
 
     stop = asyncio.Event()
@@ -146,10 +155,11 @@ app.add_middleware(
             "https://www.zeorbit.com",
             "https://vation-olive.vercel.app",
             "https://vation-seo-tool.vercel.app",
+            "https://hg-seo-tool.vercel.app",
             os.getenv("FRONTEND_URL", ""),
         ] if origin
     ],
-    allow_origin_regex=r"https://([a-z0-9-]+\.)?zeorbit\.com",
+    allow_origin_regex=r"https://([a-z0-9-]+\.)?(zeorbit\.com|vercel\.app)",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
@@ -195,7 +205,10 @@ app.include_router(news_routes.router, prefix="/api/news", tags=["News"])
 app.include_router(keywords.router,  prefix="/api/keywords",  tags=["Keywords"])
 app.include_router(wordpress.router, prefix="/api/wordpress", tags=["WordPress"])
 from routes import shopify as shopify_routes
+from routes import shopify_oauth as shopify_oauth_routes
 app.include_router(shopify_routes.router, prefix="/api/shopify", tags=["Shopify"])
+app.include_router(shopify_oauth_routes.router, prefix="/api/shopify", tags=["Shopify"])
+app.include_router(workspaces_routes.router, prefix="/api/workspaces", tags=["Workspaces"])
 from routes import publish_config as publish_config_routes
 app.include_router(publish_config_routes.router, prefix="/api/publish-config", tags=["Publish config"])
 app.include_router(social.router,    prefix="/api/social",    tags=["Social Media"])

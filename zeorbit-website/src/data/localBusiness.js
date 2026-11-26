@@ -82,7 +82,7 @@ export const NEAR_ME_FAQS = [
   },
   {
     q: 'How do I contact a web designer near me at ZeOrbit?',
-    a: 'Call +1 (619) 724-9517, email info@zeorbit.com, or use the contact form at zeorbit.com/contact. We respond within one business day.',
+    a: 'Call +1 (619) 724-9517 or use the contact form at zeorbit.com/contact. We respond within one business day.',
   },
 ]
 
