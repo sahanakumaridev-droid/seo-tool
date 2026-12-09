@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, Copy, Download, RefreshCw, Save, FileText, Calendar, Layers, CheckCircle2, Search, MapPin, Building2, Hash, Building, Home, Sparkles, ChevronDown } from 'lucide-react'
-import { generateKeywordBlog, generateKeywordBlogBatch, getGeoAreas, getGeoCities, getGeoCounties, getGeoStates, getPage, getShopifyWriteCalendar, getShopifyWriteStats, getWriteCalendar, getWriteStats, publishToWeb, saveKeywordBlog, zeorbitArticleUrl } from '../api'
+import { generateKeywordBlog, generateKeywordBlogBatch, getGeoAreas, getGeoCities, getGeoCounties, getGeoStates, getPage, getShopifyWriteCalendar, getShopifyWriteStats, getWriteCalendar, getWriteStats, publishToShopify, publishToWeb, saveKeywordBlog, zeorbitArticleUrl } from '../api'
 import { isSrinithiMember } from '../utils/role'
-import { activeBrand, blogGenerateOptions } from '../utils/blogPublish'
+import { activeBrand, blogGenerateOptions, blogToSeoBlock } from '../utils/blogPublish'
 import { isShopifyEnvironment } from '../utils/appEnvironment'
 import {
   clearWriteChannel,
@@ -189,15 +189,6 @@ function MonthCalendar({ month, data, onMonth, variant = 'gsc' }) {
       </p>
     </section>
   )
-}
-
-function plainText(html) {
-  const box = document.createElement('div')
-  box.innerHTML = (html || '').replace(/<style[\s\S]*?<\/style>/gi, '')
-  box.querySelectorAll('h1,h2,h3,p,li').forEach((el) => {
-    el.insertAdjacentText('afterend', '\n')
-  })
-  return (box.innerText || '').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 /** @deprecated use stashWritePreview from utils/writeChannel */
@@ -567,38 +558,43 @@ export default function KeywordBlogPage() {
     setError('')
     setNotice('')
     try {
-      const res = await publishToWeb({
-        title: blog.seo_title || blog.title,
-        h1: blog.title,
-        slug: blog.slug,
-        meta_description: blog.meta_description || blog.title,
-        intro: '',
-        content: plainText(blog.content_html),
-        content_html: blog.content_html,
-        cta: 'Talk with ZeOrbit',
-        h2s: ['Guide'],
-        h3s: [],
-        city: '',
-        state: '',
-        content_type: 'blog',
-        business_type: blog.detected_industry || 'ZeOrbit',
-        focus_keyword: blog.primary_keyword || blog.keyword,
-        keywords: {
-          primary: blog.keyword || blog.primary_keyword || blog.title,
-          secondary: blog.related_keywords || [],
-          long_tail: [],
-          near_me: [],
-        },
-        schema_markup: {},
-        faqs: [],
-        featured_image_url: '',
+      const body = {
+        ...blogToSeoBlock(blog, shopifyFlow ? 'shopify' : 'zeorbit'),
+        publishable: true,
         quality_score: 92,
         readability_score: 92,
         keyword_density: 92,
-        publishable: true,
-      })
-      const url = zeorbitArticleUrl(res.data?.public_url || res.data?.slug || blog.slug)
-      setNotice(`Published on ZeOrbit: ${url}`)
+      }
+      if (shopifyFlow) {
+        const res = await publishToShopify(body)
+        if (!res.data?.success) throw new Error(res.data?.error || 'Shopify publish failed.')
+        const url = res.data.post_url || 'the store'
+        const next = { ...blog, public_url: url }
+        setBlog(next)
+        if (batch?.created?.length) {
+          const nextBatch = {
+            ...batch,
+            created: batch.created.map((row) => (row.slug === blog.slug ? { ...row, public_url: url } : row)),
+          }
+          setBatch(nextBatch)
+          stashWritePreview(next, nextBatch, writeChannel)
+        }
+        setNotice(`Published on Shopify: ${url}`)
+      } else {
+        const res = await publishToWeb(body)
+        const url = zeorbitArticleUrl(res.data?.public_url || res.data?.slug || blog.slug)
+        const next = { ...blog, public_url: url }
+        setBlog(next)
+        if (batch?.created?.length) {
+          const nextBatch = {
+            ...batch,
+            created: batch.created.map((row) => (row.slug === blog.slug ? { ...row, public_url: url } : row)),
+          }
+          setBatch(nextBatch)
+          stashWritePreview(next, nextBatch, writeChannel)
+        }
+        setNotice(`Published on ZeOrbit: ${url}`)
+      }
     } catch (err) {
       const detail = err.response?.data?.detail
       const message = detail?.message || (typeof detail === 'string' ? detail : 'Publish failed.')
@@ -1080,12 +1076,20 @@ export default function KeywordBlogPage() {
               Clear
             </button>
           </div>
-          {batch.created.map((item) => (
+          {batch.created.map((item) => {
+            const live = item.public_url ? zeorbitArticleUrl(item.public_url) : ''
+            return (
             <article key={item.slug} style={{ border: '1px solid #e6e6e8', borderRadius: 12, padding: 12 }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
                   <strong>{item.city ? `${item.city}${item.state ? `, ${item.state}` : ''}` : item.title}</strong>
                   <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>/{String(item.slug || '').replace(/^\/?blog\/?/i, '')}</div>
+                  {live ? (
+                    <p style={{ margin: '8px 0 0', color: '#067647', fontSize: 14 }}>
+                      Published on {shopifyFlow ? 'Shopify' : 'ZeOrbit'}:{' '}
+                      <a href={live} target="_blank" rel="noreferrer" style={{ color: '#067647' }}>{live}</a>
+                    </p>
+                  ) : null}
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button type="button" onClick={() => { stashWritePreview({ ...item, entered_keyword: item.entered_keyword || batch?.keyword || '' }, batch, writeChannel); navigate(previewPath) }} style={btn}>Preview</button>
@@ -1098,7 +1102,8 @@ export default function KeywordBlogPage() {
                 <div className="blog-html" style={{ marginTop: 12, fontSize: 15, lineHeight: 1.6 }} dangerouslySetInnerHTML={{ __html: item.content_html || '' }} />
               ) : null}
             </article>
-          ))}
+            )
+          })}
         </section>
       ) : null}
     </div>

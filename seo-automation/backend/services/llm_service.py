@@ -345,13 +345,16 @@ async def chat_text(prompt: str, temperature: float = 0.7, max_tokens: int = 350
 
 async def chat_json(prompt: str, temperature: float = 0.7, max_tokens: int = 3500,
                      provider: Optional[str] = None, timeout: float = 40) -> Optional[dict]:
-    """One fast provider, then a single backup. Do not walk every key (each miss waits on timeout)."""
+    """Try up to three free/fast providers. Cap Groq output so free OTPM is not exceeded."""
     import asyncio
-    order = fast_provider_order(provider)[:2]
+    order = fast_provider_order(provider)[:3]
     for prov in order:
+        tokens = max_tokens
+        if prov == "groq":
+            tokens = min(int(max_tokens or 900), 900)
         try:
             raw = await asyncio.wait_for(
-                _call_provider(prov, prompt, temperature, max_tokens, json_mode=True),
+                _call_provider(prov, prompt, temperature, tokens, json_mode=True),
                 timeout=timeout,
             )
         except asyncio.TimeoutError:

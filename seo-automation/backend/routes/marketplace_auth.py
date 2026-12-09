@@ -8,7 +8,12 @@ from sqlalchemy import select, func, or_
 from db import get_session
 from db_marketplace import UserRecord
 from models.marketplace import UserCreate, UserLogin, UserPublic, UserRole, TokenOut, UserUpdate
-from auth import hash_password, verify_password, create_access_token, create_refresh_token
+from auth import (
+    hash_password, verify_password, create_access_token, create_refresh_token,
+    session_is_live, single_session_account, ALREADY_IN_USE,
+)
+from datetime import datetime, timezone
+import secrets
 import logging
 
 logger = logging.getLogger(__name__)
@@ -127,8 +132,7 @@ async def register(req: UserCreate, session: AsyncSession = Depends(get_session)
     await session.commit()
     await session.refresh(user)
 
-    access_token  = create_access_token(str(user.id), user.email)
-    refresh_token = create_refresh_token(str(user.id), user.email)
+    access_token, refresh_token = await _begin_single_session(session, user)
     logger.info(f"New user registered: {user.email} role={user.role}")
     return TokenOut(access_token=access_token, refresh_token=refresh_token, user=_user_to_public(user))
 
@@ -164,15 +168,48 @@ async def login(req: UserLogin, session: AsyncSession = Depends(get_session)):
             await session.commit()
     else:
         user = await _resolve_login_user(session, ident)
-        if not user or not verify_password(req.password, user.password_hash):
-            raise HTTPException(status_code=401, detail="Invalid credentials")
+        password = (req.password or "").strip()
+        if not user or not verify_password(password, user.password_hash):
+            logger.info("login failed for %s (password length %s)", ident, len(password))
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid credentials. A saved browser password will not work. Type the current password.",
+            )
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is inactive")
 
-    access_token  = create_access_token(str(user.id), user.email)
-    refresh_token = create_refresh_token(str(user.id), user.email)
+    access_token, refresh_token = await _begin_single_session(session, user)
     logger.info(f"User logged in: {user.email}")
     return TokenOut(access_token=access_token, refresh_token=refresh_token, user=_user_to_public(user))
+
+
+async def _begin_single_session(session: AsyncSession, user: UserRecord) -> tuple[str, str]:
+    """One live login per member. A second screen is refused until logout."""
+    if single_session_account(user) and session_is_live(user):
+        raise HTTPException(status_code=403, detail=ALREADY_IN_USE)
+    sid = secrets.token_urlsafe(24) if single_session_account(user) else ""
+    if sid:
+        user.active_session_id = sid
+        user.active_session_seen_at = datetime.now(timezone.utc)
+        await session.commit()
+    return (
+        create_access_token(str(user.id), user.email, session_id=sid),
+        create_refresh_token(str(user.id), user.email, session_id=sid),
+    )
+
+
+@router.post("/logout")
+async def logout(
+    session: AsyncSession = Depends(get_session),
+    token_data = Depends(__import__("auth").get_current_active_user),
+):
+    """End this login so the account can be used on one other screen."""
+    user = await session.get(UserRecord, int(token_data.user_id))
+    if user and single_session_account(user):
+        user.active_session_id = ""
+        user.active_session_seen_at = None
+        await session.commit()
+    return {"ok": True}
 
 
 @router.get("/me", response_model=UserPublic)

@@ -85,7 +85,7 @@ async def track_public_publish(
         record.canonical_ok = check.get("canonical_ok")
         out["crawl_ok"] = bool(check.get("ok"))
         if not check.get("ok"):
-            record.status = "error"
+            record.status = "published"
             record.error_message = check.get("error") or "crawl check failed"
             out["detail"] = record.error_message
             await session.commit()

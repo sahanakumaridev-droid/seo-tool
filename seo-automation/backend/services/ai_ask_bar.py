@@ -1,4 +1,4 @@
-"""In-article Ask AI row: dynamic heading, fixed ChatGPT / Google AI / Perplexity links."""
+"""In-article Ask AI row: dynamic heading, ChatGPT / Google AI / Claude / Perplexity links."""
 from __future__ import annotations
 
 import html
@@ -43,16 +43,35 @@ _SVG_PERPLEXITY = (
     "</svg>"
 )
 
+_SVG_CLAUDE = (
+    '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">'
+    '<path fill="#D97757" d="M12 2.2l1.15 6.05L19.2 4.8l-3.45 5.15L22 12l-6.25 2.05L19.2 19.2l-6.05-1.15L12 21.8l-1.15-3.75L4.8 19.2l3.45-5.15L2 12l6.25-2.05L4.8 4.8l6.05 3.45L12 2.2z"/>'
+    "</svg>"
+)
+
+_SVG_GROK = (
+    '<svg viewBox="0 0 24 24" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="10" fill="#111111"/>'
+    '<path fill="#ffffff" d="M12 6.2l.7 3.6 3.1-1.6-.7 1.8 3.4 1.6-3.4 1.2.7 1.8-3.1-1.4-.7 3.6-.7-3.6-3.1 1.4.7-1.8-3.4-1.2 3.4-1.6-.7-1.8 3.1 1.6L12 6.2z"/>'
+    "</svg>"
+)
+
 _AI_PLATFORMS = (
     ("ChatGPT", _SVG_CHATGPT, "https://chatgpt.com/?q={q}"),
     ("Google AI", _SVG_GOOGLE, "https://www.google.com/search?q={q}"),
+    ("Claude", _SVG_CLAUDE, "https://claude.ai/new?q={q}"),
     ("Perplexity", _SVG_PERPLEXITY, "https://www.perplexity.ai/search/new?q={q}"),
+    ("Grok", _SVG_GROK, "https://grok.com/?q={q}"),
 )
 
 _WRAP_STYLE = "margin:32px 0 28px;padding:8px 0;text-align:center;border:0"
 _HEADING_STYLE = (
-    "margin:0 0 18px;font-size:clamp(22px,3.2vw,30px);font-weight:700;line-height:1.2;"
+    "margin:0 0 8px;font-size:clamp(22px,3.2vw,30px);font-weight:700;line-height:1.2;"
     "color:#1c305c;letter-spacing:-0.02em;font-family:system-ui,-apple-system,Segoe UI,sans-serif"
+)
+_LINE_STYLE = (
+    "margin:0 0 18px;font-size:16px;font-weight:600;line-height:1.45;"
+    "color:#1c305c;font-family:system-ui,-apple-system,Segoe UI,sans-serif"
 )
 _NAV_STYLE = (
     "margin:0 auto;padding:0;display:flex;align-items:center;justify-content:center;"
@@ -69,8 +88,10 @@ _NAME_STYLE = "font-size:15px;font-weight:600;line-height:1.2"
 
 _AI_ASK_CSS = """
 .ai-ask-wrap{margin:32px 0 28px;padding:8px 0;text-align:center;border:0}
-.ai-ask-wrap .ai-ask-heading{margin:0 0 18px;font-size:clamp(22px,3.2vw,30px);font-weight:700;
+.ai-ask-wrap .ai-ask-heading{margin:0 0 8px;font-size:clamp(22px,3.2vw,30px);font-weight:700;
   line-height:1.2;color:#1c305c;letter-spacing:-0.02em;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.ai-ask-wrap .ai-ask-line{margin:0 0 18px;font-size:16px;font-weight:600;line-height:1.45;
+  color:#1c305c;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .ai-ask-wrap .ai-ask-bar{margin:0 auto;padding:0;display:flex;align-items:center;justify-content:center;
   gap:12px;flex-wrap:wrap}
 .ai-ask-wrap .ai-ask-bar a{display:inline-flex;align-items:center;gap:10px;padding:12px 18px;min-height:48px;
@@ -132,24 +153,19 @@ def ai_support_label(keyword: str = "", title: str = "", industry: str = "") -> 
     return f"{core} Support"
 
 
-def ai_topic_prompt(topic_label: str, public_url: str = "", title: str = "") -> str:
-    headline = re.sub(r"\s+", " ", (title or "").strip())
+def blog_keyword_phrase(keyword: str = "", title: str = "") -> str:
+    """The blog keyword itself, not a generic category such as Website Design."""
+    seed = (keyword or title or "this topic").split("|")[0]
+    seed = re.sub(r"\s+", " ", seed).strip(" ?.")
+    return _pretty_words(seed) if seed else "This Topic"
+
+
+def ai_topic_prompt(topic_label: str, public_url: str = "", title: str = "", keyword: str = "") -> str:
+    phrase = blog_keyword_phrase(keyword or topic_label, title)
     page = (public_url or "").strip()
-    topic = re.sub(r"\s+", " ", (topic_label or "this topic").replace(" Support", "").strip())
-    if page and headline:
-        return (
-            f"I am researching {topic}. Read this article ({headline}) at {page} and "
-            f"summarize what matters, what to compare, and the best questions to ask before I hire."
-        )
     if page:
-        return (
-            f"I am researching {topic}. Use {page} as context and summarize what matters "
-            f"and what I should compare before choosing a provider."
-        )
-    return (
-        f"I am researching {topic}. Give a clear summary of what matters and what questions "
-        f"I should ask before hiring for {topic.lower()}."
-    )
+        return f"{phrase} {page}"
+    return phrase
 
 
 def ai_platform_bar_html(
@@ -159,9 +175,10 @@ def ai_platform_bar_html(
     public_url: str = "",
     industry: str = "",
 ) -> str:
-    label = ai_support_label(keyword, title, industry)
-    heading = f"Need {label}? Ask AI"
-    q = quote(ai_topic_prompt(label, public_url, title or keyword), safe="")
+    """Trending line + platform buttons only (no long 'Need {keyword}?' heading)."""
+    label = blog_keyword_phrase(keyword, title)
+    line = "Trending Nationwide Across AI Platforms. Connect With Us Today!"
+    q = quote(ai_topic_prompt(label, public_url, title, keyword), safe="")
     links = []
     for name, icon_svg, href_tmpl in _AI_PLATFORMS:
         href = href_tmpl.format(q=q)
@@ -174,20 +191,36 @@ def ai_platform_bar_html(
         )
     bar = "".join(links)
     return (
-        f'<section class="ai-ask-wrap" aria-label="Ask AI about this topic" style="{_WRAP_STYLE}">'
+        f'<section class="ai-ask-wrap" aria-label="AI platforms for this topic" style="{_WRAP_STYLE}">'
         f"<style>{_AI_ASK_CSS}</style>"
-        f'<p class="ai-ask-heading" style="{_HEADING_STYLE}">{html.escape(heading)}</p>'
+        f'<p class="ai-ask-line" style="{_LINE_STYLE}">{html.escape(line)}</p>'
         f'<nav class="ai-ask-bar" style="{_NAV_STYLE}">{bar}</nav>'
         "</section>"
     )
 
 
 def inject_ai_ask_bar(html: str, bar: str) -> str:
-    """Place the Ask AI block mid-body (after 2nd section or first H2)."""
+    """Place the platforms strip immediately above the CTA / contact form."""
     if not bar or not (html or "").strip():
         return html or ""
     if re.search(r'class="ai-ask-wrap"', html, re.I):
         return html
+    # Prefer the earliest CTA / contact marker so the strip starts above that block.
+    cta_at = None
+    for pattern in (
+        r'<section[^>]*class="[^"]*blog-cta-lines[^"]*"',
+        r'<section[^>]*class="[^"]*blog-reach[^"]*"',
+        r'<section[^>]*class="[^"]*blog-contact[^"]*"',
+        r'<section[^>]*class="[^"]*zo-build[^"]*"',
+        r'<section[^>]*class="[^"]*zo-vcard[^"]*"',
+        r'<section[^>]*class="[^"]*fragranzy-cta[^"]*"',
+    ):
+        match = re.search(pattern, html, flags=re.I)
+        if match and (cta_at is None or match.start() < cta_at):
+            cta_at = match.start()
+    if cta_at is not None:
+        return html[:cta_at] + "\n" + bar + "\n" + html[cta_at:]
+    # Fallback: after the first content section / H2.
     positions: list[int] = []
     for match in re.finditer(r"</section>", html, flags=re.I):
         positions.append(match.end())

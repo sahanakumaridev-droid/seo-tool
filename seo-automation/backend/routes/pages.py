@@ -10,6 +10,7 @@ from services.write_stats_dates import (
     local_bounds,
     on_local_day,
     slug_from_url,
+    stamped_generated_at,
     when_local,
 )
 from services.content_service import generate_seo_block
@@ -102,13 +103,19 @@ def _is_blog_block(block: dict) -> bool:
 _HIDDEN_BLOG_SLUGS = {
     "restaurants-website-redesign-downtown",
     "restaurants-custom-website-design-san-diego",
+    # Service landing mistaken for a blog (redirects to /mobile-apps).
+    "app-development",
+    "mobile-app-development",
 }
 
 _MARKETING_SLUGS = {
     "blog",
+    "blogs",
     "contact",
     "portfolio",
     "mobile-apps",
+    "app-development",
+    "mobile-app-development",
     "custom-software",
     "seo-ppc",
     "website-designing",
@@ -269,6 +276,22 @@ async def list_landing_pages_for_ads(
     }
 
 
+async def _remember_published_url(session: AsyncSession, url: str, title: str) -> None:
+    """Record a live URL without the slow crawl check used for a single publish."""
+    if not url:
+        return
+    existing = (
+        await session.execute(select(PublishedUrlRecord).where(PublishedUrlRecord.url == url))
+    ).scalar_one_or_none()
+    record = existing or PublishedUrlRecord(url=url, source="public_web")
+    record.title = title or record.title or ""
+    record.status = "published"
+    record.error_message = ""
+    if not existing:
+        session.add(record)
+    await session.commit()
+
+
 @router.post("/publish-web", response_model=dict)
 async def publish_to_web(
     block: SEOBlock,
@@ -344,7 +367,10 @@ async def publish_to_web(
         if foot:
             block.footer_image_url = foot
 
-    slug = _block_slug(block)
+    requested = (getattr(block, "slug", None) or "").strip().strip("/")
+    if not requested:
+        raise HTTPException(status_code=400, detail="This post has no URL, so it was not published.")
+    slug = requested
     block.slug = slug
 
     scheduled_raw = (getattr(block, "scheduled_at", None) or "").strip()
@@ -372,26 +398,20 @@ async def publish_to_web(
         pass
 
     slug, existing, owner = await claim_slug(session, slug, getattr(user, "email", None))
-    block.slug = slug
-    if not existing:
-        from services.page_dedupe import find_duplicate_page
-        conflict = await find_duplicate_page(
-            session,
-            slug=slug,
-            city=block.city or "",
-            keyword=getattr(block, "focus_keyword", "") or block.business_type or "",
-            title=block.title or "",
+    if slug != requested:
+        raise HTTPException(
+            status_code=409,
+            detail=f"/{requested} belongs to another account, so it was not published.",
         )
-        if conflict:
-            raise HTTPException(
-                status_code=409,
-                detail=(
-                    f"A post already exists at /{conflict.slug}. "
-                    "Update or re-publish that URL instead of creating a duplicate."
-                ),
-            )
+    block.slug = slug
+    saved_block = block.model_dump()
+    if existing and isinstance(existing.seo_block, dict) and existing.seo_block.get("_generated_at"):
+        saved_block["_generated_at"] = existing.seo_block["_generated_at"]
+    if not hold_for_schedule:
+        saved_block["_published_at"] = datetime.now(timezone.utc).isoformat()
+        saved_block["publish_status"] = "live"
     if existing:
-        existing.seo_block = block.model_dump()
+        existing.seo_block = saved_block
         existing.updated_at = datetime.now(timezone.utc)
         existing.owner_email = owner
     else:
@@ -402,7 +422,7 @@ async def publish_to_web(
             state=block.state or "",
             slug=slug,
             owner_email=owner,
-            seo_block=block.model_dump(),
+            seo_block=saved_block,
         ))
     import asyncio
     from sqlalchemy.exc import OperationalError
@@ -431,7 +451,9 @@ async def publish_to_web(
     if bulk:
         indexing = {"indexing": "deferred", "detail": "bulk publish"}
         ads = None
+        await _remember_published_url(session, public_url, block.title or "")
     else:
+        await _remember_published_url(session, public_url, block.title or "")
         indexing = await track_public_publish(url=public_url, block=block, session=session)
         ads = await maybe_auto_create_ads(public_url=public_url, block=block)
         try:
@@ -439,15 +461,18 @@ async def publish_to_web(
             await persist_live_sitemaps(session, site_base=_public_base(request))
         except Exception:
             pass
-        if existing:
-            from sqlalchemy.orm.attributes import flag_modified
+    if not hold_for_schedule:
+        from sqlalchemy.orm.attributes import flag_modified
 
+        saved = (await session.execute(select(PageRecord).where(PageRecord.slug == slug))).scalar_one_or_none()
+        if saved:
             stamp = datetime.now(timezone.utc).isoformat()
-            data = dict(existing.seo_block) if isinstance(existing.seo_block, dict) else {}
+            data = dict(saved.seo_block) if isinstance(saved.seo_block, dict) else {}
             data["_published_at"] = stamp
-            existing.seo_block = data
-            flag_modified(existing, "seo_block")
-            existing.updated_at = datetime.now(timezone.utc)
+            data["publish_status"] = "live"
+            saved.seo_block = data
+            flag_modified(saved, "seo_block")
+            saved.updated_at = datetime.now(timezone.utc)
             await session.commit()
 
     return {
@@ -478,10 +503,16 @@ async def publish_to_web_bulk(
 
     base = _public_base(request)
     published = []
+    failed = []
     from services.schedule_service import _parse_when
     now = datetime.now(timezone.utc)
     for block in blocks:
-        slug = _block_slug(block)
+        requested = (getattr(block, "slug", None) or "").strip().strip("/")
+        city_name = block.city or ""
+        if not requested:
+            failed.append({"city": city_name, "slug": "", "error": "This post has no URL, so it was not published."})
+            continue
+        slug = requested
         block.slug = slug
         scheduled_dt = _parse_when(getattr(block, "scheduled_at", None) or "")
         hold = bool(scheduled_dt and scheduled_dt > now)
@@ -492,20 +523,22 @@ async def publish_to_web_bulk(
             block.publish_status = "live"
             block.scheduled_at = None
         slug, existing, owner = await claim_slug(session, slug, getattr(user, "email", None))
+        if slug != requested:
+            failed.append({
+                "city": city_name,
+                "slug": requested,
+                "error": f"/{requested} belongs to another account, so it was not published.",
+            })
+            continue
         block.slug = slug
-        if not existing:
-            from services.page_dedupe import find_duplicate_page
-            conflict = await find_duplicate_page(
-                session,
-                slug=slug,
-                city=block.city or "",
-                keyword=getattr(block, "focus_keyword", "") or block.business_type or "",
-                title=block.title or "",
-            )
-            if conflict:
-                continue
+        saved_block = block.model_dump()
+        if existing and isinstance(existing.seo_block, dict) and existing.seo_block.get("_generated_at"):
+            saved_block["_generated_at"] = existing.seo_block["_generated_at"]
+        if not hold:
+            saved_block["_published_at"] = datetime.now(timezone.utc).isoformat()
+            saved_block["publish_status"] = "live"
         if existing:
-            existing.seo_block = block.model_dump()
+            existing.seo_block = saved_block
             existing.updated_at = datetime.now(timezone.utc)
             existing.owner_email = owner
         else:
@@ -514,7 +547,7 @@ async def publish_to_web_bulk(
                 base_location=f"{block.city}, {block.state}",
                 city=block.city, state=block.state or "", slug=slug,
                 owner_email=owner,
-                seo_block=block.model_dump(),
+                seo_block=saved_block,
             ))
         public_url = f"{base}/{slug}"
         if hold:
@@ -524,17 +557,9 @@ async def publish_to_web_bulk(
                 "scheduled": True, "scheduled_at": block.scheduled_at,
             })
             continue
+        await _remember_published_url(session, public_url, block.title or "")
         indexing = await track_public_publish(url=public_url, block=block, session=session)
         ads = await maybe_auto_create_ads(public_url=public_url, block=block)
-        if existing:
-            from sqlalchemy.orm.attributes import flag_modified
-
-            stamp = datetime.now(timezone.utc).isoformat()
-            data = dict(existing.seo_block) if isinstance(existing.seo_block, dict) else {}
-            data["_published_at"] = stamp
-            existing.seo_block = data
-            flag_modified(existing, "seo_block")
-            existing.updated_at = datetime.now(timezone.utc)
         published.append({
             "slug": slug, "city": block.city, "state": block.state,
             "title": block.title, "public_url": public_url,
@@ -548,6 +573,7 @@ async def publish_to_web_bulk(
         pass
     return {
         "published": published,
+        "failed": failed,
         "count": len(published),
         "automation": {
             "ads_auto_create": bool(settings.GOOGLE_ADS_AUTO_CREATE_ON_PUBLISH),
@@ -765,9 +791,9 @@ async def write_stats(
             ):
                 url_by_slug[slug] = row
 
-    today_count = sum(1 for page in blogs if _on_day(page.created_at, start_day, end_today))
-    yesterday_count = sum(1 for page in blogs if _on_day(page.created_at, start_yesterday, start_day))
-    month_count = sum(1 for page in blogs if when_local(page.created_at, local) and when_local(page.created_at, local) >= start_month)
+    today_count = sum(1 for page in blogs if _on_day(stamped_generated_at(page, local), start_day, end_today))
+    yesterday_count = sum(1 for page in blogs if _on_day(stamped_generated_at(page, local), start_yesterday, start_day))
+    month_count = sum(1 for page in blogs if (stamp := stamped_generated_at(page, local)) and stamp >= start_month)
 
     extra: dict = {}
     owner = normalize_owner(getattr(user, "email", None))
@@ -1208,11 +1234,22 @@ async def get_page(slug: str, session: AsyncSession = Depends(get_session)):
     except Exception:
         block = row.seo_block if isinstance(row.seo_block, dict) else {}
     if isinstance(block, dict) and block.get("content_html"):
-        from routes.blog import _only_opening_image
+        from routes.blog import _body_without_keyword_start, _only_opening_image, _rewrite_why_choose_title
         from services.public_page_service import collapse_article_ctas, drop_banned_sections
         from routes.blog import _balance_keyword as _keyword_in_body
         keyword = str(block.get("primary_keyword") or block.get("keyword") or block.get("focus_keyword") or block.get("title") or "").split("|")[0]
-        html = collapse_article_ctas(drop_banned_sections(_only_opening_image(block.get("content_html") or "")))
+        from routes.blog import _strip_long_keyword_sections
+        raw_html = block.get("content_html") or ""
+        html = collapse_article_ctas(
+            _body_without_keyword_start(
+                _strip_long_keyword_sections(
+                    drop_banned_sections(_only_opening_image(raw_html)),
+                    keyword or row.slug or "",
+                ),
+                keyword or "",
+            )
+        )
+        html = _rewrite_why_choose_title(html, keyword or row.slug or "")
         from routes.blog import _is_length_template, _pack, _repair_topic, _safe_keyword_draft, _split_html_paragraphs
         if _is_length_template(html):
             topic = _repair_topic(keyword, row.city or "", row.state or "")
@@ -1236,14 +1273,6 @@ async def get_page(slug: str, session: AsyncSession = Depends(get_session)):
         split = _split_html_paragraphs(html)
         if split != html:
             html = split
-            from sqlalchemy.orm.attributes import flag_modified
-            block = {**block, "content_html": html}
-            row.seo_block = block
-            try:
-                flag_modified(row, "seo_block")
-                await session.commit()
-            except Exception:
-                pass
         from services.ai_ask_bar import ensure_ai_ask_in_article
 
         html = ensure_ai_ask_in_article(
@@ -1253,7 +1282,26 @@ async def get_page(slug: str, session: AsyncSession = Depends(get_session)):
             public_url=f"{_reader_base()}/{row.slug}",
             industry=str(block.get("detected_industry") or ""),
         )
-        block = {**block, "content_html": _keyword_in_body(html, keyword)}
+        # Keep platforms row; drop legacy long "Need …?" heading only.
+        html = re.sub(
+            r'<p class="ai-ask-heading"[^>]*>\s*Need\s+[^<]*\?\s*</p>',
+            "",
+            html or "",
+            flags=re.I,
+        )
+        html = _keyword_in_body(html, keyword)
+        # Persist cleaned HTML so filler sections do not keep coming back.
+        if html != raw_html:
+            from sqlalchemy.orm.attributes import flag_modified
+            block = {**block, "content_html": html}
+            row.seo_block = block
+            try:
+                flag_modified(row, "seo_block")
+                await session.commit()
+            except Exception:
+                pass
+        else:
+            block = {**block, "content_html": html}
     return {
         "id": row.id,
         "business_type": row.business_type,

@@ -146,6 +146,33 @@ def _format_chrome_css() -> str:
     width:100%; height:420px; object-fit:cover; border-radius:16px; display:block; margin:0 0 24px;
   }
   body.kind-blog .article-body .blog-layout img { height:220px; width:100%; margin:0 0 14px; object-fit:cover; }
+  /* Contact card icons must stay compact — never inherit the 420px article image rule. */
+  body.kind-blog .zo-build img,
+  body.kind-blog .zo-build-code img,
+  body.kind-blog #zoCaptchaImg {
+    width:auto !important; height:auto !important; max-width:108px !important; max-height:34px !important;
+    object-fit:contain !important; margin:0 !important; border-radius:0 !important;
+  }
+  body.kind-blog .zo-build-mark {
+    width:124px !important; height:98px !important; max-width:124px !important; max-height:98px !important;
+  }
+  body.kind-blog .zo-build svg {
+    width:16px !important; height:16px !important; max-width:16px !important; max-height:16px !important;
+  }
+  body.kind-blog .zo-build-mark svg,
+  body.kind-blog svg.zo-build-mark {
+    width:124px !important; height:98px !important; max-width:124px !important; max-height:98px !important;
+  }
+  body.kind-blog .zo-build-row i {
+    width:28px !important; height:28px !important; min-width:28px !important; min-height:28px !important;
+  }
+  body.kind-blog .zo-build-row i svg {
+    width:13px !important; height:13px !important; max-width:13px !important; max-height:13px !important;
+  }
+  body.kind-blog .zo-vcard svg,
+  body.kind-blog .zo-vcard-contact svg {
+    width:18px !important; height:18px !important; max-width:18px !important; max-height:18px !important;
+  }
   /* Older templates put the whole article in column 1 of a 3-column grid. */
   body.kind-blog .blog-layout {
     border:0 !important; padding:0 !important; background:transparent !important; width:100%;
@@ -1044,7 +1071,7 @@ def _contact_form_script() -> str:
   function loadCaptcha(){
     fetch(api('/captcha')).then(function(r){ return r.json(); }).then(function(d){
       captchaId=d.id||'';
-      if(img && d.image) img.src=d.image;
+      if(img && d.image) { img.src=d.image; img.style.display='block'; }
     }).catch(function(){});
   }
   loadCaptcha();
@@ -1059,7 +1086,8 @@ def _contact_form_script() -> str:
       page_url:location.href,
       name:(form.name.value||'').trim(),
       contact_name:(form.name.value||'').trim(),
-      email:(form.email.value||'').trim(),
+      business_name:(form.company && form.company.value || '').trim(),
+      email:(form.email && form.email.value || '').trim(),
       phone:(form.phone.value||'').trim(),
       service:form.service.value||'Web Designing',
       message:(form.message.value||'').trim(),
@@ -1206,8 +1234,8 @@ def _vcard_html(headline: str = "", button_label: str = "", button_url: str = ""
 """
 
 
-def collapse_article_ctas(html: str) -> str:
-    """Replace any older closer with the single wide banner."""
+def collapse_article_ctas(html: str, *, add_banner: bool = False) -> str:
+    """Strip promo closers / blue vcard / in-article ad cards. Optionally re-add a vcard."""
     if not html:
         return html
     html = re.sub(r'<section[^>]*class="[^"]*(?:blog-reach|zo-vcard|zo-closer)[^"]*"[^>]*>[\s\S]*?</section>', "", html, flags=re.I)
@@ -1215,27 +1243,93 @@ def collapse_article_ctas(html: str) -> str:
     html = re.sub(r'<div class="reach-line"[^>]*>[\s\S]*?</div>', "", html, flags=re.I)
     html = re.sub(r'<div class="call-now-wrap">[\s\S]*?</div>', "", html, flags=re.I)
     html = re.sub(r'<(?:a|button)[^>]*class="[^"]*blog-cta[^"]*"[^>]*>[\s\S]*?</(?:a|button)>', "", html, flags=re.I)
+    html = re.sub(r'<aside\b[^>]*id="zoBlogAd"[\s\S]*?</aside>', "", html, flags=re.I)
+    html = re.sub(r'<div class="zo-hero-ad">\s*(<img[^>]*>)\s*</div>', r"\1", html, flags=re.I)
+    html = re.sub(r'<div class="zo-leaderboard">[\s\S]*?</div>', "", html, flags=re.I)
+    html = re.sub(
+        r'<script>\(function\(\)\{var b=document\.getElementById\("zoAdClose"\)[\s\S]*?</script>',
+        "",
+        html,
+        flags=re.I,
+    )
+    if not add_banner:
+        return html.rstrip()
     heading = re.search(r"<h1[^>]*>(.*?)</h1>", html, flags=re.I | re.S)
     headline = heading.group(1) if heading else ""
     return html.rstrip() + "\n" + _vcard_html(headline)
 
 
+_FILLER_H2_MARKERS = (
+    r"How\s+to\s+judge",
+    r"What\s+the\s+first\s+call\s+about",
+    r"How\s+to\s+Compare\s+Providers",
+    r"(?:The\s+)?First\s+Conversation",
+    r"What\s+to\s+Expect\s+in\s+the\s+First\s+Conversation",
+    r"How\s+To\s+Use\s+This\s+Page",
+    r"What\s+A\s+Visitor\s+Should\s+Understand",
+    r"What\s+This\s+Answer\s+Should\s+Include",
+    r"What\s+To\s+Compare",
+    r"What\s+Should\s+You\s+Look\s+For",
+    r"Which\s+Parts\s+Matter\s+Here",
+    r"How\s+to\s+Choose\s+Help",
+    r"What\s+to\s+prepare",
+    r"How\s+the\s+page\s+is\s+structured",
+    r"What\s+the\s+visitor\s+should\s+see",
+    r"After\s+the\s+first\s+version",
+)
+
+
 def drop_banned_sections(body: str) -> str:
-    """Remove the old generic question headings from stored articles."""
+    """Remove filler keyword-dump sections that keep reappearing in stored blogs."""
     if not body:
         return body
-    body = re.sub(
-        r"<section[^>]*>\s*<h2[^>]*>\s*(How To Use This Page|What A Visitor Should Understand|What This Answer Should Include|What To Compare|What Should You Look For|Which Parts Matter Here|How to Choose Help|What to prepare|How the page is structured|What the visitor should see|After the first version)\s*\??\s*</h2>[\s\S]*?</section>",
+    out = body
+    marker = "|".join(f"(?:{p})" for p in _FILLER_H2_MARKERS)
+    # Full <section> wrappers — title may lead with filler or bury it after a few words.
+    out = re.sub(
+        rf"<section[^>]*>\s*<h2[^>]*>[\s\S]*?(?:{marker})[\s\S]*?</h2>[\s\S]*?</section>",
         "",
-        body,
+        out,
         flags=re.I,
     )
-    return re.sub(
-        r"<h2[^>]*>\s*(What Should You Look For|Which Parts Matter Here|How to Choose Help|What to prepare|How the page is structured|What the visitor should see|After the first version)\s*\??\s*</h2>\s*(?:<p[^>]*>[\s\S]*?</p>|<ul[\s\S]*?</ul>)*",
+    # Bare h2 + following content until the next heading / contact / end.
+    out = re.sub(
+        rf"<h2[^>]*>[\s\S]*?(?:{marker})[\s\S]*?</h2>"
+        rf"[\s\S]*?(?=<h2\b|<section\b|<div class=\"ai-ask-wrap\"|<aside\b|$)",
         "",
-        body,
+        out,
         flags=re.I,
     )
+    # Writer meta notes accidentally left in the article.
+    out = re.sub(
+        r"<p\b[^>]*>\s*This article stays on[\s\S]*?</p>",
+        "",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"<p\b[^>]*>\s*The exact phrase is[\s\S]*?</p>",
+        "",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"<p\b[^>]*>\s*No other city is added[\s\S]*?</p>",
+        "",
+        out,
+        flags=re.I,
+    )
+    # Blue Call Now / Website promo lines in the article body (contact card already has them).
+    out = re.sub(r'<section\b[^>]*class="[^"]*blog-cta-lines[^"]*"[\s\S]*?</section>', "", out, flags=re.I)
+    out = re.sub(
+        r"<p\b[^>]*>\s*(?:Call\s*Now|Website)\s*:?\s*(?:<a\b[^>]*>[\s\S]*?</a>|[^\n<]*)\s*</p>",
+        "",
+        out,
+        flags=re.I,
+    )
+    # No hyphenated "High-Converting" style titles.
+    out = re.sub(r"(High)[\u2010\u2011\u2012\u2013\u2014\-\u2011](Converting)", r"\1 \2", out, flags=re.I)
+    return out
 
 
 def ensure_three_faqs(page: str) -> str:
@@ -1279,10 +1373,42 @@ def ensure_three_faqs(page: str) -> str:
     return (page or "")[:match.start()] + rebuilt + (page or "")[match.end():]
 
 
-def _polish_blog_body(body: str, featured: str = "") -> str:
+def _polish_blog_body(body: str, featured: str = "", keyword: str = "") -> str:
     """Fill the side image, link the phone and email, and add one looping video."""
     if not body:
         return body
+    is_frag = "fragranzy" in body.lower()
+    # Drop street address lines from older contact cards.
+    body = re.sub(
+        r'<a\b[^>]*>[\s\S]*?4231\s+Balboa[\s\S]*?</a>',
+        "",
+        body or "",
+        flags=re.I,
+    )
+    body = re.sub(r'<section class="blog-contact[\s\S]*?</section>', "", body, flags=re.I)
+    body = drop_banned_sections(body)
+    try:
+        from routes.blog import _rewrite_why_choose_title
+        body = _rewrite_why_choose_title(body, keyword)
+    except Exception:
+        body = re.sub(
+            r"(<h2\b[^>]*>)\s*Why\s+Choose\s+(?:ZeOrbit|us)(?:\s+for\s+[^<]{0,220})?\s*\??\s*(</h2>)",
+            r"\1Built for Real Results\2",
+            body or "",
+            flags=re.I,
+        )
+    try:
+        from routes.blog import _body_without_keyword_start
+        # Only strip the real keyword — never invent a seed from the opening words
+        # (that turned "A well‑designed…" into "‑designed…").
+        if keyword:
+            body = _body_without_keyword_start(body, keyword)
+        else:
+            body = _body_without_keyword_start(body, "")
+    except Exception:
+        pass
+    if featured and "wordpress-website-design-card.png" in body:
+        body = body.replace("https://zeorbit.com/banners/wordpress-website-design-card.png", featured)
     def _fix_reach(match: re.Match) -> str:
         tag = match.group(0)
         if "619" in tag or "724-9517" in tag:
@@ -1291,7 +1417,11 @@ def _polish_blog_body(body: str, featured: str = "") -> str:
             return ""
         return tag
 
+    kept_styles = re.findall(r"<style[\s\S]*?</style>", body or "", flags=re.I)
+    kept_styles = [block for block in kept_styles if "zo-build" in block or "blog-contact" in block]
     body = re.sub(r"<style[\s\S]*?</style>", "", body, flags=re.I)
+    if kept_styles:
+        body = "".join(kept_styles) + body
     body = drop_banned_sections(body)
     body = re.sub(r'<img\b(?![^>]*(?:blog-hero|zeorbit-logo))[^>]*>', "", body, flags=re.I)
     body = body.replace("619 724 9517", "(619) 724-9517").replace("619-724-9517", "(619) 724-9517").replace("+1 (619) 724-9517", "(619) 724-9517")
@@ -1355,7 +1485,22 @@ def _polish_blog_body(body: str, featured: str = "") -> str:
         return re.sub(r">[^<]*</", f">{phrase}</", tag, count=1)
 
     body = re.sub(r'<(?:a|button)[^>]*class="blog-cta[^"]*"[^>]*>[\s\S]*?</(?:a|button)>', _catchy_cta, body)
-    return ensure_three_faqs(body)
+    body = re.sub(r'<section class="blog-faq"[^>]*>[\s\S]*?</section>', "", body or "", flags=re.I)
+    if not is_frag:
+        from routes.blog import _post_contact_form
+        has_form = "zoArticleLeadForm" in (body or "")
+        has_ref = "Let's Build" in (body or "") and "Serving Nationwide" in (body or "")
+        if has_form and not has_ref:
+            body = re.sub(
+                r'<section\b[^>]*class="[^"]*zo-build[^"]*"[^>]*>[\s\S]*?</section>',
+                "",
+                body or "",
+                flags=re.I,
+            )
+            has_form = False
+        if not has_form:
+            body = (body or "") + _post_contact_form()
+    return body
 
 
 def recommend_pair(keyword: str, city: str = "", slug: str = "") -> tuple[str, str]:
@@ -1499,6 +1644,14 @@ def render_public_html(block: SEOBlock, public_url: str = "") -> str:
             title=getattr(block, "title", "") or "",
             public_url=public_url,
         )
+    # Drop legacy "Need {keyword}?" heading if an older bar still has it.
+    body = re.sub(
+        r'<p class="ai-ask-heading"[^>]*>\s*Need\s+[^<]*\?\s*</p>',
+        "",
+        body or "",
+        flags=re.I,
+    )
+    if not preserved:
         body = re.sub(r'<div class="share-bar"[^>]*>[\s\S]*?</div>', "", body)
         body = re.sub(r'<script type="application/ld\+json">[\s\S]*?</script>', "", body, flags=re.I)
         # Old generated schema used example.com — rewrite to the real public page URL.
@@ -1604,12 +1757,13 @@ def render_public_html(block: SEOBlock, public_url: str = "") -> str:
             getattr(block, "slug", None),
         )
     ).lower()
-    if "wordpress" in topic:
-        featured = "https://zeorbit.com/banners/wordpress-website-design-card.png"
+    featured = block.featured_image_url or ""
+    if "wordpress-website-design-card.png" in featured or (not featured and "wordpress" in topic):
+        from services.image_service import wordpress_photo
+        featured = wordpress_photo(getattr(block, "slug", None) or topic)
     elif "microsoft" in topic or "365" in topic or "outlook" in topic:
-        featured = "https://zeorbit.com/banners/microsoft-365-card.png"
-    else:
-        featured = block.featured_image_url or ""
+        if not featured:
+            featured = "https://zeorbit.com/banners/microsoft-365-card.png"
     footer_img = getattr(block, "footer_image_url", None) or ""
     # Canonical set: if footer missing/same as hero, use first distinct in-content image.
     try:
@@ -1653,7 +1807,8 @@ def render_public_html(block: SEOBlock, public_url: str = "") -> str:
         body = re.sub(r'<section class="blog-recommend"[\s\S]*?</section>', "", body)
         body = re.sub(r"<h2>[^<]*</h2>\s*(?=<p data-zo-related=\"1\">)", "", body)
         body = re.sub(r'<p data-zo-related="1">[\s\S]*?</p>', "", body)
-        body = _insert_between_paragraphs(body, _adsense_in_article_unit())
+        # No in-article AdSense / promo cards on blogs.
+        body = collapse_article_ctas(body, add_banner=False)
     fmt_label, fmt_byline = _FORMAT_META.get(fmt, ("", "Local guide"))
     if is_blog and fmt:
         body_cls = f' class="kind-blog fmt-{fmt}"'
@@ -1727,8 +1882,8 @@ def render_public_html(block: SEOBlock, public_url: str = "") -> str:
     )
     quick = "" if is_blog else (f'<aside class="quick"><div class="quick-l">Quick answer</div><p>{desc}</p></aside>' if desc else "")
     gtm_head, gtm_body = _gtm_snippets()
-    adsense_head = _adsense_head_snippet()
-    ad_unit = _adsense_in_article_unit()
+    adsense_head = "" if is_blog else _adsense_head_snippet()
+    ad_unit = "" if is_blog else _adsense_in_article_unit()
     verify_token = (getattr(settings, "GSC_VERIFICATION_META", "") or "").strip()
     verify_meta = (
         f'<meta name="google-site-verification" content="{_esc(verify_token)}" />'
@@ -1760,74 +1915,29 @@ def render_public_html(block: SEOBlock, public_url: str = "") -> str:
         f'<div class="sub">{byline_sub}</div></div></div>'
     )
     if is_blog and preserved:
-        ad_seed = (block.focus_keyword or block.title or block.h1 or "web design")
-        ad_words = re.findall(r"[A-Za-z0-9]+", ad_seed)[:2]
-        ad_key = " ".join(ad_words).upper() or "WEB DESIGN"
-        ad_lines = (
-            ("A site people remember", "Websites, apps, and software shaped around the work you do.", "Start the brief"),
-            ("The page that wins the call", "A local team designs the site, the app, and the follow-up.", "Get the plan"),
-            ("Built for the work you do", "Share the goal. We reply with a clear next step.", "Share the idea"),
-            ("Your next launch, closer", "One short note. A designer answers within a day.", "Map the build"),
+        body = _polish_blog_body(
+            body,
+            featured if is_blog else "",
+            getattr(block, "focus_keyword", "") or getattr(block, "title", "") or "",
         )
-        ad_n = sum(ord(c) for c in (ad_seed + (getattr(block, "slug", "") or "")))
-        ad_title, ad_note, ad_label = ad_lines[ad_n % len(ad_lines)]
-        from services.image_service import _WEB_DESIGN_IMAGES, _with_unsplash_params, normalize_image_key
-        used_keys = {
-            normalize_image_key(url)
-            for url in re.findall(r"https://images\.unsplash\.com/[^\"'\s>]+", body or "")
-        }
-        ad_choices = [
-            _with_unsplash_params(url)
-            for url in _WEB_DESIGN_IMAGES
-            if normalize_image_key(url) and normalize_image_key(url) not in used_keys
-        ] or [_with_unsplash_params(url) for url in _WEB_DESIGN_IMAGES]
-        ad_photo = ad_choices[ad_n % len(ad_choices)]
-        ad_photos = [ad_photo]
-        creative = ad_unit or (
-            '<aside id="zoBlogAd" style="position:absolute;top:16px;right:16px;bottom:16px;z-index:4;width:min(280px,46%);margin:0;'
-            'border-radius:20px;overflow:hidden;display:grid;grid-template-columns:148px 1fr;background:#161616;color:#fff;'
-            'box-shadow:0 18px 50px rgba(0,0,0,.28);">'
-            '<div style="position:relative;min-height:168px;">'
-            f'<img id="zoAdPhoto" src="{ad_photo}" alt="" '
-            'style="width:100%;height:100%;min-height:168px;object-fit:cover;display:block;">'
-            '<span style="position:absolute;left:8px;top:8px;background:rgba(255,255,255,.92);color:#111;font-size:11px;'
-            'font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 8px;">Ad</span>'
-            '</div>'
-            '<div style="padding:16px 16px 16px 14px;position:relative;">'
-            '<button type="button" id="zoAdClose" aria-label="Close" style="position:absolute;top:8px;right:8px;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;width:26px;height:26px;cursor:pointer;">×</button>'
-            f'<span style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#ffb4a8;font-weight:700;">{_esc(ad_key)}</span>'
-            f'<strong style="display:block;margin:8px 18px 8px 0;font-size:22px;line-height:1.12;letter-spacing:-0.03em;">{_esc(ad_title)}</strong>'
-            f'<span style="display:block;color:#e4e4e7;font-size:14px;line-height:1.45;">{_esc(ad_note)}</span>'
-            f'<button type="button" id="zoOpenLead" style="display:inline-flex;margin-top:14px;border:0;background:#fff;color:#111;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer;">{_esc(ad_label)}</button>'
-            '</div></aside>'
-            '<script>(function(){var b=document.getElementById("zoAdClose");var d=document.getElementById("zoBlogAd");'
-            'if(b&&d)b.addEventListener("click",function(){d.remove();});'
-            '})();</script>'
-        )
-        body = _polish_blog_body(body, featured if is_blog else "")
-        if 'class="blog-hero"' in body:
-            body = re.sub(
-                r'(<img class="blog-hero"[^>]*>)',
-                r'<div class="zo-hero-ad">\1' + creative + '</div>',
-                body,
-                count=1,
-            )
-        elif "</p>" in body:
-            body = body.replace("</p>", "</p>" + creative, 1)
-        else:
-            body = creative + body
+        body = collapse_article_ctas(body, add_banner=False)
         article_html = f'<div class="zo-shell"><div class="zo-main"><div class="article-body">{body}</div></div></div>'
     elif is_blog:
-        body = _polish_blog_body(body, featured if is_blog else "")
+        body = _polish_blog_body(
+            body,
+            featured if is_blog else "",
+            getattr(block, "focus_keyword", "") or getattr(block, "title", "") or "",
+        )
+        body = collapse_article_ctas(body, add_banner=False)
         cover_img = f'<img src="{_esc(featured)}" alt="{hero_alt}">' if featured else ""
         article_html = (
             f'<header class="zo-cover">{cover_img}'
             f'<div class="zo-cover-copy">{eyebrow_html}<h1>{h1}</h1>{byline_html}</div></header>'
-            f'<div class="zo-shell">{share}<div class="zo-main">{quick}{main_toc}{ad_unit}'
+            f'<div class="zo-shell">{share}<div class="zo-main">{quick}{main_toc}'
             f'<div class="article-body">{body}</div>{footer_figure}</div>{side}</div>'
         )
     else:
-        body = collapse_article_ctas(body)
+        body = collapse_article_ctas(body, add_banner=True)
         article_html = (
             f'{in_article_hero}{eyebrow_html}<h1>{h1}</h1>{byline_html}{quick}{toc_html}{ad_unit}'
             f'<div class="article-body">{body}</div>{footer_figure}'
@@ -2432,6 +2542,54 @@ def render_public_html(block: SEOBlock, public_url: str = "") -> str:
     margin:0 !important;
     object-fit:contain !important;
   }}
+  .zo-build img,
+  .zo-build-code img,
+  #zoCaptchaImg {{
+    width:auto !important;
+    height:auto !important;
+    max-width:108px !important;
+    max-height:34px !important;
+    object-fit:contain !important;
+    margin:0 !important;
+  }}
+  .zo-build-mark {{
+    width:124px !important;
+    height:98px !important;
+    max-width:124px !important;
+    max-height:98px !important;
+  }}
+  .zo-build svg {{
+    width:16px !important;
+    height:16px !important;
+    max-width:16px !important;
+    max-height:16px !important;
+  }}
+  .zo-build-mark svg,
+  svg.zo-build-mark {{
+    width:124px !important;
+    height:98px !important;
+    max-width:124px !important;
+    max-height:98px !important;
+  }}
+  .zo-build-row i {{
+    width:28px !important;
+    height:28px !important;
+    min-width:28px !important;
+    min-height:28px !important;
+  }}
+  .zo-build-row i svg {{
+    width:13px !important;
+    height:13px !important;
+    max-width:13px !important;
+    max-height:13px !important;
+  }}
+  .zo-vcard svg,
+  .zo-vcard-contact svg {{
+    width:18px !important;
+    height:18px !important;
+    max-width:18px !important;
+    max-height:18px !important;
+  }}
   section.zo-vcard.blog-reach {{
     display:flex !important;
     flex-direction:column !important;
@@ -2508,7 +2666,7 @@ def render_public_html(block: SEOBlock, public_url: str = "") -> str:
     {article_html}
   </article>
 
-  {_blog_lead_ad(getattr(block, "focus_keyword", "") or getattr(block, "title", "") or "") if is_blog else _contact_finale()}
+  {"" if "zoArticleLeadForm" in (article_html or "") else _contact_finale()}
   {_footer()}
   {_contact_form_script()}
 

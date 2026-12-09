@@ -309,9 +309,6 @@ export default function ArticlesPage() {
         </div>
       </div>
 
-      {/* WordPress publishing */}
-      {articles.length > 0 && <WordPressPanel wpConfig={wpConfig} setWpConfig={setWpConfig} />}
-
       {/* Results */}
       {articles.length > 0 && (
         <div className="card" ref={resultsRef}>
@@ -320,16 +317,10 @@ export default function ArticlesPage() {
               <h3 className="text-sm font-semibold text-white">{articles.length} Articles Generated</h3>
               <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-400/10 text-emerald-400 border border-emerald-400/20">Complete</span>
             </div>
-            {wpConfig.wp_url && (
-              <button onClick={handlePublishAll} disabled={publishingAll}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-violet-600/20 border border-violet-600/30 text-violet-300 text-sm font-medium hover:bg-violet-600/30 transition-colors disabled:opacity-50">
-                <Upload size={14} className={publishingAll ? 'animate-pulse' : ''} /> {publishingAll ? 'Publishing...' : 'Publish All to WordPress'}
-              </button>
-            )}
           </div>
           <table className="data-table">
             <thead>
-              <tr><th>#</th><th>Title / City</th><th>Score</th><th>Links</th><th>Images</th><th>WordPress</th></tr>
+              <tr><th>#</th><th>Title / City</th><th>Score</th><th>Links</th><th>Images</th><th>ZeOrbit</th></tr>
             </thead>
             <tbody>
               {articles.map((block, i) => {
@@ -379,18 +370,6 @@ export default function ArticlesPage() {
                             className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs btn-primary disabled:opacity-50"
                             title={webResults[i]?.error || 'Publish to ZeOrbit — live page + blog'}>
                             <Globe size={11} /> {webResults[i] === 'loading' ? '...' : webResults[i]?.error ? 'Retry' : 'Publish to ZeOrbit'}
-                          </button>
-                        )}
-                        {wpConfig.wp_url && pr?.success && pr?.post_url ? (
-                          <a href={pr.post_url} target="_blank" rel="noreferrer"
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/25 transition-colors">
-                            <ExternalLink size={11} /> Open Live
-                          </a>
-                        ) : wpConfig.wp_url && (
-                          <button onClick={() => handlePublishOne(block, i)} disabled={pr === 'loading'}
-                            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs transition-colors ${pr?.error ? 'bg-red-500/15 border border-red-500/25 text-red-400' : 'bg-white/5 border border-white/8 text-slate-400 hover:bg-white/8'} disabled:opacity-50`}
-                            title={pr?.error || 'Publish to WordPress'}>
-                            <Upload size={11} /> {pr === 'loading' ? '...' : pr?.error ? 'Retry' : 'Publish'}
                           </button>
                         )}
                       </div>

@@ -133,8 +133,6 @@ function metaLenTone(n, goodMin, goodMax) {
 
 const PUBLISH_TARGETS_ALL = [
   { id: 'custom', label: 'ZeOrbit' },
-  { id: 'wordpress', label: 'WordPress' },
-  { id: 'shopify', label: 'Shopify' },
 ]
 
 function publishTargetsForUser() {
@@ -1786,16 +1784,6 @@ export default function ContentPage() {
 
   const publishOne = async (block) => {
     const payload = publishPayload(block)
-    if (publishTarget === 'wordpress') {
-      const res = await publishToWordPress(payload, { status: 'publish' })
-      if (!res.data?.success) throw new Error(res.data?.error || 'WordPress publish failed.')
-      return { url: res.data.post_url, scheduled: false, social: null }
-    }
-    if (publishTarget === 'shopify') {
-      const res = await publishToShopify(payload)
-      if (!res.data?.success) throw new Error(res.data?.error || 'Shopify publish failed.')
-      return { url: res.data.post_url, scheduled: false, social: null }
-    }
     const res = await publishToWeb(payload)
     return {
       url: zeorbitArticleUrl(res.data.public_url || res.data.slug),
@@ -1833,21 +1821,9 @@ export default function ContentPage() {
     if (!pages.length) return
     setWebAll({ loading: true })
     try {
-      let links = []
-      let count = 0
-      if (publishTarget === 'wordpress') {
-        const res = await publishBulkToWordPress(pages.map(publishPayload), { status: 'publish' })
-        links = (res.data || []).filter((item) => item.success).map((item) => ({ city: item.city, public_url: item.post_url }))
-        count = links.length
-      } else if (publishTarget === 'shopify') {
-        const res = await publishBulkToShopify(pages.map(publishPayload))
-        links = (res.data.published || []).filter((item) => item.success).map((item) => ({ city: item.city, public_url: item.post_url }))
-        count = res.data.count || links.length
-      } else {
-        const res = await publishAllToWeb(pages.map(publishPayload))
-        links = res.data.published
-        count = res.data.count
-      }
+      const res = await publishAllToWeb(pages.map(publishPayload))
+      const links = res.data.published
+      const count = res.data.count
       setWebAll({ links })
       showToast(scheduleAt && publishTarget === 'custom' ? `Scheduled ${count || pages.length} pages` : `${count} pages published to ${publishLabel}!`)
       if (!scheduleAt && publishTarget === 'custom') window.open(zeorbitBlogUrl(), '_blank', 'noopener')

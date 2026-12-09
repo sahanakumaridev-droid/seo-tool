@@ -1773,6 +1773,15 @@ def _with_unsplash_params(url: str) -> str:
     return url
 
 
+def wordpress_photo(seed: str) -> str:
+    """A WordPress photo that changes with the post, not the same banner every time."""
+    pool = [_with_unsplash_params(url) for url in _WORDPRESS_IMAGES]
+    if not pool:
+        return ""
+    key = (seed or "wordpress").strip().lower()
+    return pool[sum(ord(char) for char in key) % len(pool)]
+
+
 def _all_curated_urls() -> List[str]:
     """Every curated Unsplash URL we ship — used when a niche pool is exhausted."""
     seen: List[str] = []

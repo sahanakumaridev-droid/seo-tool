@@ -46,12 +46,10 @@ def effective_publish_at(page, row, local: ZoneInfo):
     On real publishes, URL row created_at matches the publish moment.
     """
     page_created = when_local(getattr(page, "created_at", None), local)
-    page_updated = when_local(getattr(page, "updated_at", None), local)
     row_created = when_local(getattr(row, "created_at", None), local) if row else None
-    row_updated = when_local(getattr(row, "updated_at", None), local) if row else None
 
     if row is None:
-        return page_updated or page_created
+        return page_created
 
     block = page.seo_block if isinstance(getattr(page, "seo_block", None), dict) else {}
     raw = block.get("_published_at") or block.get("published_at")
@@ -67,21 +65,45 @@ def effective_publish_at(page, row, local: ZoneInfo):
             return row_created
         if row_created > page_created + timedelta(days=1):
             return page_created
-    if row_updated and row_created and (row_updated - row_created).total_seconds() > 120:
-        return row_updated
-    if page_updated and page_created and (page_updated - page_created).total_seconds() > 120:
-        return page_updated
-    return row_created or page_updated or page_created
+    return row_created or page_created
+
+
+def stamped_generated_at(page, local: ZoneInfo):
+    """The day she generated this draft. A new draft of an older post counts on that day."""
+    block = page.seo_block if isinstance(getattr(page, "seo_block", None), dict) else {}
+    raw = block.get("_generated_at")
+    if raw:
+        try:
+            parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+            return when_local(parsed, local)
+        except (TypeError, ValueError):
+            pass
+    return when_local(getattr(page, "created_at", None), local)
+
+
+def stamped_publish_at(page, local: ZoneInfo):
+    """The moment Publish succeeded. This wins over URL rows and crawl status."""
+    block = page.seo_block if isinstance(getattr(page, "seo_block", None), dict) else {}
+    raw = block.get("_published_at")
+    if not raw:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return when_local(parsed, local)
 
 
 def count_published_on_day(pages, url_by_slug: dict, start, end, local: ZoneInfo) -> int:
     total = 0
     for page in pages:
-        slug = getattr(page, "slug", "") or ""
-        row = url_by_slug.get(slug)
-        if row is None:
-            continue
-        stamp = effective_publish_at(page, row, local)
+        stamp = stamped_publish_at(page, local)
+        if stamp is None:
+            slug = getattr(page, "slug", "") or ""
+            row = url_by_slug.get(slug)
+            if row is None:
+                continue
+            stamp = effective_publish_at(page, row, local)
         if stamp and start <= stamp < end:
             total += 1
     return total
@@ -118,19 +140,19 @@ def build_timing_window(
     samples: list[dict] = []
 
     for page in pages:
-        gen = when_local(getattr(page, "created_at", None), local)
+        gen = stamped_generated_at(page, local)
         if not gen or not (start <= gen < end):
             continue
         generated_count += 1
         slug = getattr(page, "slug", "") or ""
         row = url_by_slug.get(slug)
-        pub = effective_publish_at(page, row, local) if row else None
+        pub = stamped_publish_at(page, local) or (effective_publish_at(page, row, local) if row else None)
         wait = _wait_minutes(gen, pub)
-        if row and pub and start <= pub < end:
+        if pub and start <= pub < end:
             published_count += 1
             if wait is not None:
                 wait_minutes.append(wait)
-        elif not row:
+        elif not pub:
             pending_count += 1
 
         samples.append({
@@ -140,7 +162,7 @@ def build_timing_window(
             "published_at": pub.isoformat() if pub else None,
             "wait_minutes": wait,
             "wait_label": format_wait_label(wait),
-            "status": "live" if row else "draft",
+            "status": "live" if pub else "draft",
         })
 
     samples.sort(key=lambda item: item["generated_at"], reverse=True)

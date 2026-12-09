@@ -590,15 +590,6 @@ export default function PagePreviewPage() {
               : { background: 'var(--bg-raised)', border: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
             {saved ? <><CheckCircle size={13} /> Saved</> : <><Save size={13} /> {saving ? 'Saving…' : (editAll ? 'Save to all locations' : 'Save')}</>}
           </button>
-          {wpConfig?.wp_url && (
-            <button onClick={handlePublish} disabled={publishing || !scoresOk}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium disabled:opacity-50"
-              title={!scoresOk ? `All scores must be ${MIN_SCORE}%+ before publish` : undefined}
-              style={{ background: 'var(--bg-raised)', border: '1px solid var(--border-bright)', color: 'var(--text-1)' }}>
-              <Upload size={13} className={publishing ? 'animate-pulse' : ''} />
-              {publishing ? 'Publishing...' : publishResult?.success ? 'Published!' : 'Publish to WordPress'}
-            </button>
-          )}
           <button
             onClick={handlePublishWeb}
             disabled={webPublishing || (!isPost && !scoresOk)}

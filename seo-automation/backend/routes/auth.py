@@ -121,9 +121,12 @@ async def refresh(req: RefreshTokenRequest):
         
         user_id = payload.get("user_id")
         email = payload.get("email")
+        from auth import _reject_if_session_ended
+        sid = payload.get("sid") or ""
+        await _reject_if_session_ended(user_id, payload.get("iat"), sid)
         
-        access_token = create_access_token(user_id, email)
-        refresh_token = create_refresh_token(user_id, email)
+        access_token = create_access_token(user_id, email, session_id=sid)
+        refresh_token = create_refresh_token(user_id, email, session_id=sid)
         
         return TokenResponse(
             access_token=access_token,

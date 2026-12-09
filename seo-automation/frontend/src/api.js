@@ -79,6 +79,18 @@ function storeAuthTokens(data) {
   if (data?.user) localStorage.setItem('mp_user', JSON.stringify(data.user))
 }
 
+export function logoutSession() {
+  const token = localStorage.getItem('access_token') || localStorage.getItem('mp_token')
+  if (!token) return Promise.resolve()
+  const base = String(BASE || '/api').replace(/\/$/, '')
+  return fetch(`${base}/users/logout`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: '{}',
+    keepalive: true,
+  }).catch(() => {})
+}
+
 export function clearAuthTokens() {
   localStorage.removeItem('access_token')
   localStorage.removeItem('refresh_token')

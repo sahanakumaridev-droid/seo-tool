@@ -19,6 +19,9 @@ class UserRecord(Base):
     id           = Column(Integer, primary_key=True, autoincrement=True)
     email        = Column(String(255), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
+    password_changed_at = Column(DateTime(timezone=True), nullable=True)
+    active_session_id = Column(String(80), nullable=True)
+    active_session_seen_at = Column(DateTime(timezone=True), nullable=True)
     name         = Column(String(120), nullable=False)
     role         = Column(String(20), nullable=False, default="client")   # client | professional | admin
     bio          = Column(Text, nullable=True)

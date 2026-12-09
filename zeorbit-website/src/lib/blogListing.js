@@ -1,9 +1,12 @@
 /** Marketing / area pages that must never appear in the blog listing. */
 const HIDDEN_SLUGS = new Set([
   'blog',
+  'blogs',
   'contact',
   'portfolio',
   'mobile-apps',
+  'app-development',
+  'mobile-app-development',
   'custom-software',
   'seo-ppc',
   'website-designing',

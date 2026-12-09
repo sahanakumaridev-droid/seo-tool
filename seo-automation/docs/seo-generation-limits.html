@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ZeOrbit SEO Tool — Daily Limits, Reset & OpenAI Cost</title>
+<style>
+:root { --ink:#111; --muted:#555; --line:#e6e6e6; --card:#fff; --accent:#0b5fff; }
+* { box-sizing:border-box; }
+body { margin:0; font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:linear-gradient(180deg,#f3f6fb,#fafafa 180px); }
+.wrap { max-width:920px; margin:0 auto; padding:32px 20px 64px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 28px 36px; box-shadow:0 8px 30px rgba(16,24,40,.06); }
+h1 { font-size:1.7rem; margin:0 0 8px; letter-spacing:-.02em; }
+h2 { font-size:1.2rem; margin:28px 0 10px; padding-top:8px; border-top:1px solid var(--line); }
+h3 { font-size:1.05rem; margin:18px 0 8px; }
+table { width:100%; border-collapse:collapse; margin:12px 0 18px; font-size:.95rem; }
+th,td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+th { background:#f5f7fb; }
+code,pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.9rem; }
+pre { background:#0f172a; color:#e2e8f0; padding:14px; border-radius:10px; overflow:auto; }
+a { color:var(--accent); }
+.badge { display:inline-block; background:#e8f0ff; color:#0b5fff; border-radius:999px; padding:4px 10px; font-size:.8rem; font-weight:600; margin-bottom:12px; }
+.muted { color:var(--muted); font-size:.95rem; }
+</style></head><body><div class="wrap"><div class="card">
+<div class="badge">ZeOrbit · Shared team brief · 8 Dec 2026</div>
+<h1>ZeOrbit SEO Tool — Daily Generation Limits, Reset Timing &amp; Paid OpenAI Cost</h1>
+
+<p><strong>Document owner:</strong> ZeOrbit SEO / Engineering  </p>
+<p><strong>Last updated:</strong> 8 December 2026 (IST)  </p>
+<p><strong>Audience:</strong> ZeOrbit team (shareable — anyone with the link)  </p>
+<p><strong>Status:</strong> Live production facts from the SEO tool VPS + provider rate-limit headers  </p>
+
+<hr/>
+
+<h2>1. Executive summary</h2>
+
+<table>
+<tr><th>Topic</th><th>Current reality</th></tr>
+<tr><td>Can we generate unlimited blogs?</td><td>**No** — limited by the AI writer quota</td></tr>
+<tr><td>Practical blogs / day (quality)</td><td>**~100–150 / day**</td></tr>
+<tr><td>Best case (few retries)</td><td>**~200 / day**</td></tr>
+<tr><td>Hard API request ceiling (primary model)</td><td>**1,000 requests / day**</td></tr>
+<tr><td>Why content sometimes looks bad / inaccurate</td><td>Writer APIs hit **rate limits / quota** → tool used to fall back to a **fixed template**</td></tr>
+<tr><td>OpenAI paid path</td><td>Needs **billing credits** to take traffic when free writers throttle</td></tr>
+<tr><td>Fix for scale + accuracy</td><td>Add OpenAI credits **or** upgrade Groq</td></tr>
+</table>
+
+<hr/>
+
+<h2>2. Per-day generation limit (what we have today)</h2>
+
+<p>The SEO tool does <strong>not</strong> have a separate ZeOrbit “posts per day” switch.  </p>
+<p>The limit comes from the <strong>AI providers</strong> the backend calls.</p>
+
+<h3>Active writer stack (as of 8 Dec 2026)</h3>
+
+<table>
+<tr><th>Provider</th><th>Role in tool</th><th>Status</th></tr>
+<tr><td>**Groq** (`qwen/qwen3.8-27b`)</td><td>Primary free writer</td><td>**Working** — this is the daily ceiling</td></tr>
+<tr><td>**Gemini**</td><td>Backup</td><td>**Quota exceeded**</td></tr>
+<tr><td>**OpenAI** (`gpt-4o-mini`)</td><td>Paid quality writer</td><td>Needs **credits** on the billing account</td></tr>
+</table>
+
+<h3>Groq free-tier caps (primary model)</h3>
+
+<table>
+<tr><th>Limit type</th><th>Cap</th></tr>
+<tr><td>Requests per day (RPD)</td><td>**1,000**</td></tr>
+<tr><td>Tokens per day (TPD)</td><td>**200,000**</td></tr>
+<tr><td>Tokens per minute (TPM)</td><td>**8,000**</td></tr>
+<tr><td>Output tokens per minute (OTPM)</td><td>**~1,000** (this causes mid-burst 429 waits)</td></tr>
+</table>
+
+<h3>Practical blogs per day</h3>
+
+<p>One blog uses roughly <strong>~850–2,000 tokens</strong> and often <strong>1–3 API calls</strong> (write + expand + retry).</p>
+
+<table>
+<tr><th>Scenario</th><th>Est. blogs / day</th></tr>
+<tr><td>Practical working day (recommended planning number)</td><td>**100–150**</td></tr>
+<tr><td>Smooth run, few retries</td><td>**~200**</td></tr>
+<tr><td>Heavy testing / many 429 retries</td><td>**~80–100**</td></tr>
+<tr><td>Absolute request ceiling if every call is perfect</td><td>**~250–500** (tokens usually hit first)</td></tr>
+</table>
+
+<p><strong>Pace:</strong> about <strong>1 solid post per minute</strong>. Faster bursts trigger short waits (~15–30 seconds).</p>
+
+<p>Bulk generation is intentionally <strong>1 city at a time</strong> so we do not burn the free minute budget and ship identical template posts.</p>
+
+<hr/>
+
+<h2>3. When does the limit reset?</h2>
+
+<p>There are <strong>two</strong> resets:</p>
+
+<h3>A) Per-minute bucket (TPM / OTPM)</h3>
+<li>Resets on a **rolling minute**</li>
+<li>If you see “writer is busy” / 429 during a burst → wait **~15–30 seconds** and continue</li>
+<li>This is **not** a daily lock</li>
+
+<h3>B) Daily request counter (RPD)</h3>
+<li>Cap: **1,000 requests / day** on the primary Groq model</li>
+<li>Resets on Groq’s **rolling daily window** (not always calendar midnight)</li>
+<li>Exact next reset time is shown by Groq’s live header `x-ratelimit-reset-requests`</li>
+
+<p><strong>How to read it on any day:</strong>  </p>
+<p>Ask engineering to check the live header, or wait until the daily remaining count jumps back near <strong>1000/1000</strong>.</p>
+
+<p><strong>Example from production (8 Dec 2026 evening IST):</strong>  </p>
+<p>Daily remaining was ~<strong>999/1000</strong> after a recent window refresh — meaning the daily counter had just (or was about to) reset. Always re-check the live header for the exact next time.</p>
+
+<p>Tokens-per-day (<strong>200,000</strong>) follows the same daily window family and is usually what caps quality output first.</p>
+
+<hr/>
+
+<h2>4. Paid OpenAI cost — how much?</h2>
+
+<p>The tool is already wired for OpenAI <strong><code>gpt-4o-mini</code></strong>.</p>
+
+<h3>Official OpenAI standard pricing (public list)</h3>
+
+<table>
+<tr><th>Metric</th><th>Price</th></tr>
+<tr><td>Input</td><td>**$0.15 / 1M tokens**</td></tr>
+<tr><td>Output</td><td>**$0.60 / 1M tokens**</td></tr>
+<tr><td>Cached input</td><td>**$0.075 / 1M tokens**</td></tr>
+</table>
+
+<p>Source: <a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">OpenAI API pricing</a></p>
+
+<h3>Estimated cost per SEO blog (text only)</h3>
+
+<p>Typical ZeOrbit blog call ≈ <strong>1,000–1,500 input</strong> + <strong>600–900 output</strong> tokens.</p>
+
+<table>
+<tr><th>Volume</th><th>Approx. OpenAI text cost</th></tr>
+<tr><td>**1 blog**</td><td>**~$0.0005 – $0.001** (well under **1¢**)</td></tr>
+<tr><td>**100 blogs / day**</td><td>**~$0.05 – $0.10 / day** → **~$2 – $3 / month**</td></tr>
+<tr><td>**150 blogs / day**</td><td>**~$0.08 – $0.15 / day** → **~$2.5 – $4.5 / month**</td></tr>
+<tr><td>**500 blogs / day**</td><td>**~$0.25 – $0.50 / day** → **~$8 – $15 / month**</td></tr>
+<tr><td>**1,000 blogs / day**</td><td>**~$0.50 – $1.00 / day** → **~$15 – $30 / month**</td></tr>
+</table>
+
+<h3>Suggested starter budget</h3>
+
+<table>
+<tr><th>Goal</th><th>Suggested OpenAI credit load</th></tr>
+<tr><td>Stable quality for normal ZeOrbit SEO volume</td><td>**$20 – $50** to start</td></tr>
+<tr><td>Heavy bulk (many cities / day)</td><td>**$50 – $100 / month**</td></tr>
+</table>
+
+<p><strong>Important:</strong> Images (if switched to paid image APIs) cost extra. Current posts often use stock/Pexels-style paths; that is separate from the OpenAI <strong>text</strong> cost above.</p>
+
+<p><strong>Current blocker:</strong> OpenAI billing needs credits before the paid path can take overflow traffic. Adding credits turns that path on without a code rewrite.</p>
+
+<p>Billing: https://platform.openai.com/settings/organization/billing/overview</p>
+
+<hr/>
+
+<h2>5. Why limits exist (detail)</h2>
+
+<p>1. <strong>Free Groq is shared per organization</strong>  </p>
+<p>   All SEO tool users (admin, Srinithi, etc.) share one Groq org bucket.</p>
+
+<p>2. <strong>Each blog is several LLM calls</strong>  </p>
+<p>   Draft JSON → optional repair → optional expand → quality polish. Retries on 429 multiply usage.</p>
+
+<p>3. <strong>Output-token / minute is tiny on free tier</strong>  </p>
+<p>   Asking for large completions (historically 2200 tokens) exceeded the free OTPM (~1000) and forced failures.</p>
+
+<p>4. <strong>Paid / backup writers are not currently carrying load</strong>  </p>
+<p>   Gemini is over quota and OpenAI needs credits, so Groq is carrying almost all generation right now.</p>
+
+<p>5. <strong>Quality gates refuse silent junk (after Dec 8 fix)</strong>  </p>
+<p>   If the writer is down, the tool should fail with “writer is busy” instead of publishing the old identical template. That protects publish quality but makes the quota visible.</p>
+
+<hr/>
+
+<h2>6. Why data / content is sometimes not accurate</h2>
+
+<p>This is the root cause behind the “same template / inaccurate / not ChatGPT-quality” feedback.</p>
+
+<h3>What happens when writers fail</h3>
+
+<pre><code>Generate blog
+   → Groq (primary)
+   → Gemini backup
+   → OpenAI (when credits are available)
+   → If all fail → emergency canned template (old behaviour)</code></pre>
+
+<h3>Why the content looks wrong</h3>
+
+<table>
+<tr><th>Symptom the team sees</th><th>Real backend reason</th></tr>
+<tr><td>Same body across many cities</td><td>Canned template with only the city name swapped</td></tr>
+<tr><td>Generic “Discover expert …” meta</td><td>Template meta string, not model writing</td></tr>
+<tr><td>Weak local SEO / thin detail</td><td>Model never ran; template is short and generic</td></tr>
+<tr><td>Only a few of 20 bulk cities “good”</td><td>First cities got real model output; later cities hit 429 → template/fail</td></tr>
+<tr><td>Keyword / city sometimes missing</td><td>Template or truncated model JSON before local-SEO guards</td></tr>
+<tr><td>Images feel unrelated</td><td>Separate image path / stock fallback — not the text model</td></tr>
+<tr><td>Quality varies hour to hour</td><td>Free quota / minute bucket — not “random AI mood”</td></tr>
+</table>
+
+<h3>What we already fixed (Dec 2026)</h3>
+
+<li>Cap Groq output tokens so requests are not rejected as “too large”</li>
+<li>Wait + retry on 429 instead of instantly using the template</li>
+<li>Generate bulk cities one-at-a-time</li>
+<li>Do **not** quietly publish canned template as if it were AI copy</li>
+<li>Force city + keyword into body/meta when the model under-delivers</li>
+<li>Strip banned filler headings; rotate trust H2s</li>
+
+<h3>What still requires business action</h3>
+
+<li>**Add OpenAI credits** (fastest path to ChatGPT-comparable consistency)</li>
+<li>Or upgrade **Groq** beyond free tier for higher RPD/TPM</li>
+
+<p>Until one of those is done, accuracy and uniqueness will still dip whenever Groq’s free minute/day buckets are empty.</p>
+
+<hr/>
+
+<h2>7. Recommendations</h2>
+
+<p>1. <strong>Plan publishing volume at 100–150 blogs/day</strong> on free Groq.  </p>
+<p>2. <strong>Add $20–$50 OpenAI credits</strong> so the tool can use <code>gpt-4o-mini</code> when Groq throttles — estimated <strong>a few dollars per month</strong> at current volume.  </p>
+<p>3. Expect <strong>short waits</strong> during heavy bulk; that is the free OTPM ceiling, not a ZeOrbit bug.  </p>
+<p>4. Treat “writer is busy” as <strong>retry in 20–30 seconds</strong>, not as “generate anyway with bad template.”  </p>
+<p>5. Re-check reset time from live Groq headers on the day you need an exact clock time.</p>
+
+<hr/>
+
+<h2>8. Quick glossary</h2>
+
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>RPD</td><td>Requests per day</td></tr>
+<tr><td>TPD</td><td>Tokens per day</td></tr>
+<tr><td>TPM</td><td>Tokens per minute</td></tr>
+<tr><td>OTPM</td><td>Output tokens per minute</td></tr>
+<tr><td>429</td><td>Provider rate-limit / quota response</td></tr>
+<tr><td>Canned / template draft</td><td>Emergency fixed copy used when no LLM responds</td></tr>
+</table>
+
+<hr/>
+
+<p>*Prepared for ZeOrbit global sharing. Costs are public OpenAI list prices and may change; always confirm on OpenAI’s pricing page before budgeting.*</p>
+<p class="muted">Public share page hosted for the team. Confirm OpenAI prices on the official pricing page before budgeting.</p>
+</div></div></body></html>

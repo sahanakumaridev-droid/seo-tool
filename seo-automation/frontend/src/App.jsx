@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { tokenExpired } from './api'
+import { tokenExpired, logoutSession } from './api'
 import { useState, useEffect } from 'react'
 import Sidebar from './components/Sidebar'
 import Topbar from './components/Topbar'
@@ -30,7 +30,6 @@ import BlogPreviewPage from './pages/BlogPreviewPage'
 import ArticlesPage from './pages/ArticlesPage'
 import Top3EnginePage from './pages/Top3EnginePage'
 import ReportsPage from './pages/ReportsPage'
-import WordPressPage from './pages/WordPressPage'
 import PagePreviewPage from './pages/PagePreviewPage'
 import LiveBlogsPage from './pages/LiveBlogsPage'
 import SocialPage from './pages/SocialPage'
@@ -66,6 +65,7 @@ function useAuth() {
   })
   const login = () => { localStorage.setItem('seo_auth', 'true'); setAuthed(true) }
   const logout = () => {
+    logoutSession()
     localStorage.removeItem('seo_auth')
     localStorage.removeItem('access_token')
     localStorage.removeItem('refresh_token')
@@ -256,11 +256,7 @@ export default function App() {
           <DashboardLayout onLogout={logout}><ReportsPage /></DashboardLayout>
         </RequireAuth>
       } />
-      <Route path="/wordpress" element={
-        <RequireAuth authed={authed}>
-          <DashboardLayout onLogout={logout}><WordPressPage /></DashboardLayout>
-        </RequireAuth>
-      } />
+      <Route path="/wordpress" element={<Navigate to="/write" replace />} />
       <Route path="/competitors" element={
         <RequireAuth authed={authed}>
           <DashboardLayout onLogout={logout}><CompetitorsPage /></DashboardLayout>

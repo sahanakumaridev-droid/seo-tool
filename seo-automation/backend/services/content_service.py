@@ -1609,13 +1609,13 @@ def _evergreen_service_copy(
 
     h3s = [
         f"What {topic} should cover",
-        f"How to judge {topic}",
+        f"How to review {topic}",
         f"What to do next for {topic}",
     ]
     if len(topic.split()) > 5:
         h3s = [
             "What this should cover",
-            "How to judge the work",
+            "How to review the work",
             "What to do next",
         ]
     h3_body = "\n\n".join(

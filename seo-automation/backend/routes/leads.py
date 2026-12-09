@@ -148,9 +148,16 @@ async def create_lead(lead: LeadCreate, request: Request, session: AsyncSession 
             if ident_err:
                 raise HTTPException(status_code=400, detail=ident_err)
         else:
-            email_err = form_guard.email_reject_reason(lead.email or "")
-            if email_err:
-                raise HTTPException(status_code=400, detail=email_err)
+            source = (lead.source or "").strip().lower()
+            email = (lead.email or "").strip()
+            if email:
+                email_err = form_guard.email_reject_reason(email)
+                if email_err:
+                    raise HTTPException(status_code=400, detail=email_err)
+            elif source != "blog":
+                raise HTTPException(status_code=400, detail="Enter a valid email address.")
+            elif len((lead.name or lead.contact_name or "").strip()) < 2:
+                raise HTTPException(status_code=400, detail="Enter your name.")
             if not form_guard.is_valid_us_phone(lead.phone or ""):
                 raise HTTPException(status_code=400, detail="Enter a valid U.S. phone number.")
             if captcha_service.too_fast(lead.started_at):

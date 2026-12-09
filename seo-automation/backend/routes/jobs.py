@@ -159,6 +159,8 @@ async def start_bulk_generate_job(req: GenerateRequest, background_tasks: Backgr
 @router.post("/publish")
 async def start_bulk_publish_job(req: BulkPublishRequest, background_tasks: BackgroundTasks):
     """Start an async bulk WordPress publish job. Returns job_id for polling."""
+    from services.publish_gate import refuse_blog_posting
+    refuse_blog_posting()
     job_id = create_job(total=len(req.pages))
     cleanup_old_jobs()
 

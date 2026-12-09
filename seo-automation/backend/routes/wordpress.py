@@ -127,6 +127,8 @@ def _apply_defaults(wp_config):
 @router.post("/publish", response_model=PublishResult)
 async def publish_single(req: PublishRequest, session: AsyncSession = Depends(get_session)):
     """Publish a single SEO page to WordPress."""
+    from services.publish_gate import refuse_blog_posting
+    refuse_blog_posting()
     _apply_defaults(req.wp_config)
     if not req.wp_config.wp_url or not req.wp_config.wp_username or not req.wp_config.wp_app_password:
         raise HTTPException(status_code=400, detail="WordPress connection not configured.")
@@ -139,6 +141,8 @@ async def publish_single(req: PublishRequest, session: AsyncSession = Depends(ge
 @router.post("/publish/bulk", response_model=List[PublishResult])
 async def publish_bulk(req: BulkPublishRequest, session: AsyncSession = Depends(get_session)):
     """Publish multiple SEO pages to WordPress."""
+    from services.publish_gate import refuse_blog_posting
+    refuse_blog_posting()
     _apply_defaults(req.wp_config)
     if not req.wp_config.wp_url or not req.wp_config.wp_username or not req.wp_config.wp_app_password:
         raise HTTPException(status_code=400, detail="WordPress connection not configured.")

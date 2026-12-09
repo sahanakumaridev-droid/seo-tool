@@ -33,39 +33,43 @@ function heroFromHtml(html) {
   return m ? m[1].trim() : ''
 }
 
-/** Map /blog/generate response → SEOBlock for Shopify Admin API. */
-export function blogToSeoBlock(blog) {
+/** Map a generated post to the payload for one destination. ZeOrbit and Shopify stay separate. */
+export function blogToSeoBlock(blog, destination = 'zeorbit') {
   if (!blog) return null
+  const shopify = destination === 'shopify'
   const brand = activeBrand()
   const featured = (blog.image_url || blog.featured_image_url || heroFromHtml(blog.content_html) || '').trim()
-  const keyword = blog.primary_keyword || blog.keyword || blog.focus_keyword || blog.title || ''
-  const related = blog.related_keywords || []
+  const focus = blog.focus_keyword || blog.primary_keyword || blog.keyword || blog.title || ''
+  const related = Array.isArray(blog.related_keywords) ? blog.related_keywords : []
+  const headline = blog.title || blog.h1 || focus
+  const metaTitle = blog.seo_title || headline
   return {
-    title: blog.seo_title || blog.title,
-    h1: blog.title || blog.h1,
+    title: shopify ? headline : metaTitle,
+    h1: headline,
     slug: blog.slug,
-    meta_description: blog.meta_description || blog.title || '',
+    meta_description: blog.meta_description || headline,
     intro: blog.introduction || blog.intro || '',
-    content: typeof blog.content === 'string' ? blog.content : '',
+    content: typeof blog.content === 'string' && blog.content ? blog.content : (blog.content_html || ''),
     content_html: blog.content_html || '',
     content_type: 'blog',
     city: blog.city || '',
     state: blog.state || '',
-    business_type: blog.detected_industry || brand.businessType || 'Blog',
-    focus_keyword: keyword,
-    h2s: Array.isArray(blog.h2s) ? blog.h2s : ['Guide'],
+    business_type: shopify ? (brand.businessType || 'Fragrance') : (blog.detected_industry || 'ZeOrbit'),
+    focus_keyword: focus,
+    secondary_keywords: related,
+    h2s: Array.isArray(blog.h2s) && blog.h2s.length ? blog.h2s : ['Guide'],
     h3s: Array.isArray(blog.h3s) ? blog.h3s : [],
-    cta: brand.button.label || 'Learn more',
+    cta: shopify ? (brand.button.label || 'Shop at Fragranzy') : 'Talk with ZeOrbit',
     keywords: {
-      primary: keyword,
+      primary: focus,
       secondary: related,
       long_tail: [],
       near_me: [],
       user_questions: [],
     },
     schema_markup: blog.schema_markup || {},
-    faqs: Array.isArray(blog.faqs) ? blog.faqs : [],
+    faqs: [],
     featured_image_url: featured,
-    in_content_images: featured ? [{ url: featured, alt: blog.image_alt || blog.title || keyword, is_featured: true }] : [],
+    in_content_images: featured ? [{ url: featured, alt: blog.image_alt || headline, is_featured: true }] : [],
   }
 }
