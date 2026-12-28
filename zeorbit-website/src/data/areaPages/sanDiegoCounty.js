@@ -36,7 +36,7 @@ export const sanDiegoCountyPages = {
       { label: 'Website design', to: '/website-designing' },
       { label: 'Mobile apps', to: '/mobile-apps' },
       { label: 'SEO & ads', to: '/seo-ppc' },
-      { label: 'Custom software', to: '/custom-software' },
+      { label: 'Custom AI Systems', to: '/custom-ai-systems' },
     ],
     faqs: [
       {
@@ -54,7 +54,7 @@ export const sanDiegoCountyPages = {
     ],
     metaTitle: 'San Diego Web Design & Digital Agency — ZeOrbit',
     metaDescription:
-      'ZeOrbit is a San Diego digital agency for websites, mobile apps, SEO, and custom software. Local HQ on Balboa Avenue. Free quote.',
+      'ZeOrbit is a San Diego digital agency for websites, mobile apps, SEO, and custom AI systems. Local HQ on Balboa Avenue. Free quote.',
   },
   'el-cajon': {
     slug: 'el-cajon',

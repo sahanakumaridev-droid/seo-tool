@@ -32,6 +32,7 @@ import Logo from '../Logo'
 import { PRIMARY_NAV, SITE_CONTACT } from '../../data/revampContent'
 import { scrollToHashId } from '../../hooks/useHashScroll'
 import { goToHomepageTop } from '../../utils/goHome'
+import { useLanguage } from '../../i18n/LanguageContext'
 
 function isActive(pathname, href) {
   if (href === '/') return pathname === '/'
@@ -75,15 +76,18 @@ const NAV_ICON_META = {
   Websites: { Icon: Globe, tone: 'sky' },
   'Mobile Apps': { Icon: Smartphone, tone: 'violet' },
   'SEO & Ads': { Icon: Search, tone: 'amber' },
-  'Custom Software': { Icon: Settings, tone: 'slate' },
+  'Custom AI Systems': { Icon: Sparkles, tone: 'violet' },
+  'Industry Insights': { Icon: FileText, tone: 'amber' },
+  Industries: { Icon: Layout, tone: 'violet' },
   Portfolio: { Icon: Briefcase, tone: 'indigo' },
   Contact: { Icon: Mail, tone: 'rose' },
   Work: { Icon: Briefcase, tone: 'indigo' },
 }
 
-function NavLabel({ label, mobile = false }) {
+function NavLabel({ label, display, mobile = false }) {
   const meta = NAV_ICON_META[label]
-  if (!meta) return <span className="zo-nav-text">{label}</span>
+  const text = display || label
+  if (!meta) return <span className="zo-nav-text">{text}</span>
   const { Icon, tone } = meta
   if (mobile) {
     return (
@@ -91,7 +95,7 @@ function NavLabel({ label, mobile = false }) {
         <span className={`zo-nav-icon-tile is-${tone}`} aria-hidden>
           <Icon size={18} strokeWidth={2.25} />
         </span>
-        <span className="zo-nav-text">{label}</span>
+        <span className="zo-nav-text">{text}</span>
       </>
     )
   }
@@ -100,7 +104,7 @@ function NavLabel({ label, mobile = false }) {
       <span className="zo-nav-tab-icon" aria-hidden>
         <Icon size={15} strokeWidth={2.35} />
       </span>
-      <span className="zo-nav-text">{label}</span>
+      <span className="zo-nav-text">{text}</span>
     </>
   )
 }
@@ -300,51 +304,98 @@ const MEGA_BY_LABEL = {
       href: '/contact',
     },
   },
-  'Custom Software': {
+  'Custom AI Systems': {
     columns: [
       {
-        title: 'Platforms',
+        title: 'Build',
         items: [
           {
-            label: 'Dashboards',
-            href: '/custom-software#platforms',
-            icon: 'Layout',
-            blurb: 'Internal tools your team actually uses.',
+            label: 'AI Agents & Autonomous Agents',
+            href: '/custom-ai-systems/ai-agents',
+            icon: 'Sparkles',
+            blurb: 'Agents that finish work inside your tools.',
           },
           {
-            label: 'Microsoft 365',
-            href: '/custom-software#microsoft',
-            icon: 'Mail',
-            blurb: 'Business email setup and support.',
-          },
-          {
-            label: 'CRM & Workflows',
-            href: '/custom-software#crm',
+            label: 'Custom AI Development',
+            href: '/custom-ai-systems/custom-ai-development',
             icon: 'Server',
-            blurb: 'Systems that match how you sell and deliver.',
+            blurb: 'Purpose-built AI systems, not a generic bot.',
+          },
+          {
+            label: 'AI Chatbots & Virtual Assistants',
+            href: '/custom-ai-systems/ai-chatbots',
+            icon: 'Mail',
+            blurb: 'Assistants grounded in your services and policies.',
+          },
+          {
+            label: 'Generative AI Solutions',
+            href: '/custom-ai-systems/generative-ai',
+            icon: 'FileText',
+            blurb: 'On-brand drafts with human approval.',
           },
         ],
       },
       {
-        title: 'Connect',
+        title: 'Automate',
         items: [
           {
-            label: 'API Integrations',
-            href: '/custom-software#integrations',
-            icon: 'Sparkles',
-            blurb: 'Connect the tools you already rely on.',
+            label: 'AI Automation & Workflow Automation',
+            href: '/custom-ai-systems/ai-automation',
+            icon: 'Wrench',
+            blurb: 'Intake to finished result, with a person on exceptions.',
           },
           {
-            label: 'Automation',
-            href: '/custom-software#automation',
-            icon: 'Wrench',
-            blurb: 'Cut busywork with reliable automations.',
+            label: 'Large Language Models (LLM)',
+            href: '/custom-ai-systems/llm-solutions',
+            icon: 'Sparkles',
+            blurb: 'The right model, cost, and controls.',
+          },
+          {
+            label: 'Retrieval-Augmented Generation (RAG)',
+            href: '/custom-ai-systems/rag',
+            icon: 'FileText',
+            blurb: 'Answers grounded in your documents.',
+          },
+          {
+            label: 'AI-Powered Business Applications',
+            href: '/custom-ai-systems/ai-business-apps',
+            icon: 'Layout',
+            blurb: 'AI inside the screens your team already uses.',
+          },
+        ],
+      },
+      {
+        title: 'Scale',
+        items: [
+          {
+            label: 'AI Integration & API Development',
+            href: '/custom-ai-systems/ai-integration',
+            icon: 'Server',
+            blurb: 'Connect models to CRM, site, and data.',
+          },
+          {
+            label: 'AI Data Analytics & Intelligence',
+            href: '/custom-ai-systems/ai-analytics',
+            icon: 'LineChart',
+            blurb: 'Decisions tied back to source numbers.',
+          },
+          {
+            label: 'Enterprise AI Solutions',
+            href: '/custom-ai-systems/enterprise-ai',
+            icon: 'Settings',
+            blurb: 'Identity, logging, and phased rollout.',
+          },
+          {
+            label: 'AI Consulting & Strategy',
+            href: '/custom-ai-systems/ai-consulting',
+            icon: 'Globe',
+            blurb: 'A practical plan before you fund a build.',
           },
         ],
       },
     ],
     promo: {
-      image: '/showcase/web-dashboard-product.webp',
+      image: '/showcase/ai-ops-dark.png',
       title: 'Talk to our sales team',
       copy: 'Get in touch with our team to find the best solution for you.',
       href: '/contact',
@@ -358,7 +409,23 @@ export default function RevampHeader() {
   const [open, setOpen] = useState(false)
   const [openMenu, setOpenMenu] = useState(null)
   const [utilityOpen, setUtilityOpen] = useState(null)
-  const [language, setLanguage] = useState(LANGUAGES.find((c) => c.code === 'EN'))
+  const { lang, setLang, t } = useLanguage()
+  const tNav = (label) => {
+    if (lang !== 'es') return label
+    const short = {
+      Home: 'Inicio',
+      Websites: 'Sitios',
+      'Mobile Apps': 'Apps',
+      'SEO & Ads': 'SEO',
+      'Custom AI Systems': 'IA a medida',
+      'Industry Insights': 'Perspectivas',
+      Industries: 'Industrias',
+      Portfolio: 'Portafolio',
+      Contact: 'Contacto',
+    }
+    return short[label] || t(label)
+  }
+  const language = LANGUAGES.find((c) => c.code === (lang === 'es' ? 'ES' : 'EN')) || LANGUAGES[0]
   const [mobilePanel, setMobilePanel] = useState(null)
   const headerRef = useRef(null)
   const { pathname, hash } = useLocation()
@@ -456,7 +523,10 @@ export default function RevampHeader() {
     <header ref={headerRef} className={headerClass}>
       <div className="zo-topbar">
         <div className="zo-topbar-inner">
-          <p className="zo-topbar-tagline">Websites, apps &amp; SEO — U.S. businesses</p>
+          <p className="zo-topbar-tagline">{t('Websites, apps & SEO — U.S. businesses')}</p>
+          <a className="zo-topbar-email" href={`mailto:${SITE_CONTACT.email}`}>
+            {SITE_CONTACT.email}
+          </a>
           <a
             className="zo-topbar-phone"
             href={`tel:${SITE_CONTACT.phoneTel}`}
@@ -497,7 +567,7 @@ export default function RevampHeader() {
                         }
                       }}
                     >
-                      <NavLabel label={item.label} />
+                      <NavLabel label={item.label} display={tNav(item.label)} />
                     </Link>
                   </div>
                 )
@@ -512,7 +582,7 @@ export default function RevampHeader() {
                     aria-haspopup="true"
                     onClick={() => toggleMenu(item.label)}
                   >
-                    <NavLabel label={item.label} />
+                    <NavLabel label={item.label} display={tNav(item.label)} />
                     <ChevronDown size={14} className="zo-nav-caret" aria-hidden />
                   </button>
                 </div>
@@ -547,7 +617,7 @@ export default function RevampHeader() {
                             aria-selected={selected}
                             className={`zo-country-option${selected ? ' is-selected' : ''}`}
                             onClick={() => {
-                              setLanguage(item)
+                              setLang(item.code === 'ES' ? 'es' : 'en')
                               setUtilityOpen(null)
                             }}
                           >
@@ -568,7 +638,7 @@ export default function RevampHeader() {
 
             <a className="zo-nav-quote" href={`tel:${SITE_CONTACT.phoneTel}`} onClick={() => setOpenMenu(null)}>
               <Phone size={16} color="#e11d48" fill="#e11d48" aria-hidden />
-              Call {SITE_CONTACT.phone}
+              {t('Call')} {SITE_CONTACT.phone}
             </a>
             <button
               type="button"
@@ -593,7 +663,7 @@ export default function RevampHeader() {
           <div className="zo-mega-grid">
             {activeMega.columns.map((column) => (
               <div key={column.title} className="zo-mega-col">
-                <p className="zo-mega-col-title">{column.title}</p>
+                <p className="zo-mega-col-title">{t(column.title)}</p>
                 <div className="zo-mega-col-items">
                   {column.items.map((child) => {
                     const Icon = ICON_MAP[child.icon] || Globe
@@ -609,8 +679,8 @@ export default function RevampHeader() {
                           <Icon size={18} strokeWidth={2} />
                         </span>
                         <span className="zo-mega-card-copy">
-                          <strong>{child.label}</strong>
-                          <small>{child.blurb}</small>
+                          <strong>{t(child.label)}</strong>
+                          <small>{t(child.blurb)}</small>
                         </span>
                         <ArrowRight size={16} className="zo-mega-card-arrow" aria-hidden />
                       </Link>
@@ -622,8 +692,8 @@ export default function RevampHeader() {
             <Link to={activeMega.promo.href} className="zo-mega-promo" onClick={() => setOpenMenu(null)}>
               <img src={activeMega.promo.image} alt="" className="zo-mega-promo-media" />
               <span className="zo-mega-promo-body">
-                <strong>{activeMega.promo.title}</strong>
-                <small>{activeMega.promo.copy}</small>
+                <strong>{t(activeMega.promo.title)}</strong>
+                <small>{t(activeMega.promo.copy)}</small>
                 <span className="zo-mega-promo-arrow" aria-hidden>
                   <ArrowRight size={16} />
                 </span>
@@ -665,7 +735,7 @@ export default function RevampHeader() {
                   <Logo size={36} onDark className="zo-mobile-nav-logo-img" />
                 </Link>
               )}
-              {mobilePanel ? <p className="zo-mobile-nav-title">{mobilePanel.label}</p> : null}
+              {mobilePanel ? <p className="zo-mobile-nav-title">{t(mobilePanel.label)}</p> : null}
               <button type="button" className="zo-mobile-close" aria-label="Close menu" onClick={closeMobile}>
                 <X size={20} strokeWidth={2.2} />
               </button>
@@ -682,7 +752,7 @@ export default function RevampHeader() {
                       onClick={closeMobile}
                     >
                       <span className="zo-mobile-row-label">
-                        <span className="zo-nav-text">All {mobilePanel.label}</span>
+                        <span className="zo-nav-text">All {t(mobilePanel.label)}</span>
                       </span>
                       <ArrowRight size={18} aria-hidden className="zo-mobile-row-chevron" />
                     </Link>
@@ -698,7 +768,7 @@ export default function RevampHeader() {
                           if (id) window.setTimeout(() => scrollToHashId(id), 80)
                         }}
                       >
-                        {child.label}
+                        {t(child.label)}
                         <ArrowRight size={16} aria-hidden />
                       </Link>
                     </li>
@@ -720,7 +790,7 @@ export default function RevampHeader() {
                             onClick={() => setMobilePanel(item)}
                           >
                             <span className="zo-mobile-row-label">
-                              <NavLabel label={item.label} mobile />
+                              <NavLabel label={item.label} display={t(item.label)} mobile />
                             </span>
                             <ChevronRight size={18} aria-hidden className="zo-mobile-row-chevron" />
                           </button>
@@ -743,7 +813,7 @@ export default function RevampHeader() {
                           }}
                         >
                           <span className="zo-mobile-row-label">
-                            <NavLabel label={item.label} mobile />
+                            <NavLabel label={item.label} display={t(item.label)} mobile />
                           </span>
                           <ChevronRight size={18} aria-hidden className="zo-mobile-row-chevron" />
                         </Link>
@@ -758,14 +828,14 @@ export default function RevampHeader() {
                 <a className="zo-mobile-cta-call" href={`tel:${SITE_CONTACT.phoneTel}`} onClick={closeMobile}>
                   <span className="zo-mobile-cta-leading">
                     <Phone size={18} strokeWidth={2.2} aria-hidden />
-                    Call {SITE_CONTACT.phone}
+                    {t('Call')} {SITE_CONTACT.phone}
                   </span>
                   <ChevronRight size={18} aria-hidden />
                 </a>
                 <Link to="/contact#contact" className="zo-mobile-cta-quote" onClick={closeMobile}>
                   <span className="zo-mobile-cta-leading">
                     <Gift size={18} strokeWidth={2.2} aria-hidden />
-                    Get a free quote
+                    {t('Get a free quote')}
                   </span>
                   <ChevronRight size={18} aria-hidden />
                 </Link>

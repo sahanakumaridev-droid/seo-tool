@@ -1,0 +1,201 @@
+.zo-ai-page {
+  background: #f6f8fb;
+  color: #0b1220;
+}
+
+.zo-ai-wrap {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+}
+
+.zo-ai-hero {
+  padding: 148px 0 56px;
+  background:
+    radial-gradient(circle at 80% 0%, rgba(37, 99, 235, 0.16), transparent 42%),
+    #0b1220;
+  color: #fff;
+}
+
+.zo-ai-kicker {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #93c5fd;
+}
+
+.zo-ai-kicker a {
+  color: inherit;
+}
+
+.zo-ai-hero h1 {
+  margin: 0 0 16px;
+  max-width: 18ch;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.zo-ai-lead {
+  max-width: 62ch;
+  margin: 0 0 20px;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.zo-ai-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 24px;
+  list-style: none;
+}
+
+.zo-ai-proof li {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+}
+
+.zo-ai-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.zo-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: #0b1220;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.zo-ai-btn:active {
+  transform: scale(0.97);
+}
+
+.zo-ai-btn.is-ghost {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.zo-ai-intro,
+.zo-ai-grid-section,
+.zo-ai-detail,
+.zo-ai-related,
+.zo-ai-contact {
+  padding: 56px 0;
+}
+
+.zo-ai-intro-grid,
+.zo-ai-detail-grid,
+.zo-ai-contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+
+.zo-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.zo-ai-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 220px;
+  padding: 20px;
+  border-radius: 18px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+
+.zo-ai-card p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #2563eb;
+}
+
+.zo-ai-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.zo-ai-card span {
+  color: #475569;
+  line-height: 1.5;
+}
+
+.zo-ai-card strong {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zo-ai-detail ul,
+.zo-ai-outcomes {
+  padding: 0;
+  list-style: none;
+}
+
+.zo-ai-detail li {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.zo-ai-related-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.zo-ai-related-row a {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b1220;
+  text-decoration: none;
+}
+
+.zo-ai-phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: inherit;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .zo-ai-intro-grid,
+  .zo-ai-detail-grid,
+  .zo-ai-contact-grid,
+  .zo-ai-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .zo-ai-hero {
+    padding-top: 128px;
+  }
+}

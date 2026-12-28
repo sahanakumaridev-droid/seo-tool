@@ -34,7 +34,7 @@ export const nationwidePages = {
       { label: 'Website design', to: '/website-designing' },
       { label: 'SEO & ads', to: '/seo-ppc' },
       { label: 'Mobile apps', to: '/mobile-apps' },
-      { label: 'Custom software', to: '/custom-software' },
+      { label: 'Custom AI Systems', to: '/custom-ai-systems' },
     ],
     faqs: [
       {
@@ -48,7 +48,7 @@ export const nationwidePages = {
     ],
     metaTitle: 'California Web Design & Digital Agency — ZeOrbit',
     metaDescription:
-      'ZeOrbit serves California brands with websites, apps, SEO, and custom software. San Diego HQ.',
+      'ZeOrbit serves California brands with websites, apps, SEO, and custom AI systems. San Diego HQ.',
     tier: 'b',
   },
   texas: {
@@ -227,7 +227,7 @@ export const nationwidePages = {
       { label: 'Website design', to: '/website-designing' },
       { label: 'Mobile apps', to: '/mobile-apps' },
       { label: 'SEO & ads', to: '/seo-ppc' },
-      { label: 'Custom software', to: '/custom-software' },
+      { label: 'Custom AI Systems', to: '/custom-ai-systems' },
     ],
     faqs: [
       {

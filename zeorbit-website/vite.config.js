@@ -17,6 +17,10 @@ export default defineConfig({
       '/p/': {
         target: apiTarget,
       },
+      '/ops-api': {
+        target: process.env.LEADS_API_URL || 'http://127.0.0.1:5181',
+        rewrite: (path) => path.replace(/^\/ops-api/, ''),
+      },
     },
   },
   build: {

@@ -65,7 +65,7 @@ export default function Microsoft365Page() {
       <RevampHeader />
       <main className="zo-legal-main" id="main">
         <div className="rv-shell zo-legal-inner" style={{ maxWidth: 920 }}>
-          <p className="zo-legal-kicker">Custom Software</p>
+          <p className="zo-legal-kicker">Business systems</p>
           <h1>Microsoft 365</h1>
           <p className="zo-legal-lead">Business email setup and support.</p>
           <img

@@ -85,8 +85,9 @@ function postLinkProps(item) {
 }
 
 export default function BlogPage() {
-  const [topic, setTopic] = useState('All')
   const [query, setQuery] = useState('')
+  const [searchHits, setSearchHits] = useState(null)
+  const [searching, setSearching] = useState(false)
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
@@ -156,25 +157,37 @@ export default function BlogPage() {
     return () => { cancelled = true }
   }, [loadingMore])
 
-  const topics = useMemo(() => {
-    const set = new Set(posts.map((p) => p.category).filter(Boolean))
-    return ['All', ...Array.from(set).slice(0, 8)]
-  }, [posts])
+  useEffect(() => {
+    const q = query.trim()
+    if (q.length < 2) {
+      setSearchHits(null)
+      setSearching(false)
+      return undefined
+    }
+    let cancelled = false
+    const timer = setTimeout(() => {
+      setSearching(true)
+      listBlogPosts(0, 50, q)
+        .then(({ data }) => {
+          if (!cancelled) setSearchHits(visibleBlogPosts(Array.isArray(data?.posts) ? data.posts : []))
+        })
+        .catch(() => {
+          if (!cancelled) setSearchHits([])
+        })
+        .finally(() => {
+          if (!cancelled) setSearching(false)
+        })
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [query])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return withUniqueImages(
-      posts.filter((p) => {
-        if (topic !== 'All' && p.category !== topic) return false
-        if (!q) return true
-        return (
-          (p.title || '').toLowerCase().includes(q) ||
-          (p.excerpt || '').toLowerCase().includes(q) ||
-          (p.category || '').toLowerCase().includes(q)
-        )
-      }),
-    )
-  }, [posts, topic, query])
+    if (query.trim().length >= 2) return withUniqueImages(searchHits || [])
+    return withUniqueImages(posts)
+  }, [posts, query, searchHits])
 
   const featured = filtered[0] || null
   const rest = featured ? filtered.slice(1) : []
@@ -204,28 +217,14 @@ export default function BlogPage() {
                 aria-label="Search articles"
               />
             </label>
-            <div className="zo-blog-filters" role="tablist" aria-label="Filter by topic">
-              {topics.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  role="tab"
-                  aria-selected={topic === cat}
-                  className={`zo-blog-filter${topic === cat ? ' is-active' : ''}`}
-                  onClick={() => setTopic(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </section>
 
       <main className="zo-blog-main">
         <div className="rv-shell zo-blog-layout">
-          {loading && !featured ? (
-            <p className="zo-blog-empty">Loading articles…</p>
+          {(loading || searching) && !featured ? (
+            <p className="zo-blog-empty">{searching ? 'Searching the site…' : 'Loading articles…'}</p>
           ) : featured ? (
             <a className="zo-blog-feature" {...postLinkProps(featured)}>
               <div className="zo-blog-feature-media">

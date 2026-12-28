@@ -74,4 +74,6 @@ Sitemap: https://zeorbit.com/post-sitemap.xml
 User-agent: *
 Disallow: /us-only.html
 Disallow: /revamp-preview
+Disallow: /ops/
+Disallow: /ops-api/
 

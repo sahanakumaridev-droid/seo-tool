@@ -30,12 +30,21 @@ const GROWTH = [
   { label: 'Pricing', to: '/seo-ppc#pricing' },
 ]
 
-const SOFTWARE = [
-  { label: 'Dashboards', to: '/custom-software#platforms' },
+const AI_SYSTEMS = [
+  { label: 'Custom AI Systems', to: '/custom-ai-systems' },
+  { label: 'AI Agents & Autonomous Agents', to: '/custom-ai-systems/ai-agents' },
+  { label: 'Custom AI Development', to: '/custom-ai-systems/custom-ai-development' },
+  { label: 'AI Chatbots & Virtual Assistants', to: '/custom-ai-systems/ai-chatbots' },
+  { label: 'AI Automation & Workflow Automation', to: '/custom-ai-systems/ai-automation' },
+  { label: 'Generative AI Solutions', to: '/custom-ai-systems/generative-ai' },
+  { label: 'Large Language Models (LLM)', to: '/custom-ai-systems/llm-solutions' },
+  { label: 'Retrieval-Augmented Generation (RAG)', to: '/custom-ai-systems/rag' },
+  { label: 'AI-Powered Business Applications', to: '/custom-ai-systems/ai-business-apps' },
+  { label: 'AI Integration & API Development', to: '/custom-ai-systems/ai-integration' },
+  { label: 'AI Data Analytics & Intelligence', to: '/custom-ai-systems/ai-analytics' },
+  { label: 'Enterprise AI Solutions', to: '/custom-ai-systems/enterprise-ai' },
+  { label: 'AI Consulting & Strategy', to: '/custom-ai-systems/ai-consulting' },
   { label: 'Microsoft 365', to: '/microsoft-365' },
-  { label: 'CRM & Workflows', to: '/custom-software#crm' },
-  { label: 'API Integrations', to: '/custom-software#integrations' },
-  { label: 'Automation', to: '/custom-software#automation' },
 ]
 
 const QUICK = [
@@ -50,7 +59,7 @@ const QUICK = [
 ]
 
 const RESOURCES = [
-  { label: 'News', to: '/news' },
+  { label: 'Industry Insights', to: '/insights' },
   { label: 'Blog', to: '/blogs' },
   { label: 'Portfolio', to: '/portfolio' },
 ]
@@ -81,7 +90,7 @@ const COLUMNS = [
   { title: 'Websites', items: WEBSITES },
   { title: 'Mobile Apps', items: APPS },
   { title: 'SEO & Ads', items: GROWTH },
-  { title: 'Software', items: SOFTWARE },
+  { title: 'Custom AI Systems', items: AI_SYSTEMS },
   { title: 'Resources', items: RESOURCES },
   { title: 'Company', items: COMPANY },
 ]
@@ -134,8 +143,11 @@ export default function SiteFooter() {
             <Logo size={48} />
           </Link>
           <p className="zo-host-footer-tagline">
-            Websites, apps, SEO, and custom software for ambitious U.S. brands.
+            Websites, apps, SEO, and custom AI systems for ambitious U.S. brands.
           </p>
+          <a className="zo-host-footer-email" href={`mailto:${SITE_CONTACT.email}`}>
+            {SITE_CONTACT.email}
+          </a>
         </div>
       </div>
 

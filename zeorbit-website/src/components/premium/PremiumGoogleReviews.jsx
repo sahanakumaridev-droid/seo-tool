@@ -74,6 +74,7 @@ function ReviewCard({ review }) {
 export default function PremiumGoogleReviews() {
   const [reviews, setReviews] = useState(GOOGLE_REVIEWS)
   const [profile, setProfile] = useState(GOOGLE_PROFILE)
+  const [live, setLive] = useState(false)
   const [index, setIndex] = useState(0)
   const [perView, setPerView] = useState(2)
   const [stepPx, setStepPx] = useState(0)
@@ -88,7 +89,10 @@ export default function PremiumGoogleReviews() {
         const data = res.data
         if (cancelled || !data?.live) return
         const nextReviews = Array.isArray(data.reviews) ? data.reviews.filter((r) => r?.text) : []
-        if (nextReviews.length) setReviews(nextReviews)
+        if (nextReviews.length) {
+          setReviews(nextReviews)
+          setLive(true)
+        }
         setProfile((prev) => ({
           ...prev,
           rating: data.rating || prev.rating,
@@ -185,7 +189,11 @@ export default function PremiumGoogleReviews() {
                 <Face key={r.author} review={r} />
               ))}
             </div>
-            <p>We create digital experiences that solve real business problems.</p>
+            <p>
+              {live
+                ? 'Latest Google reviews'
+                : 'Published Google reviews. Live latest reviews need a Google Places API key.'}
+            </p>
           </div>
         </header>
 

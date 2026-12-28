@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { ArrowUpRight, MapPin, Phone } from 'lucide-react'
+import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react'
 import { WhenVisible } from './Reveal'
 import { FINAL_CTA } from '../../data/premiumHome'
 import { SITE_CONTACT } from '../../data/revampContent'
@@ -39,6 +39,15 @@ export default function SiteContactFinale() {
                   <strong>{SITE_CONTACT.phone}</strong>
                 </span>
               </PhoneLink>
+              <a className="cz-finale-channel" href={`mailto:${SITE_CONTACT.email}`}>
+                <span className="cz-finale-channel-icon" aria-hidden="true">
+                  <Mail size={16} strokeWidth={2.2} />
+                </span>
+                <span className="cz-finale-channel-copy">
+                  <span>Email</span>
+                  <strong>{SITE_CONTACT.email}</strong>
+                </span>
+              </a>
             </div>
           </div>
 

@@ -11,10 +11,12 @@ export const SPA_SHELL_ROUTES = [
   'blog',
   'blogs',
   'news',
+  'insights',
   'contact',
   'portfolio',
   'mobile-apps',
   'custom-software',
+  'custom-ai-systems',
   'seo-ppc',
   'website-designing',
   'web-designer-near-me',
@@ -42,15 +44,21 @@ const ROUTE_SEO = {
     canonical: `${SITE}/blogs`,
   },
   news: {
-    title: 'News — Software, Web Design & Product Stories | ZeOrbit',
+    title: 'Industry Insights — Digital Presence & AI | ZeOrbit',
     description:
-      'Short summaries of software, web design, and product news from Smashing Magazine, TechCrunch, and other industry publications. Each story links to the original article.',
-    canonical: `${SITE}/news`,
+      'Original ZeOrbit articles on websites, apps, SEO, custom AI systems, reviews, and legitimate business visibility.',
+    canonical: `${SITE}/insights`,
+  },
+  insights: {
+    title: 'Industry Insights — Digital Presence & AI | ZeOrbit',
+    description:
+      'Original ZeOrbit articles on websites, apps, SEO, custom AI systems, reviews, and legitimate business visibility.',
+    canonical: `${SITE}/insights`,
   },
   contact: {
     title: 'Contact ZeOrbit — Websites, Apps & Growth',
     description:
-      'Talk with ZeOrbit about a website, mobile app, SEO, or custom software project. Use zeorbit.com/contact. San Diego, CA 92117.',
+      'Talk with ZeOrbit about a website, mobile app, SEO, or custom AI systems project. San Diego, CA 92117.',
     canonical: `${SITE}/contact`,
   },
   portfolio: {
@@ -66,10 +74,16 @@ const ROUTE_SEO = {
     canonical: `${SITE}/mobile-apps`,
   },
   'custom-software': {
-    title: 'Custom Software & Internal Tools | ZeOrbit',
+    title: 'Custom AI Systems | ZeOrbit',
     description:
-      'Custom software, dashboards, automation, and portals built around how your U.S. business actually runs. Architecture, build, and ongoing support.',
-    canonical: `${SITE}/custom-software`,
+      'Custom AI systems from ZeOrbit: agents, chatbots, RAG, LLM apps, automation, and AI consulting for U.S. businesses.',
+    canonical: `${SITE}/custom-ai-systems`,
+  },
+  'custom-ai-systems': {
+    title: 'Custom AI Systems — Agents, RAG & Automation | ZeOrbit',
+    description:
+      'ZeOrbit designs custom AI systems for U.S. businesses: AI agents, chatbots, generative AI, RAG, integrations, analytics, and consulting.',
+    canonical: `${SITE}/custom-ai-systems`,
   },
   'seo-ppc': {
     title: 'SEO, GEO, PPC & Google Ads | ZeOrbit',
@@ -97,7 +111,7 @@ const ROUTE_SEO = {
   areas: {
     title: 'Areas We Serve — ZeOrbit',
     description:
-      'ZeOrbit serves San Diego, El Cajon, Los Angeles, Orange County, and clients nationwide with websites, apps, SEO, and custom software.',
+      'ZeOrbit serves San Diego, El Cajon, Los Angeles, Orange County, and clients nationwide with websites, apps, SEO, and custom AI systems.',
     canonical: `${SITE}/areas`,
   },
 }

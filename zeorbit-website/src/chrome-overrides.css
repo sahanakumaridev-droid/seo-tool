@@ -58,7 +58,7 @@ header.zo-host-header .zo-nav-trigger,
 }
 
 /* Mobile: never show desktop mega-nav over the logo / hamburger */
-@media (max-width: 1320px) {
+@media (max-width: 1280px) {
   header.zo-host-header nav.zo-nav,
   header.zo-site-header nav.zo-nav,
   .cz-page header.zo-host-header .zo-nav,
@@ -102,6 +102,28 @@ header.zo-host-header .zo-mobile-nav button.zo-mobile-row-link {
   padding: 8px 12px 8px 10px !important;
   width: 100% !important;
   justify-content: space-between !important;
+}
+
+@media (max-height: 860px) {
+  header.zo-host-header .zo-mobile-nav-scroll {
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+
+  header.zo-host-header .zo-mobile-nav-list {
+    gap: 6px;
+  }
+
+  header.zo-host-header .zo-mobile-nav a.zo-mobile-row-link,
+  header.zo-host-header .zo-mobile-nav button.zo-mobile-row-link {
+    min-height: 50px;
+    padding: 6px 12px 6px 10px !important;
+  }
+
+  header.zo-host-header .zo-mobile-nav .zo-nav-icon-tile {
+    width: 34px;
+    height: 34px;
+  }
 }
 
 header.zo-host-header .zo-mobile-close {
@@ -151,6 +173,103 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
   font-size: inherit !important;
   font-weight: 700 !important;
   display: inline !important;
+}
+
+.zo-host-header .zo-topbar-inner {
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+.zo-host-header .zo-topbar-tagline {
+  margin: 0;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.zo-host-header .zo-topbar-email {
+  margin-right: auto;
+  overflow: visible;
+  text-overflow: unset;
+  max-width: none;
+}
+
+.zo-host-footer-email {
+  display: inline-flex;
+  margin-top: 8px;
+  color: #0b1220;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.zh-ai-home {
+  padding: 56px 0;
+  background: #0b1220;
+  color: #fff;
+}
+
+.zh-ai-home .zh-kicker,
+.zh-ai-home .zh-lead,
+.zh-ai-home h2 {
+  color: inherit;
+}
+
+.zh-ai-home-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.zh-ai-home-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  text-decoration: none;
+}
+
+.zh-ai-home-card span {
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .zh-ai-home-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Keep every primary nav label visible; collapse to the drawer before items clip. */
+@media (min-width: 1361px) and (max-width: 1540px) {
+  header.zo-host-header .zo-nav a,
+  header.zo-host-header .zo-nav-trigger {
+    padding: 0 6px !important;
+    font-size: 12px !important;
+  }
+
+  header.zo-host-header .zo-nav-quote {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 1280px) {
+  header.zo-host-header nav.zo-nav,
+  header.zo-site-header nav.zo-nav,
+  .cz-page header.zo-host-header .zo-nav,
+  .zo-host-header .zo-nav {
+    display: none !important;
+  }
+
+  header.zo-host-header .zo-mobile-toggle,
+  .zo-host-header .zo-mobile-toggle {
+    display: inline-flex !important;
+  }
 }
 
 /* Prevent horizontal page scroll on phones */

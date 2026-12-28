@@ -8,7 +8,7 @@
     radial-gradient(ellipse at 78% 40%, rgba(30, 111, 255, 0.45), transparent 42%),
     #0A1628;
   color: #fff;
-  padding: 168px 0 72px;
+  padding: 128px 0 48px;
 }
 
 .zh-hero-carousel,
@@ -126,7 +126,7 @@
 .zh-services,
 .zh-work {
   background: #F7F9FC;
-  padding: 72px 0;
+  padding: 48px 0;
 }
 
 .zh-services-head {
@@ -360,7 +360,7 @@
 }
 
 .zh-why {
-  padding: 72px 0;
+  padding: 48px 0;
   background:
     linear-gradient(90deg, #eef3fb 0%, #f7f9fc 42%, #ffffff 68%);
 }
@@ -505,7 +505,7 @@
 .zh-recog {
   background: #0A1628;
   color: #fff;
-  padding: 64px 0;
+  padding: 40px 0;
 }
 
 .zh-recog p { color: #c9d4e8; }
@@ -513,6 +513,13 @@
 .zh-recog strong { display: block; margin-bottom: 8px; color: #fff; }
 
 @media (max-width: 900px) {
+  .zh-shell { width: calc(100% - 32px); }
+  .zh-services,
+  .zh-work,
+  .zh-why { padding: 32px 0; }
+  .zh-recog { padding: 28px 0; }
+  .zh-service-grid,
+  .zh-work-grid { margin-top: 16px; }
   .zh-hero {
     position: relative;
     margin: 0;
@@ -523,7 +530,7 @@
     background: #0a1628;
   }
   .zh-hero-grid { display: none; }
-  .zh-mobile-home { display: block; background: #f6f7fb; margin-top: 108px; }
+  .zh-mobile-home { display: block; background: #f6f7fb; margin-top: 92px; }
   .zh-m-hero { position: relative; min-height: 0; color: #10233f; margin: 0; background: #fff; }
   .zh-m-hero-copy {
     position: relative; z-index: 1; min-height: 0; box-sizing: border-box;
@@ -548,12 +555,12 @@
   .zh-m-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
   .zh-m-plain .zh-m-cta { margin-top: 0; background: #1c305c; color: #fff; text-transform: none; letter-spacing: 0.01em; font-weight: 600; min-width: 0; padding: 0 16px; }
   .zh-m-plain .zh-m-project { background: #fff; color: #1a1a2e; border: 1px solid #d9dce8; }
-  .zh-m-plain h1 span { color: #7c3aed !important; }
+  .zh-m-plain h1 span { color: #1c305c !important; }
   .zh-m-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; padding: 8px 16px 18px; box-sizing: border-box; }
   .zh-m-tiles span { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 84px; padding: 12px 4px 10px; border-radius: 16px; background: #fff; color: #1a1a2e; font-size: 11px; font-weight: 650; line-height: 1.15; text-align: center; box-shadow: 0 8px 18px rgba(16, 24, 64, 0.06); }
   .zh-m-tiles svg { width: 20px; height: 20px; flex: none; }
   .zh-m-plain .zh-m-cta:active { transform: scale(0.98); }
-  .zh-m-shot-wrap { position: relative; width: min(100%, 420px); margin: 22px auto 8px; }
+  .zh-m-shot-wrap { position: relative; width: min(100%, 420px); margin: 12px auto 4px; }
   .zh-m-shot-glow { position: absolute; left: 12%; right: 12%; bottom: 8%; height: 46%; border-radius: 50%; background: radial-gradient(circle, rgba(30, 111, 255, 0.28), rgba(30, 111, 255, 0) 70%); }
   .zh-m-shot { position: relative; width: 100%; height: auto; display: block; border-radius: 28px; box-shadow: 0 22px 40px rgba(16, 40, 79, 0.16); }
   @keyframes zh-float { 0%, 100% { transform: translateY(0) rotate(-2.4deg) scale(1); } 50% { transform: translateY(-18px) rotate(2.4deg) scale(1.035); } }

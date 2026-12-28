@@ -18,7 +18,7 @@ const STACK_OPTIONS = [
   { key: 'ai', label: 'AI Solutions', icon: Sparkles },
   { key: 'seo', label: 'SEO / AEO / GEO', icon: Search },
   { key: 'automation', label: 'Automation', icon: Workflow },
-  { key: 'software', label: 'Custom Software', icon: Code2 },
+  { key: 'software', label: 'Custom AI Systems', icon: Code2 },
 ]
 
 /** Rule-based recommendations — product logic, not fake AI scores */
@@ -36,7 +36,7 @@ const REASONS = {
   mobile: 'Mobile products grow faster when AI copilots and automation reduce the ops load behind every release.',
   ai: 'AI delivers value when agents, RAG, and copilots connect to real workflows—not isolated demos.',
   seo: 'Search and AI discovery work best when site structure and content are built for humans and engines.',
-  automation: 'Automation scales when AI decisions and custom software keep tools, teams, and data in sync.',
+  automation: 'Automation scales when AI decisions and custom systems keep tools, teams, and data in sync.',
   software: 'Custom software pays off when AI and automation remove the repetitive work operators still do by hand.',
 }
 

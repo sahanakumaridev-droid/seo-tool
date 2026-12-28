@@ -4,9 +4,9 @@ export const DEFAULT_OG_IMAGE = '/videos/hero-agency-poster.webp'
 
 export const PAGE_SEO = {
   '/': {
-    title: 'ZeOrbit — Websites, Mobile Apps & SEO for U.S. Businesses',
+    title: 'ZeOrbit — Websites, Mobile Apps, SEO & Custom AI Systems',
     description:
-      'ZeOrbit builds WordPress, Shopify, Wix, and Squarespace websites plus iOS/Android apps. SEO, GEO, PPC, and Google Ads for U.S. brands. San Diego HQ.',
+      'ZeOrbit builds WordPress, Shopify, and custom websites, iOS/Android apps, SEO, and custom AI systems for U.S. brands. San Diego HQ.',
     image: DEFAULT_OG_IMAGE,
   },
   '/website-designing': {
@@ -28,10 +28,22 @@ export const PAGE_SEO = {
     image: '/from-zeorbit/portfolio/app-6.webp',
   },
   '/custom-software': {
-    title: 'Custom Software & Internal Tools | ZeOrbit',
+    title: 'Custom AI Systems | ZeOrbit',
     description:
-      'Custom software, dashboards, automation, and portals built around how your U.S. business actually runs. Architecture, build, and ongoing support.',
+      'Custom AI systems from ZeOrbit: agents, chatbots, RAG, LLM apps, automation, and AI consulting for U.S. businesses.',
     image: '/showcase/ai-ops-dark.webp',
+  },
+  '/custom-ai-systems': {
+    title: 'Custom AI Systems — Agents, RAG & Automation | ZeOrbit',
+    description:
+      'ZeOrbit designs custom AI systems for U.S. businesses: AI agents, chatbots, generative AI, RAG, integrations, analytics, and consulting.',
+    image: '/showcase/ai-ops-dark.webp',
+  },
+  '/insights': {
+    title: 'Industry Insights — Digital Presence & AI | ZeOrbit',
+    description:
+      'Original ZeOrbit articles on websites, apps, SEO, custom AI systems, reviews, and legitimate business visibility.',
+    image: DEFAULT_OG_IMAGE,
   },
   '/seo-ppc': {
     title: 'SEO, GEO, PPC & Google Ads | ZeOrbit',
@@ -42,7 +54,7 @@ export const PAGE_SEO = {
   '/contact': {
     title: 'Contact ZeOrbit — Websites, Apps & Growth',
     description:
-      'Talk with ZeOrbit about a website, mobile app, SEO, or custom software project. Call +1 (619) 724-9517 or use zeorbit.com/contact. San Diego, CA 92117.',
+      'Talk with ZeOrbit about a website, mobile app, SEO, or custom AI systems project. Call +1 (619) 724-9517 or email info@zeorbit.com. San Diego, CA 92117.',
     image: DEFAULT_OG_IMAGE,
   },
   '/blog': {
@@ -71,7 +83,7 @@ export const PAGE_SEO = {
   '/areas': {
     title: 'Areas We Serve — ZeOrbit',
     description:
-      'ZeOrbit serves San Diego, El Cajon, Los Angeles, Orange County, and clients nationwide with websites, apps, SEO, and custom software.',
+      'ZeOrbit serves San Diego, El Cajon, Los Angeles, Orange County, and clients nationwide with websites, apps, SEO, and custom AI systems.',
     image: DEFAULT_OG_IMAGE,
   },
   '/revamp-preview': {

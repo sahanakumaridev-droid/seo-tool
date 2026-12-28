@@ -62,7 +62,7 @@ function AreasInventory() {
                   <Link to={`/areas/${city.slug}`}>
                     <strong>{city.name}</strong>
                     <span>{city.region}</span>
-                    <em>zeorbit.com/areas/{city.slug}</em>
+                    <em>View local services</em>
                   </Link>
                 </li>
               ))}

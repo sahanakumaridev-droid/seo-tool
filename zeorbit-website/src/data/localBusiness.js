@@ -78,7 +78,7 @@ export const NEAR_ME_FAQS = [
   },
   {
     q: 'What services does ZeOrbit offer besides web design?',
-    a: 'ZeOrbit also builds mobile apps (iOS and Android), custom software, SEO, local SEO, Google Ads, and ongoing website care — all from our San Diego team.',
+    a: 'ZeOrbit also builds mobile apps (iOS and Android), custom AI systems, SEO, local SEO, Google Ads, and ongoing website care — all from our San Diego team.',
   },
   {
     q: 'How do I contact a web designer near me at ZeOrbit?',

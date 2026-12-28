@@ -119,10 +119,10 @@ export const SAN_DIEGO_PAGES = {
     closeCopy: 'Products, markets, and whether this is a new Shopify store or a rebuild of the one you have.',
   },
   '/custom-software-development': {
-    kicker: 'Custom software',
-    h1: 'Custom Software Development',
-    lead: 'Internal tools, portals, and workflows built around how the business runs, instead of a product bent to fit.',
-    cta: 'Start a software brief',
+    kicker: 'Custom AI Systems',
+    h1: 'Custom AI Systems',
+    lead: 'Agents, assistants, RAG, and workflow automation built around how the business runs, alongside the websites and apps ZeOrbit already delivers.',
+    cta: 'Start an AI systems brief',
     processTitle: 'Software shaped to the work.',
     steps: [
       { title: 'The workflow first', copy: 'We map the steps people already take, then decide what the software should carry.' },
@@ -139,7 +139,7 @@ export const SAN_DIEGO_PAGES = {
       'A first release you can use',
       'Support for the next change',
     ],
-    faqs: faqs('custom software'),
+    faqs: faqs('custom AI systems'),
     closeTitle: 'Tell us which job the software should take.',
     closeCopy: 'Who uses it, what they do today, and what should be faster after the first release.',
   },

@@ -34,9 +34,9 @@ const SERVICES = [
   },
   {
     icon: Puzzle,
-    title: 'Custom Software & APIs',
-    copy: 'Scalable solutions for unique business needs.',
-    to: '/custom-software',
+    title: 'Custom AI Systems',
+    copy: 'Agents, assistants, RAG, and automation built around your workflow.',
+    to: '/custom-ai-systems',
     image: '/showcase/svc-software.jpg',
   },
   {
@@ -101,8 +101,8 @@ const MOBILE_STRIP = [
   ['SEO', Search],
   ['UI/UX', PenTool],
   ['Stores', ShoppingBag],
-  ['Software', Puzzle],
-  ['AI', Sparkles],
+  ['Apps', Smartphone],
+  ['AI Systems', Sparkles],
 ]
 
 export function HomeHero() {
@@ -123,7 +123,7 @@ export function HomeHero() {
         <div className="zh-m-hero zh-m-plain">
           <p className="zh-m-place">Your digital growth partner</p>
           <h1>Crafted websites.<br />Flawless apps.<br /><span>Real results.</span></h1>
-          <p className="zh-m-lead">Websites, apps, and search for businesses that want a clear next step.</p>
+          <p className="zh-m-lead">Websites, apps, SEO, and custom AI systems for businesses that want a clear next step.</p>
           <div className="zh-m-actions">
             <a className="zh-m-cta" href={`tel:${SITE_CONTACT.phoneTel}`}>
               <Phone size={18} color="#fff" />
@@ -153,7 +153,7 @@ export function HomeHero() {
             <span>Exceptional Results.</span>
           </h1>
           <p className="zh-lead">
-            We help businesses grow with modern websites, powerful mobile applications, and strategic digital solutions — built for today and ready for tomorrow.
+            We help businesses grow with modern websites, mobile applications, SEO, and custom AI systems — built for today and ready for tomorrow.
           </p>
           <div className="zh-actions">
             <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
@@ -181,7 +181,7 @@ export function HomeServices() {
         <div className="zh-services-head">
           <div>
             <h2>Everything You Need to Build and Grow Your Online Presence</h2>
-            <p className="zh-lead">From stunning websites to powerful mobile apps and smart SEO strategies, we provide end-to-end digital solutions tailored to your business.</p>
+            <p className="zh-lead">From websites and mobile apps to SEO and custom AI systems, we provide end-to-end digital solutions tailored to your business.</p>
           </div>
           <Link to="/website-designing">Explore All Services <ArrowRight size={16} /></Link>
         </div>

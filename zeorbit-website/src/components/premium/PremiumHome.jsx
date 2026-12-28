@@ -24,7 +24,9 @@ import {
   Scissors,
   ShieldPlus,
   Smile,
+  ShoppingBag,
   UtensilsCrossed,
+  Warehouse,
 } from 'lucide-react'
 import RevampHeader from '../revamp/RevampHeader'
 import SiteFooter from '../SiteFooter'
@@ -41,6 +43,7 @@ import { industryPath } from '../../data/industryPages'
 import { SITE_CONTACT } from '../../data/revampContent'
 import PhoneLink from '../PhoneLink'
 import { HomeHero, HomeLogos, HomeServices, HomeWhy, HomeWork } from './HomeRevamp'
+import { AI_SERVICES } from '../../data/aiServices'
 import './home-revamp.css'
 
 const PremiumGoogleReviews = lazy(() => import('./PremiumGoogleReviews'))
@@ -69,6 +72,8 @@ const INDUSTRY_ICONS = {
   Smile,
   Handshake,
   Hotel,
+  ShoppingBag,
+  Warehouse,
 }
 
 function usePreferMotionVideo({ allowNarrow = false } = {}) {
@@ -369,13 +374,25 @@ function IndustriesExplorer() {
             <Link
               key={item.label}
               to={industryPath(item.label)}
-              className="cz-industry-item"
+              className="cz-industry-item cz-industry-card"
             >
-              <span className="cz-industry-item-icon" aria-hidden="true">
-                {Icon ? <Icon size={18} strokeWidth={1.8} /> : null}
+              <img
+                src={`/showcase/industries/ref/${item.slug}.jpg`}
+                alt=""
+                onError={(event) => { event.currentTarget.src = item.image }}
+              />
+              <span className="cz-industry-card-copy">
+                <span className="cz-industry-item-icon" aria-hidden="true">
+                  {Icon ? <Icon size={18} strokeWidth={1.8} /> : null}
+                </span>
+                <span className="cz-industry-card-text">
+                  <strong>{item.label}</strong>
+                </span>
               </span>
-              <span>{item.label}</span>
-              <ArrowRight className="cz-industry-go" size={14} strokeWidth={2} aria-hidden />
+              <span className="cz-industry-card-explore">
+                Explore industry solutions
+                <ArrowRight size={14} strokeWidth={2} aria-hidden />
+              </span>
             </Link>
           )
         })}
@@ -393,6 +410,29 @@ export default function PremiumHome() {
 
       <HomeHero />
       <HomeServices />
+      <section className="zh-ai-home" aria-label="Custom AI Systems">
+        <div className="zh-shell">
+          <p className="zh-kicker">Custom AI Systems</p>
+          <div className="zh-services-head">
+            <div>
+              <h2>Software that finishes the work — websites, apps, SEO, and AI.</h2>
+              <p className="zh-lead">
+                ZeOrbit builds traditional products and custom AI systems: agents, assistants, RAG, and
+                automation that return a finished result inside the tools your team already uses.
+              </p>
+            </div>
+            <Link to="/custom-ai-systems">Explore Custom AI Systems <ArrowRight size={16} /></Link>
+          </div>
+          <div className="zh-ai-home-grid">
+            {AI_SERVICES.slice(0, 6).map((item) => (
+              <Link key={item.slug} to={`/custom-ai-systems/${item.slug}`} className="zh-ai-home-card">
+                <strong>{item.label}</strong>
+                <span>{item.summary}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
       <HomeWork />
       <HomeWhy />
       <HomeLogos />
@@ -421,13 +461,13 @@ export default function PremiumHome() {
 
 
       {/* 8. GOOGLE REVIEWS */}
-      <WhenVisible minHeight={420}>
+      <WhenVisible minHeight={160}>
         <Suspense fallback={null}>
           <PremiumGoogleReviews />
         </Suspense>
       </WhenVisible>
 
-      <WhenVisible minHeight={520}>
+      <WhenVisible minHeight={180}>
         <Suspense fallback={null}>
           <SiteContactFinale />
         </Suspense>

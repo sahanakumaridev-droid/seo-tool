@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
 import AiPlatformLinks from '../AiPlatformLinks'
+import VoiceDictation from '../VoiceDictation'
+import { useLanguage } from '../../i18n/LanguageContext'
 
 const SERVICE_OPTIONS = [
   { value: 'Website Design & Development', label: 'Website (WordPress / Shopify / Wix / Squarespace)' },
@@ -9,8 +11,8 @@ const SERVICE_OPTIONS = [
   { value: 'UX & UI Design', label: 'UX & UI Design' },
   { value: 'SEO / AEO / GEO', label: 'SEO / GEO / PPC / Google Ads' },
   { value: 'Ecommerce Optimization', label: 'Ecommerce' },
-  { value: 'Custom Software Development', label: 'Custom Software' },
-  { value: 'AI Solutions & AI Agents', label: 'AI (when needed)' },
+  { value: 'Custom AI Systems', label: 'Custom AI Systems' },
+  { value: 'AI Solutions & AI Agents', label: 'AI agents and assistants' },
   { value: 'Business Automation', label: 'Automation' },
 ]
 
@@ -23,7 +25,7 @@ const CONTACT_PAGE_SERVICES = [
   { value: 'Logo Designs', label: 'Logo Designs' },
   { value: 'Content Marketing', label: 'Content Marketing' },
   { value: 'Mobile App Development', label: 'Mobile Apps' },
-  { value: 'Custom Software Development', label: 'Custom Software' },
+  { value: 'Custom AI Systems', label: 'Custom AI Systems' },
 ]
 
 const BUDGET_OPTIONS = [
@@ -65,6 +67,7 @@ export default function ContactForm({
   const isContactPage = variant === 'contactPage'
   const serviceOptions = isContactPage ? CONTACT_PAGE_SERVICES : SERVICE_OPTIONS
   const location = useLocation()
+  const { t } = useLanguage()
 
   const [form, setForm] = useState({
     name: '',
@@ -119,19 +122,19 @@ export default function ContactForm({
 
   const errors = useMemo(() => {
     const next = {}
-    if (touched.name && !payload.name) next.name = 'Name is required'
+    if (touched.name && !payload.name) next.name = t('Name is required')
     if (touched.email) {
-      if (!payload.email) next.email = 'Email is required'
-      else if (!isValidEmail(payload.email)) next.email = 'Enter a valid email'
+      if (!payload.email) next.email = t('Email is required')
+      else if (!isValidEmail(payload.email)) next.email = t('Enter a valid email')
     }
     if (touched.phone) {
-      if (!payload.phone) next.phone = 'U.S. phone number is required'
-      else if (!isValidUsPhone(payload.phone)) next.phone = 'Enter a valid U.S. phone number'
+      if (!payload.phone) next.phone = t('U.S. phone number is required')
+      else if (!isValidUsPhone(payload.phone)) next.phone = t('Enter a valid U.S. phone number')
     }
-    if (touched.message && !payload.message) next.message = 'Tell us a bit about the project'
-    if (touched.captcha_answer && !payload.captcha_answer) next.captcha_answer = 'Enter the code from the image'
+    if (touched.message && !payload.message) next.message = t('Tell us a bit about the project')
+    if (touched.captcha_answer && !payload.captcha_answer) next.captcha_answer = t('Enter the code from the image')
     return next
-  }, [payload, touched])
+  }, [payload, touched, t])
 
   const canSubmit = useMemo(() => {
     if (!payload.name) return false
@@ -194,7 +197,7 @@ export default function ContactForm({
       }
 
       await res.json().catch(() => ({}))
-      setStatus({ type: 'success', message: "Thanks — we'll reach out within one business day." })
+      setStatus({ type: 'success', message: t("Thanks — we'll reach out within one business day.") })
       setTouched({})
       setForm({
         name: '',
@@ -211,7 +214,9 @@ export default function ContactForm({
     } catch (err) {
       setStatus({
         type: 'error',
-        message: err?.message ? `Could not submit: ${err.message}` : 'Could not submit. Please try again.',
+        message: err?.message
+          ? `${t('Could not submit')}: ${t(err.message)}`
+          : t('Could not submit. Please try again.'),
       })
       loadCaptcha()
     } finally {
@@ -233,10 +238,10 @@ export default function ContactForm({
     >
       {hideIntro ? null : (
         <div className="rv-contact-head">
-          <p className="rv-contact-eyebrow">Talk to ZeOrbit</p>
-          <h3>Tell us what you need</h3>
+          <p className="rv-contact-eyebrow">{t('Talk to ZeOrbit')}</p>
+          <h3>{t('Tell us what you need')}</h3>
           <p className="rv-contact-sub">
-            Website, mobile app, UX/UI, SEO, ads, or software — we&apos;ll route your request to the right team.
+            Website, mobile app, SEO, ads, or custom AI systems — we&apos;ll route your request to the right team.
           </p>
         </div>
       )}
@@ -245,7 +250,10 @@ export default function ContactForm({
         <div className={`rv-form-grid${isContactPage ? ' is-contact-page' : ''}`}>
           <label className="rv-label">
             <span className="rv-label-row">
-              {isContactPage ? 'Full Name' : 'Name'} <em className="rv-req">*</em>
+              <span>
+                {isContactPage ? t('Full Name') : t('Name')} <em className="rv-req">*</em>
+              </span>
+              <VoiceDictation onText={(text) => setForm((p) => ({ ...p, name: text }))} />
             </span>
             <input
               className={`rv-input${errors.name ? ' is-invalid' : ''}`}
@@ -262,7 +270,7 @@ export default function ContactForm({
 
           <label className="rv-label">
             <span className="rv-label-row">
-              {isContactPage ? 'Your Email' : 'Email'} <em className="rv-req">*</em>
+              {isContactPage ? t('Your Email') : t('Email')} <em className="rv-req">*</em>
             </span>
             <input
               className={`rv-input${errors.email ? ' is-invalid' : ''}`}
@@ -280,7 +288,7 @@ export default function ContactForm({
 
           <label className="rv-label">
             <span className="rv-label-row">
-              {isContactPage ? 'Your Number' : 'Phone'} <em className="rv-req">*</em>
+              {isContactPage ? t('Your Number') : t('Phone')} <em className="rv-req">*</em>
             </span>
             <input
               className={`rv-input${errors.phone ? ' is-invalid' : ''}`}
@@ -298,7 +306,7 @@ export default function ContactForm({
 
           {isContactPage ? (
             <label className="rv-label">
-              <span className="rv-label-row">Service Need</span>
+              <span className="rv-label-row">{t('Service Need')}</span>
               <div className="rv-select-wrap">
                 <select
                   className="rv-input rv-select"
@@ -317,7 +325,10 @@ export default function ContactForm({
             <>
               <label className="rv-label">
                 <span className="rv-label-row">
-                  Company <span className="rv-opt">optional</span>
+                  <span>
+                    {t('Company')} <span className="rv-opt">{t('optional')}</span>
+                  </span>
+                  <VoiceDictation onText={(text) => setForm((p) => ({ ...p, company: text }))} />
                 </span>
                 <input
                   className="rv-input"
@@ -330,7 +341,7 @@ export default function ContactForm({
 
               <label className="rv-label">
                 <span className="rv-label-row">
-                  Budget range <span className="rv-opt">optional</span>
+                  {t('Budget range')} <span className="rv-opt">{t('optional')}</span>
                 </span>
                 <div className="rv-select-wrap">
                   <select
@@ -348,7 +359,7 @@ export default function ContactForm({
               </label>
 
               <label className="rv-label">
-                <span className="rv-label-row">What do you need?</span>
+                <span className="rv-label-row">{t('What do you need?')}</span>
                 <div className="rv-select-wrap">
                   <select
                     className="rv-input rv-select"
@@ -369,7 +380,17 @@ export default function ContactForm({
 
         <label className="rv-label rv-label-full">
           <span className="rv-label-row">
-            {isContactPage ? 'Additional Message' : 'Project description'} <em className="rv-req">*</em>
+            <span>
+              {isContactPage ? t('Additional Message') : t('Project description')} <em className="rv-req">*</em>
+            </span>
+            <VoiceDictation
+              onText={(text, isFinal) =>
+                setForm((p) => ({
+                  ...p,
+                  message: isFinal ? `${p.message}${p.message ? ' ' : ''}${text}`.trim() : p.message || text,
+                }))
+              }
+            />
           </span>
           <textarea
             className={`rv-textarea${errors.message ? ' is-invalid' : ''}`}
@@ -413,7 +434,7 @@ export default function ContactForm({
           </div>
           <label className="rv-label rv-captcha-field">
             <span className="rv-label-row">
-              Type the code <em className="rv-req">*</em>
+              {t('Type the code')} <em className="rv-req">*</em>
             </span>
             <input
               className={`rv-input${errors.captcha_answer ? ' is-invalid' : ''}`}
@@ -444,10 +465,10 @@ export default function ContactForm({
 
         <div className="rv-contact-actions">
           <button type="submit" className="rv-submit-btn" disabled={!canSubmit || loading}>
-            {loading ? 'Sending…' : submitLabel}
+            {loading ? t('Sending…') : t(submitLabel)}
           </button>
           <p className="rv-contact-privacy">
-            By submitting, you agree to be contacted about this request. No spam.
+            {t('By submitting, you agree to be contacted about this request. No spam.')}
           </p>
         </div>
       </form>

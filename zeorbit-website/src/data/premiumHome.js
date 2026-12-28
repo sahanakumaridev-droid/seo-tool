@@ -1,5 +1,7 @@
 /** Cinematic homepage — product-launch storytelling + curated showcase imagery. */
 
+import { HOME_INDUSTRY_ITEMS } from './industryCatalog'
+
 export const HERO = {
   brand: 'ZeOrbit',
   eyebrow: 'Web · Apps · Growth',
@@ -91,31 +93,8 @@ export const FILM_PANELS = {
 export const INDUSTRIES = {
   kicker: 'Industries We Serve',
   title: 'Growth built around your industry.',
-  line: 'Focused on digital growth and consumer engagement — helping U.S. brands transform how they show up online.',
-  items: [
-    { icon: 'UtensilsCrossed', label: 'Food & Beverage', blurb: 'Menus, locations, ordering paths, and brand sites that drive foot traffic and repeat customers.' },
-    { icon: 'Cog', label: 'Manufacturing', blurb: 'Product sites, dealer portals, and lead systems that turn industrial demand into booked conversations.' },
-    { icon: 'Scale', label: 'Law', blurb: 'Authority-building websites, practice pages, and intake flows designed for trust and qualified case leads.' },
-    { icon: 'Car', label: 'Automotive', blurb: 'Inventory-ready sites, service booking, and local visibility for dealerships and auto businesses.' },
-    { icon: 'MapPin', label: 'Local Commercial', blurb: 'Local SEO, service-area pages, and conversion paths that help nearby customers find and choose you.' },
-    { icon: 'Home', label: 'Real Estate', blurb: 'Listing-ready experiences, agent branding, and lead capture built for serious buyer and seller intent.' },
-    { icon: 'Dumbbell', label: 'Gym & Fitness', blurb: 'Membership funnels, class schedules, and mobile experiences that convert trials into members.' },
-    { icon: 'Droplets', label: 'CBD', blurb: 'Compliant storefronts, education content, and ecommerce flows built for discovery and trust.' },
-    { icon: 'LineChart', label: 'SaaS & Tech', blurb: 'Product sites, demo funnels, and growth systems that turn visitors into qualified product-led demand.' },
-    { icon: 'Scissors', label: 'Beauty', blurb: 'Booking-first sites, service menus, and polished branding that turns browsers into appointments.' },
-    { icon: 'MessagesSquare', label: 'Consultants', blurb: 'Clear positioning, booking-ready sites, and content systems that turn expertise into pipeline.' },
-    { icon: 'CalendarDays', label: 'Event Management', blurb: 'Event pages, registration flows, and brand systems that sell out experiences.' },
-    { icon: 'Music', label: 'Artists', blurb: 'Portfolio sites, release pages, and fan funnels that grow audiences and bookings.' },
-    { icon: 'Cpu', label: 'IT', blurb: 'Service packaging, case studies, and lead engines for MSPs and technology providers.' },
-    { icon: 'Plane', label: 'Tour & Travel', blurb: 'Itinerary-led sites, booking journeys, and visuals that inspire travelers to reserve.' },
-    { icon: 'ShieldPlus', label: 'Insurance', blurb: 'Quote-ready pages, trust content, and local SEO that helps clients compare and convert.' },
-    { icon: 'HeartPulse', label: 'Medical', blurb: 'Patient-first websites, specialty pages, and appointment paths that grow practice visibility.' },
-    { icon: 'HardHat', label: 'Construction', blurb: 'Project showcases, service pages, and mobile-first sites that win bids and inbound estimate requests.' },
-    { icon: 'GraduationCap', label: 'Education', blurb: 'Program pages, enrollment paths, and content hubs that help students take the next step.' },
-    { icon: 'Smile', label: 'Dental', blurb: 'Clean clinic sites, treatment pages, and booking UX that makes choosing your practice easy.' },
-    { icon: 'Handshake', label: 'Non Profit', blurb: 'Mission-led websites, donation paths, and storytelling that grows supporters and community impact.' },
-    { icon: 'Hotel', label: 'Hospitality', blurb: 'Hotel, restaurant, and guest-experience sites with booking paths that turn browsers into reservations.' },
-  ],
+  line: 'Websites, apps, and marketing for the businesses we work with. Open one to see what we build.',
+  items: HOME_INDUSTRY_ITEMS,
 }
 
 export const INTRO = {
@@ -181,5 +160,5 @@ export const PORTFOLIO = {
 
 export const FINAL_CTA = {
   headline: 'Contact Us',
-  line: 'Websites, apps, SEO, and custom software — tell us what you need and we will map a clear next step.',
+  line: 'Websites, apps, SEO, and custom AI systems — tell us what you need and we will map a clear next step.',
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ArrowRight, CheckCircle2, MapPin, Phone } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Mail, MapPin, Phone } from 'lucide-react'
 import { FaqItem } from '../components/FaqAccordion'
 import RevampHeader from '../components/revamp/RevampHeader'
 import ContactForm from '../components/revamp/ContactForm'
@@ -112,6 +112,15 @@ function ContactPageLayout({ page }) {
                   <span>
                     <strong>Call</strong>
                     <b>{SITE_CONTACT.phone}</b>
+                  </span>
+                </a>
+                <a className="zo-contact-line" href={`mailto:${SITE_CONTACT.email}`}>
+                  <span className="zo-contact-line-icon">
+                    <Mail size={16} strokeWidth={2.2} />
+                  </span>
+                  <span>
+                    <strong>Email</strong>
+                    <b>{SITE_CONTACT.email}</b>
                   </span>
                 </a>
               </div>

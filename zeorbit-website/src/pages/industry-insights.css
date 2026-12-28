@@ -1,0 +1,86 @@
+.zo-insights-page {
+  background: #f8fafc;
+  color: #0b1220;
+}
+
+.zo-insights-wrap {
+  width: min(980px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 140px 0 72px;
+}
+
+.zo-insights-kicker {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #2563eb;
+}
+
+.zo-insights-wrap h1 {
+  margin: 0 0 12px;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.03em;
+}
+
+.zo-insights-lead,
+.zo-insights-wrap p {
+  line-height: 1.65;
+  color: #334155;
+}
+
+.zo-insights-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0;
+}
+
+.zo-insights-filters button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #dbe3ee;
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.zo-insights-filters button.is-active {
+  background: #0b1220;
+  color: #fff;
+  border-color: #0b1220;
+}
+
+.zo-insights-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.zo-insights-card {
+  padding: 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.zo-insights-card p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #2563eb;
+}
+
+.zo-insights-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.3rem;
+}
+
+.zo-insights-card a {
+  color: inherit;
+}
+
+.zo-insights-meta {
+  font-size: 14px;
+}

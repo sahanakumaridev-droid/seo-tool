@@ -79,7 +79,7 @@ export const losAngelesMetroPages = {
       { label: 'UI / UX design', to: '/website-designing#ux' },
       { label: 'Technical SEO', to: '/seo-ppc#seo' },
       { label: 'Content SEO', to: '/seo-ppc#content' },
-      { label: 'Custom software', to: '/custom-software' },
+      { label: 'Custom AI Systems', to: '/custom-ai-systems' },
     ],
     faqs: [
       {
@@ -93,7 +93,7 @@ export const losAngelesMetroPages = {
     ],
     metaTitle: 'Orange County Web Design & SEO — ZeOrbit',
     metaDescription:
-      'ZeOrbit helps Orange County businesses with website design, SEO, apps, and custom software.',
+      'ZeOrbit helps Orange County businesses with website design, SEO, apps, and custom AI systems.',
     tier: 'a',
   },
   'santa-monica': {
@@ -154,7 +154,7 @@ export const losAngelesMetroPages = {
     ],
     services: [
       { label: 'Website design', to: '/website-designing' },
-      { label: 'Custom software', to: '/custom-software' },
+      { label: 'Custom AI Systems', to: '/custom-ai-systems' },
       { label: 'Local SEO', to: '/seo-ppc#local' },
       { label: 'Landing pages', to: '/website-designing#landing' },
     ],
@@ -262,7 +262,7 @@ export const losAngelesMetroPages = {
     ],
     services: [
       { label: 'Custom websites', to: '/website-designing#business' },
-      { label: 'Custom software', to: '/custom-software' },
+      { label: 'Custom AI Systems', to: '/custom-ai-systems' },
       { label: 'Technical SEO', to: '/seo-ppc#seo' },
       { label: 'UI / UX design', to: '/website-designing#ux' },
     ],

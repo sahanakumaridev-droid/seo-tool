@@ -419,10 +419,10 @@ export const NAV_PAGES = {
     slug: 'custom-software',
     navLabel: 'Software',
     brand: 'ZeOrbit',
-    eyebrow: 'Custom Software · Automation',
-    title: 'Software that matches how your business actually runs.',
+    eyebrow: 'Custom AI Systems · Automation',
+    title: 'Custom AI systems that match how your business actually runs.',
     lead:
-      'CRMs, dashboards, integrations, and practical automation — built around your workflows so teams stop forcing work into tools that were never meant for them.',
+      'Agents, dashboards, integrations, and practical automation — built around your workflows so teams get a finished result instead of another unused tool.',
     image: '/showcase/work-mac-stone.png',
     heroTone: 'dark',
     proof: ['Dashboards', 'CRM / ERP', 'APIs', 'Automation', 'Cloud', 'AI when needed'],
@@ -520,7 +520,7 @@ export const NAV_PAGES = {
         'Audit-friendly logging',
         'Room for AI features later',
       ],
-      cta: 'Scope custom software',
+      cta: 'Scope a custom AI system',
     },
     faqs: [
       {

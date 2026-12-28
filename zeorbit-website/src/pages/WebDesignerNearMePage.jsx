@@ -157,7 +157,7 @@ export default function WebDesignerNearMePage() {
             <Link to="/areas/san-diego">San Diego web design hub</Link>,{' '}
             <Link to="/seo-ppc">SEO and Google Ads</Link>,{' '}
             <Link to="/mobile-apps">mobile apps</Link>,{' '}
-            <Link to="/custom-software">custom software</Link>,{' '}
+            <Link to="/custom-ai-systems">custom AI systems</Link>,{' '}
             <Link to="/portfolio">portfolio</Link>.
           </p>
           <p>

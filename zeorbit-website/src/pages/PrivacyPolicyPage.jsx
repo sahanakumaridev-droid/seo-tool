@@ -90,7 +90,7 @@ export default function PrivacyPolicyPage() {
           <p className="zo-legal-updated">Last updated: August 25, 2026</p>
           <p className="zo-legal-lead">
             This Privacy Policy explains how ZeOrbit (“we,” “us,” or “our”) collects and uses information when you
-            visit zeorbit.com or contact us about websites, apps, SEO, or custom software.
+            visit zeorbit.com or contact us about websites, apps, SEO, or custom AI systems.
           </p>
           {SECTIONS.map((section) => (
             <section key={section.title} className="zo-legal-section">

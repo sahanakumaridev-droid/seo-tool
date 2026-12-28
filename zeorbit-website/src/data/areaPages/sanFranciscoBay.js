@@ -33,7 +33,7 @@ export const sanFranciscoBayPages = {
       { label: 'Custom websites', to: '/website-designing#business' },
       { label: 'Mobile apps', to: '/mobile-apps' },
       { label: 'Technical SEO', to: '/seo-ppc#seo' },
-      { label: 'Custom software', to: '/custom-software' },
+      { label: 'Custom AI Systems', to: '/custom-ai-systems' },
     ],
     faqs: [
       {
@@ -106,7 +106,7 @@ export const sanFranciscoBayPages = {
       'We integrate with HubSpot, Salesforce, and custom APIs typical in San Jose stacks.',
     ],
     services: [
-      { label: 'Custom software', to: '/custom-software' },
+      { label: 'Custom AI Systems', to: '/custom-ai-systems' },
       { label: 'Custom websites', to: '/website-designing#business' },
       { label: 'Technical SEO', to: '/seo-ppc#seo' },
       { label: 'Mobile apps', to: '/mobile-apps' },
@@ -180,7 +180,7 @@ export const sanFranciscoBayPages = {
     services: [
       { label: 'Custom websites', to: '/website-designing#business' },
       { label: 'Technical SEO', to: '/seo-ppc#seo' },
-      { label: 'Custom software', to: '/custom-software' },
+      { label: 'Custom AI Systems', to: '/custom-ai-systems' },
       { label: 'Google Ads', to: '/seo-ppc#ads' },
     ],
     faqs: [

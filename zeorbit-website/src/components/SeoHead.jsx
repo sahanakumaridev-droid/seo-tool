@@ -8,6 +8,8 @@ import {
   buildLocalBusinessSchema,
   buildOrganizationSchema,
 } from '../data/localBusiness'
+import { aiServiceBySlug } from '../data/aiServices'
+import { insightBySlug } from '../data/industryInsights'
 
 function upsertMeta(attr, key, content) {
   if (!content) return
@@ -158,6 +160,37 @@ export default function SeoHead({
 export function seoForPath(pathname) {
   const path = (pathname || '/').replace(/\/+$/, '') || '/'
   if (PAGE_SEO[path]) return { path, ...PAGE_SEO[path] }
+  if (path.startsWith('/custom-ai-systems/')) {
+    const service = aiServiceBySlug(path.slice('/custom-ai-systems/'.length))
+    if (service) {
+      return {
+        path,
+        title: `${service.label} | ZeOrbit Custom AI Systems`,
+        description: service.summary,
+        image: DEFAULT_OG_IMAGE,
+      }
+    }
+  }
+  if (path.startsWith('/insights/')) {
+    const article = insightBySlug(path.slice('/insights/'.length))
+    if (article) {
+      return {
+        path,
+        title: `${article.title} | ZeOrbit Industry Insights`,
+        description: article.excerpt,
+        image: DEFAULT_OG_IMAGE,
+      }
+    }
+  }
+  if (path === '/ops/leads') {
+    return {
+      path,
+      title: 'Lead operations — ZeOrbit',
+      description: 'Authorized ZeOrbit staff only.',
+      image: DEFAULT_OG_IMAGE,
+      robots: 'noindex,nofollow',
+    }
+  }
   if (path === '/areas') return { path, ...PAGE_SEO['/areas'] }
   if (path.startsWith('/areas/')) {
     const slug = path.slice('/areas/'.length)

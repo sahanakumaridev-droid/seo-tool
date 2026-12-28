@@ -32,7 +32,7 @@ function routeAnswer(message) {
   if (m.includes('ai') || m.includes('agent') || m.includes('copilot') || m.includes('chatgpt') || m.includes('claude') || m.includes('gemini') || m.includes('rag')) picks.push('AI agents & custom AI applications', 'ChatGPT / Claude / Gemini integrations')
   if (m.includes('automation') || m.includes('workflow')) picks.push('business automation', 'workflow integrations')
   if (m.includes('data') || m.includes('pipeline') || m.includes('processing') || m.includes('analytics')) picks.push('data processing & analytics', 'decision-ready reporting')
-  if (m.includes('software') || m.includes('crm') || m.includes('erp') || m.includes('dashboard')) picks.push('custom software development', 'systems integration')
+  if (m.includes('software') || m.includes('crm') || m.includes('erp') || m.includes('dashboard') || m.includes('ai')) picks.push('custom AI systems', 'systems integration')
   if (m.includes('ecommerce') || m.includes('shopify') || m.includes('store')) picks.push('ecommerce optimization', 'conversion-focused storefronts')
 
   const title = 'Recommended ZeOrbit capabilities'
@@ -47,7 +47,7 @@ function routeAnswer(message) {
 
 export default function AIAssistant({ open, onOpenChange }) {
   const [messages, setMessages] = useState([
-    { id: 'm0', role: 'assistant', text: 'Hi — I’m ZeOrbit AI. Ask about AI agents, custom software, websites, mobile apps, automation, or SEO / AEO / GEO.' },
+    { id: 'm0', role: 'assistant', text: 'Hi — I’m ZeOrbit AI. Ask about AI agents, custom AI systems, websites, mobile apps, automation, or SEO / AEO / GEO.' },
   ])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
