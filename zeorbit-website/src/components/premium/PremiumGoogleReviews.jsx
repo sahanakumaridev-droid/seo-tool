@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { fetchGoogleReviews } from '../../api'
 import { GOOGLE_PROFILE, GOOGLE_REVIEWS } from '../../data/googleReviews'
 
@@ -28,6 +28,17 @@ function GoogleMark({ size = 18 }) {
   )
 }
 
+function QuoteMark() {
+  return (
+    <svg className="cz-gr-quote-mark" width="36" height="28" viewBox="0 0 36 28" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M0 28V16.8C0 7.5 5.1 1.9 13.2 0l2.1 4.1C10.2 5.8 7.8 9.2 7.5 14.2H14V28H0Zm22 0V16.8C22 7.5 27.1 1.9 35.2 0L37.3 4.1C32.2 5.8 29.8 9.2 29.5 14.2H36V28H22Z"
+      />
+    </svg>
+  )
+}
+
 function Face({ review }) {
   const [failed, setFailed] = useState(false)
   if (failed || !review.avatar) return null
@@ -45,7 +56,6 @@ function Avatar({ review }) {
       ) : (
         <span className="cz-gr-avatar-fallback">{initial}</span>
       )}
-      <span className="cz-gr-avatar-blinds" />
     </div>
   )
 }
@@ -53,17 +63,22 @@ function Avatar({ review }) {
 function ReviewCard({ review }) {
   return (
     <article className="cz-gr-card">
-      <div className="cz-gr-card-top">
+      <div className="cz-gr-card-swoosh" aria-hidden="true" />
+      <QuoteMark />
+      <div className="cz-gr-card-body">
         <Avatar review={review} />
         <p className="cz-gr-quote">“{review.text}”</p>
       </div>
       <div className="cz-gr-card-bottom">
-        <div>
+        <div className="cz-gr-card-meta">
           <strong>{review.author}</strong>
-          <span className="cz-gr-source">GOOGLE REVIEW</span>
+          <span className="cz-gr-source">
+            <GoogleMark size={14} />
+            GOOGLE REVIEW
+          </span>
         </div>
         <div className="cz-gr-rating-pill" aria-label={`${review.rating} out of 5 stars`}>
-          <Stars size={13} count={Math.round(review.rating)} />
+          <Stars size={12} count={Math.round(review.rating)} />
           <span className="cz-gr-rating-num">{review.rating.toFixed(1)}</span>
         </div>
       </div>
@@ -165,36 +180,46 @@ export default function PremiumGoogleReviews() {
   const offset = stepPx > 0 ? -(index * stepPx) : 0
 
   return (
-    <section id="reviews" className="cz-gr" aria-label="Google reviews">
+    <section id="reviews" className="cz-gr" aria-label="Client testimonials">
+      <div className="cz-gr-bg" aria-hidden="true">
+        <span className="cz-gr-wave cz-gr-wave-a" />
+        <span className="cz-gr-wave cz-gr-wave-b" />
+        <span className="cz-gr-deco-dots cz-gr-deco-dots-l" />
+        <span className="cz-gr-deco-dots cz-gr-deco-dots-r" />
+      </div>
+
       <div className="cz-gr-shell">
         <header className="cz-gr-head">
-          <div className="cz-gr-head-copy">
-            <h2>What Our Clients Say</h2>
-            <a
-              className="cz-gr-google-meta"
-              href={profile.reviewsUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={`${profile.rating} from ${profile.reviewCount} Google reviews`}
-            >
-              <GoogleMark size={18} />
-              <strong>{profile.rating}</strong>
-              <Stars size={16} />
-              <span>{profile.reviewCount} Google reviews</span>
-            </a>
+          <p className="cz-gr-eyebrow">
+            <Star size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+            CLIENT TESTIMONIALS
+          </p>
+          <h2>
+            What Our <span>Clients Say</span>
+          </h2>
+          <a
+            className="cz-gr-google-meta"
+            href={profile.reviewsUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`${profile.rating} from ${profile.reviewCount} Google reviews`}
+          >
+            <GoogleMark size={20} />
+            <strong>{Number(profile.rating).toFixed(1)}</strong>
+            <Stars size={15} />
+            <span className="cz-gr-meta-divider" aria-hidden="true" />
+            <span>{profile.reviewCount} Google reviews</span>
+          </a>
+          <div className="cz-gr-faces" aria-hidden="true">
+            {faceAvatars.map((r) => (
+              <Face key={r.author} review={r} />
+            ))}
           </div>
-          <div className="cz-gr-head-side">
-            <div className="cz-gr-faces" aria-hidden="true">
-              {faceAvatars.map((r) => (
-                <Face key={r.author} review={r} />
-              ))}
-            </div>
-            <p>
-              {live
-                ? 'Latest Google reviews'
-                : 'Published Google reviews. Live latest reviews need a Google Places API key.'}
-            </p>
-          </div>
+          <p className="cz-gr-note">
+            {live
+              ? 'Latest Google reviews'
+              : 'Published Google reviews. Live latest reviews need a Google Places API key.'}
+          </p>
         </header>
 
         <div
@@ -248,7 +273,9 @@ export default function PremiumGoogleReviews() {
             </div>
           </div>
           <a className="cz-gr-write" href={profile.writeReviewUrl} target="_blank" rel="noreferrer">
+            <GoogleMark size={16} />
             Review us on Google
+            <ArrowRight size={16} strokeWidth={2.2} aria-hidden="true" />
           </a>
         </div>
       </div>

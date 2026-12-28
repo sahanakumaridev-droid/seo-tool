@@ -538,27 +538,17 @@ async def generate_bulk(req: GenerateRequest, session: AsyncSession = Depends(ge
             existing_bodies.append(f"{block.intro or ''}\n{block.content or ''}")
 
             slug = (block.slug or preview_slug).strip()
-            from services.page_dedupe import row_matches_post
-            if req.content_kind == "post":
-                already = slug in batch_slugs or slug in by_slug
-                if not already:
-                    for row in existing_rows:
-                        if row_matches_post(
-                            row,
-                            slug=slug,
-                            city=city_info.name or "",
-                            keyword=focus or "",
-                            title=block.title or "",
-                        ):
-                            already = True
-                            break
-                if already:
-                    return
-            elif slug in batch_slugs:
-                n = 2
-                while f"{slug}-{n}" in batch_slugs or f"{slug}-{n}" in by_slug:
-                    n += 1
-                slug = f"{slug}-{n}"
+            # Keep every selected city. Do not drop a location, and do not add -2.
+            city_bit = slugify(city_info.name or "")
+            zip_bit = re.sub(r"\D", "", getattr(city_info, "zip", "") or "")[:5]
+            if city_bit and city_bit not in slug.split("-"):
+                slug = f"{slug}-{city_bit}".strip("-")[:90]
+            if slug in batch_slugs or slug in by_slug:
+                if zip_bit and zip_bit not in slug:
+                    slug = f"{slug}-{zip_bit}"[:90]
+            if slug in batch_slugs:
+                print(f"[Generate] duplicate slug kept once for {city_info.name}: {slug}")
+                return
             batch_slugs.add(slug)
             block.slug = slug
             pages.append(block)

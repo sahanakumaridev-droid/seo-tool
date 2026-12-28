@@ -31,6 +31,58 @@ SITE_MENU_PATHS = (
     "/microsoft-365",
     "/master-care",
     "/industries",
+    "/industries/restaurants-and-food",
+    "/industries/restaurants-cafes-and-food-businesses",
+    "/industries/bars-nightclubs-and-lounges",
+    "/industries/sports-bars",
+    "/industries/breweries-wineries-and-tasting-rooms",
+    "/industries/convenience-and-liquor-stores",
+    "/industries/independent-grocery-stores",
+    "/industries/ethnic-grocery-and-specialty-markets",
+    "/industries/retail-and-shopping",
+    "/industries/retail-stores-and-boutiques",
+    "/industries/discount-and-dollar-stores",
+    "/industries/smoke-shops-and-tobacco-retailers",
+    "/industries/souvenir-and-tourist-shops",
+    "/industries/flea-markets-and-swap-meets",
+    "/industries/hospitality-and-tourism",
+    "/industries/hotels-and-motels",
+    "/industries/resorts-and-vacation-properties",
+    "/industries/rv-parks-and-campgrounds",
+    "/industries/hostels-and-budget-accommodations",
+    "/industries/marinas-and-yacht-clubs",
+    "/industries/fishing-charters-and-boat-tours",
+    "/industries/boat-rental-businesses",
+    "/industries/entertainment-and-recreation",
+    "/industries/bowling-alleys",
+    "/industries/arcades-and-gaming-centers",
+    "/industries/pool-halls-and-billiard-clubs",
+    "/industries/live-music-and-concert-venues",
+    "/industries/go-kart-tracks-and-adventure-centers",
+    "/industries/casinos-and-bingo-halls",
+    "/industries/comedy-clubs-and-performance-venues",
+    "/industries/childrens-play-centers",
+    "/industries/indoor-sports-centers",
+    "/industries/automotive-and-transportation",
+    "/industries/gas-stations",
+    "/industries/truck-stops-and-travel-centers",
+    "/industries/car-washes-and-auto-detailing-centers",
+    "/industries/auto-repair-and-tire-shops",
+    "/industries/rv-dealerships-and-rental-centers",
+    "/industries/parking-garages-and-facilities",
+    "/industries/personal-and-lifestyle-services",
+    "/industries/laundromats-and-laundry-centers",
+    "/industries/tattoo-and-piercing-studios",
+    "/industries/barbershops-and-hair-salons",
+    "/industries/nail-salons-and-beauty-spas",
+    "/industries/pet-boarding-and-grooming-facilities",
+    "/industries/markets-events-and-venues",
+    "/industries/farmers-markets-and-public-markets",
+    "/industries/wedding-and-banquet-venues",
+    "/industries/convention-and-event-centers",
+    "/industries/storage-and-outdoor-recreation",
+    "/industries/self-storage-facilities",
+    "/industries/golf-driving-ranges",
     "/industries/food-and-beverage",
     "/industries/manufacturing",
     "/industries/law",
@@ -90,7 +142,8 @@ def _xml_esc(url: str) -> str:
 
 
 def _row_lastmod(row, today: str) -> str:
-    ts = getattr(row, "updated_at", None) or getattr(row, "created_at", None)
+    # Keep the original publish month so older posts stay findable in the sitemap.
+    ts = getattr(row, "created_at", None) or getattr(row, "updated_at", None)
     if ts:
         try:
             return ts.date().isoformat() if hasattr(ts, "date") else str(ts)[:10]
@@ -122,7 +175,7 @@ async def _published_url_slugs(session) -> set[str]:
     return out
 
 
-async def editorial_page_urls(session, *, site_base: str, limit: int = 4000) -> list[tuple[str, str]]:
+async def editorial_page_urls(session, *, site_base: str, limit: int = 50000) -> list[tuple[str, str]]:
     """Menu routes + location/service pages only — never blog posts."""
     base = (site_base or "https://zeorbit.com").rstrip("/")
     today = date.today().isoformat()
@@ -168,7 +221,7 @@ async def editorial_page_urls(session, *, site_base: str, limit: int = 4000) -> 
     return out
 
 
-async def editorial_post_urls(session, *, site_base: str, limit: int = 2000) -> list[tuple[str, str]]:
+async def editorial_post_urls(session, *, site_base: str, limit: int = 50000) -> list[tuple[str, str]]:
     """Blog/post records only — never location pages or marketing menu URLs."""
     base = (site_base or "https://zeorbit.com").rstrip("/")
     today = date.today().isoformat()

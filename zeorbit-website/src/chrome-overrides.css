@@ -57,6 +57,66 @@ header.zo-host-header .zo-nav-trigger,
   letter-spacing: 0.01em !important;
 }
 
+/* Frosted white menu bar — dark logo + navy tabs readable on dark hero */
+header.zo-host-header.zh-nav-frost .zo-host-bar,
+header.zo-host-header.zh-nav-frost.is-top .zo-host-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+header.zo-host-header.zh-nav-frost nav.zo-nav a,
+header.zo-host-header.zh-nav-frost nav.zo-nav button.zo-nav-trigger,
+header.zo-host-header.zh-nav-frost .zo-nav a,
+header.zo-host-header.zh-nav-frost .zo-nav-trigger,
+header.zo-host-header.zh-nav-frost .zo-nav a span,
+header.zo-host-header.zh-nav-frost .zo-nav-trigger span,
+.cz-page header.zo-host-header.zh-nav-frost .zo-nav a,
+.cz-page header.zo-host-header.zh-nav-frost .zo-nav-trigger,
+.cz-page header.zo-host-header.zh-nav-frost .zo-nav a span,
+.cz-page header.zo-host-header.zh-nav-frost .zo-nav-trigger span {
+  color: #0A1628 !important;
+  -webkit-text-fill-color: #0A1628 !important;
+}
+
+header.zo-host-header.zh-nav-frost .zo-nav-caret,
+header.zo-host-header.zh-nav-frost .zo-nav .zo-nav-tab-icon,
+header.zo-host-header.zh-nav-frost .zo-nav .zo-nav-tab-icon svg,
+header.zo-host-header.zh-nav-frost .zo-util-trigger,
+header.zo-host-header.zh-nav-frost .zo-mobile-toggle,
+header.zo-host-header.zh-nav-frost .zo-mobile-toggle svg {
+  color: #0A1628 !important;
+  stroke: #0A1628 !important;
+}
+
+header.zo-host-header.zh-nav-frost .zo-host-bar-inner {
+  gap: 8px !important;
+}
+
+header.zo-host-header.zh-nav-frost .zo-nav {
+  gap: 0 !important;
+  justify-content: flex-start !important;
+  overflow: hidden;
+}
+
+header.zo-host-header.zh-nav-frost .zo-nav a,
+header.zo-host-header.zh-nav-frost .zo-nav-trigger {
+  padding: 0 6px !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.015em !important;
+}
+
+header.zo-host-header.zh-nav-frost .zo-nav .zo-nav-tab-icon {
+  display: none !important;
+}
+
+header.zo-host-header.zh-nav-frost .zo-nav-quote {
+  padding: 0 12px !important;
+  min-height: 36px !important;
+  font-size: 13px !important;
+}
+
 /* Mobile: never show desktop mega-nav over the logo / hamburger */
 @media (max-width: 1280px) {
   header.zo-host-header nav.zo-nav,
@@ -204,43 +264,323 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
 }
 
 .zh-ai-home {
-  padding: 56px 0;
-  background: #0b1220;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 72px 0 80px;
+  background:
+    radial-gradient(ellipse 70% 55% at 85% 12%, rgba(124, 58, 237, 0.35), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 12% 88%, rgba(30, 111, 255, 0.28), transparent 55%),
+    radial-gradient(circle at 70% 70%, rgba(59, 130, 246, 0.12), transparent 40%),
+    #020617;
   color: #fff;
 }
 
-.zh-ai-home .zh-kicker,
-.zh-ai-home .zh-lead,
-.zh-ai-home h2 {
-  color: inherit;
+.zh-ai-home::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 75%);
+}
+
+.zh-ai-home .zh-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.zh-ai-home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(20px, 4vw, 48px);
+  align-items: center;
+  margin-bottom: 36px;
+}
+
+.zh-ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  background: rgba(88, 28, 135, 0.35);
+  color: #f3e8ff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.zh-ai-home-copy h2 {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(30px, 3.6vw, 46px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  color: #fff;
+}
+
+.zh-ai-home-copy h2 span {
+  display: inline;
+  white-space: nowrap;
+  background: linear-gradient(100deg, #c084fc 0%, #60a5fa 55%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.zh-ai-home .zh-lead {
+  margin: 16px 0 0;
+  max-width: 40rem;
+  color: rgba(226, 232, 240, 0.82);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.zh-ai-explore {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 650;
+  font-size: 14px;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.zh-ai-explore:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: #fff;
+}
+
+.zh-ai-home-visual {
+  position: relative;
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zh-ai-home-visual img {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 520px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 24px 50px rgba(37, 99, 235, 0.4));
+  animation: zh-ai-float 7s ease-in-out infinite;
+}
+
+.zh-ai-tag {
+  position: absolute;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(147, 197, 253, 0.4);
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.78), rgba(15, 23, 42, 0.62));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  box-shadow:
+    0 12px 28px rgba(2, 6, 23, 0.35),
+    0 0 24px rgba(59, 130, 246, 0.18);
+  animation: zh-ai-float 5.8s ease-in-out infinite;
+}
+
+.zh-ai-tag svg {
+  color: #93c5fd;
+  flex: none;
+}
+
+.zh-ai-tag--agents {
+  left: 2%;
+  top: 18%;
+}
+
+.zh-ai-tag--chat {
+  left: 0%;
+  bottom: 28%;
+  animation-delay: 0.45s;
+}
+
+.zh-ai-tag--code {
+  right: 4%;
+  top: 14%;
+  animation-delay: 0.8s;
+}
+
+.zh-ai-tag--auto {
+  right: 0%;
+  top: 48%;
+  animation-delay: 1.15s;
+}
+
+.zh-ai-tag--llm {
+  right: 8%;
+  bottom: 18%;
+  animation-delay: 1.5s;
 }
 
 .zh-ai-home-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 24px;
+  gap: 16px;
 }
 
 .zh-ai-home-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 18px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.06);
+  gap: 10px;
+  min-height: 210px;
+  padding: 22px 20px 52px;
+  border-radius: 22px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: linear-gradient(160deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.55));
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   color: #fff;
   text-decoration: none;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.zh-ai-home-card span {
-  color: rgba(255, 255, 255, 0.75);
-  line-height: 1.5;
+.zh-ai-home-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(147, 197, 253, 0.45);
+  box-shadow: 0 22px 48px rgba(37, 99, 235, 0.22);
 }
 
-@media (max-width: 900px) {
+.zh-ai-home-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.zh-ai-home-card.is-violet .zh-ai-home-icon {
+  background: rgba(147, 51, 234, 0.28);
+  color: #d8b4fe;
+}
+
+.zh-ai-home-card.is-blue .zh-ai-home-icon {
+  background: rgba(37, 99, 235, 0.3);
+  color: #93c5fd;
+}
+
+.zh-ai-home-card.is-teal .zh-ai-home-icon {
+  background: rgba(13, 148, 136, 0.3);
+  color: #5eead4;
+}
+
+.zh-ai-home-card.is-amber .zh-ai-home-icon {
+  background: rgba(217, 119, 6, 0.3);
+  color: #fcd34d;
+}
+
+.zh-ai-home-card strong {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.zh-ai-home-card > span:not(.zh-ai-home-icon):not(.zh-ai-home-go) {
+  color: rgba(203, 213, 225, 0.88);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.zh-ai-home-go {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@keyframes zh-ai-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zh-ai-home-visual img,
+  .zh-ai-tag {
+    animation: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .zh-ai-home-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .zh-ai-home-visual {
+    min-height: 260px;
+    order: -1;
+  }
+
+  .zh-ai-home-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .zh-ai-home {
+    padding: 48px 0 56px;
+  }
+
   .zh-ai-home-grid {
     grid-template-columns: 1fr;
+  }
+
+  .zh-ai-tag--agents,
+  .zh-ai-tag--auto {
+    display: none;
+  }
+
+  .zh-ai-tag--chat {
+    left: 4%;
+    bottom: 10%;
+  }
+
+  .zh-ai-tag--code {
+    right: 6%;
+    top: 10%;
+  }
+
+  .zh-ai-tag--llm {
+    right: 4%;
+    bottom: 8%;
   }
 }
 
@@ -279,5 +619,120 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
   .cz-page {
     overflow-x: clip;
     max-width: 100vw;
+  }
+}
+
+/* Premium dark hero — frosted white menu for logo visibility; email far right */
+body.zh-hero-top header.zo-host-header,
+body.zh-hero-top header.zo-host-header.is-top {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+body.zh-hero-top header.zo-host-header .zo-topbar {
+  display: block !important;
+  background: rgba(2, 8, 20, 0.72) !important;
+}
+
+body.zh-hero-top header.zo-host-header .zo-topbar-inner {
+  justify-content: space-between;
+}
+
+body.zh-hero-top header.zo-host-header .zo-topbar-email {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+  order: 3;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+body.zh-hero-top header.zo-host-header .zo-topbar-phone {
+  display: none !important;
+}
+
+body.zh-hero-top header.zo-host-header .zo-topbar-tagline {
+  order: 1;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+body.zh-hero-top header.zo-host-header .zo-host-bar,
+body.zh-hero-top header.zo-host-header.is-top .zo-host-bar,
+body.zh-hero-top header.zo-host-header.zh-nav-frost .zo-host-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+body.zh-hero-top header.zo-host-header.is-top .zo-nav a,
+body.zh-hero-top header.zo-host-header.is-top .zo-nav-trigger,
+body.zh-hero-top header.zo-host-header.is-top .zo-nav a span,
+body.zh-hero-top header.zo-host-header.is-top .zo-nav-trigger span,
+body.zh-hero-top header.zo-host-header.zh-nav-frost .zo-nav a,
+body.zh-hero-top header.zo-host-header.zh-nav-frost .zo-nav-trigger,
+body.zh-hero-top header.zo-host-header.zh-nav-frost .zo-nav a span,
+body.zh-hero-top header.zo-host-header.zh-nav-frost .zo-nav-trigger span,
+body.zh-hero-top .cz-page header.zo-host-header .zo-nav a,
+body.zh-hero-top .cz-page header.zo-host-header .zo-nav-trigger,
+body.zh-hero-top .cz-page header.zo-host-header .zo-nav a span,
+body.zh-hero-top .cz-page header.zo-host-header .zo-nav-trigger span {
+  color: #0A1628 !important;
+  -webkit-text-fill-color: #0A1628 !important;
+}
+
+body.zh-hero-top header.zo-host-header .zo-nav-caret,
+body.zh-hero-top header.zo-host-header.is-top .zo-nav-caret,
+body.zh-hero-top header.zo-host-header .zo-util-trigger,
+body.zh-hero-top header.zo-host-header .zo-util-trigger span,
+body.zh-hero-top header.zo-host-header .zo-mobile-toggle,
+body.zh-hero-top header.zo-host-header .zo-mobile-toggle svg {
+  color: #0A1628 !important;
+  stroke: #0A1628 !important;
+}
+
+body.zh-hero-top header.zo-host-header .zo-nav-quote {
+  background: #1e6fff !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: 0 10px 24px rgba(30, 111, 255, 0.35) !important;
+}
+
+body.zh-hero-top header.zo-host-header .zo-nav-quote svg {
+  color: #fff !important;
+  stroke: #fff !important;
+  fill: #fff !important;
+}
+
+/* Dark heroes: force readable white headings over global h1 color */
+.zo-contact-hero h1,
+.zo-contact-page .zo-contact-hero h1,
+.zo-ai-hero h1,
+.zo-ai-hero h2,
+.cz-page .zo-contact-hero h1,
+.zo-contact-page .zo-contact-hero h1,
+.zo-ai-hero h1,
+.cz-page .zo-ai-hero h2,
+.zo-ref-hero h1,
+.cz-page .zo-ref-hero h1,
+.zo-ind-hero h1,
+.cz-page .zo-ind-hero h1,
+.wds-page[data-hero="dark"] .wds-hero-copy h1,
+.wds-page[data-hero="dark"] .wds-hero-copy h2 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+@media (max-width: 640px) {
+  .zh-ai-home-copy h2 {
+    max-width: none;
+    font-size: clamp(26px, 7.2vw, 34px);
+  }
+
+  .zh-ai-home-copy h2 span {
+    white-space: normal;
   }
 }

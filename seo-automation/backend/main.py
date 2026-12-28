@@ -200,6 +200,8 @@ app.include_router(content.router,   prefix="/api/content",   tags=["Content"])
 from routes import blog as blog_routes
 app.include_router(blog_routes.router, prefix="/api/blog", tags=["Blog"])
 app.include_router(pages.router,     prefix="/api/pages",     tags=["Pages"])
+from routes import tracking as tracking_routes
+app.include_router(tracking_routes.router, prefix="/api/tracking", tags=["Tracking"])
 from routes import news as news_routes
 app.include_router(news_routes.router, prefix="/api/news", tags=["News"])
 app.include_router(keywords.router,  prefix="/api/keywords",  tags=["Keywords"])

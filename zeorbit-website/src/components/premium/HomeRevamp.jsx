@@ -1,50 +1,93 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Monitor, Phone, ShoppingBag, Smartphone, Search, Puzzle, PenTool, Sparkles, Shield, Star, MapPin, Users } from 'lucide-react'
+import {
+  ArrowRight,
+  Headset,
+  Phone,
+  Rocket,
+  Shield,
+  Star,
+  MapPin,
+  Users,
+} from 'lucide-react'
 import { SITE_CONTACT } from '../../data/revampContent'
 
-const SERVICES = [
+const HERO_TRUST = [
+  { icon: Shield, label: 'Trusted Partner' },
+  { icon: Rocket, label: 'Fast Delivery' },
+  { icon: Star, label: 'Proven Results' },
+]
+
+const HERO_FEATURES = [
+  { icon: Rocket, title: 'Innovative Solutions', copy: 'Stay ahead with cutting-edge tech' },
+  { icon: Users, title: 'Expert Team', copy: 'Skilled professionals at your service' },
+  { icon: Shield, title: 'Secure & Reliable', copy: 'Your data, our priority' },
+  { icon: Headset, title: 'Dedicated Support', copy: 'Always here to help' },
+]
+
+const SERVICE_CARDS = [
   {
-    icon: Monitor,
-    title: 'Website Development',
-    copy: 'Custom websites, ecommerce, and WordPress solutions.',
-    to: '/website-designing',
-    image: '/showcase/svc-website.jpg',
+    num: '01',
+    title: 'Mobile Products',
+    copy: 'Native and cross-platform apps with real backends, clean UX, and App Store-ready delivery.',
+    href: '/mobile-apps',
+    image: '/showcase/edits/mobile-products.png',
+    tone: 'blue',
+    tags: ['iOS', 'Android', 'Cross-platform'],
   },
   {
-    icon: Smartphone,
-    title: 'Mobile App Development',
-    copy: 'iOS, Android, and cross-platform apps with great UX.',
-    to: '/mobile-apps',
-    image: '/showcase/svc-mobile.jpg',
-  },
-  {
-    icon: ShoppingBag,
-    title: 'eCommerce Solutions',
-    copy: 'Build and optimize online stores that sell.',
-    to: '/website-designing#ecommerce',
+    num: '02',
+    title: 'eCommerce Stores',
+    copy: 'Shopping experiences that convert — with beautiful design, secure checkout, and scalable infrastructure.',
+    href: '/website-designing#ecommerce',
     image: '/showcase/svc-commerce.jpg',
+    tone: 'sand',
+    tags: ['Shopify', 'WooCommerce', 'Payments'],
   },
   {
-    icon: Search,
-    title: 'SEO & Digital Marketing',
-    copy: 'Get found, get traffic, get results.',
-    to: '/seo-ppc',
-    image: '/showcase/svc-seo.jpg',
+    num: '03',
+    title: 'Performance Marketing',
+    copy: 'Technical SEO, paid media, and analytics platforms that show what is working — so you can scale faster.',
+    href: '/seo-ppc',
+    image: '/showcase/edits/performance-marketing.png',
+    tone: 'mint',
+    tags: ['SEO', 'Ads', 'Analytics'],
   },
   {
-    icon: Puzzle,
+    num: '04',
+    title: 'Premium Websites',
+    copy: 'High-converting websites with clear structure, fast load times, and SEO built in from day one.',
+    href: '/website-designing',
+    image: '/showcase/hero-mac-ipad-product.webp',
+    tone: 'lilac',
+    tags: ['WordPress', 'Custom Web', 'Enterprise'],
+  },
+  {
+    num: '05',
     title: 'Custom AI Systems',
-    copy: 'Agents, assistants, RAG, and automation built around your workflow.',
-    to: '/custom-ai-systems',
+    copy: 'Agents, assistants, RAG, and automation that return a finished result inside the tools your team already uses.',
+    href: '/custom-ai-systems',
     image: '/showcase/svc-software.jpg',
+    tone: 'blue',
+    tags: ['Agents', 'RAG', 'Automation'],
   },
   {
-    icon: PenTool,
-    title: 'UI/UX Design',
-    copy: 'Beautiful, user-friendly experiences that convert.',
-    to: '/website-designing#ux',
+    num: '06',
+    title: 'AI Chatbots & Assistants',
+    copy: 'Website, SMS, and internal assistants grounded in your knowledge base — ready for real customer conversations.',
+    href: '/custom-ai-systems/ai-chatbots',
     image: '/showcase/svc-ux.jpg',
+    tone: 'mint',
+    tags: ['Chatbots', 'LLM', 'Support'],
+  },
+  {
+    num: '07',
+    title: 'AI Automation',
+    copy: 'Repeatable back-office flows — intake, classification, drafting, and handoff — that finish the work for your team.',
+    href: '/custom-ai-systems/ai-automation',
+    image: '/showcase/svc-seo.jpg',
+    tone: 'sand',
+    tags: ['Workflows', 'APIs', 'Ops'],
   },
 ]
 
@@ -97,108 +140,174 @@ const RECOGNITION = [
   { quote: 'Reviewed software and web company profile.', source: 'GoodFirms', href: 'https://www.goodfirms.co/company/zeorbit' },
 ]
 
-const MOBILE_STRIP = [
-  ['SEO', Search],
-  ['UI/UX', PenTool],
-  ['Stores', ShoppingBag],
-  ['Apps', Smartphone],
-  ['AI Systems', Sparkles],
-]
-
 export function HomeHero() {
   useEffect(() => {
+    document.body.classList.add('zh-hero-top')
+    document.body.classList.remove('zh-hero-light')
     const onScroll = () => {
-      document.body.classList.toggle('zh-hero-top', window.scrollY < 24)
+      document.body.classList.toggle('zh-hero-top', window.scrollY < 64)
+      document.body.classList.remove('zh-hero-light')
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       window.removeEventListener('scroll', onScroll)
-      document.body.classList.remove('zh-hero-top')
+      document.body.classList.remove('zh-hero-light', 'zh-hero-top')
     }
   }, [])
+
   return (
-    <section className="zh-hero" aria-label="Introduction">
-      <div className="zh-mobile-home">
-        <div className="zh-m-hero zh-m-plain">
-          <p className="zh-m-place">Your digital growth partner</p>
-          <h1>Crafted websites.<br />Flawless apps.<br /><span>Real results.</span></h1>
-          <p className="zh-m-lead">Websites, apps, SEO, and custom AI systems for businesses that want a clear next step.</p>
-          <div className="zh-m-actions">
-            <a className="zh-m-cta" href={`tel:${SITE_CONTACT.phoneTel}`}>
-              <Phone size={18} color="#fff" />
-              Call {SITE_CONTACT.phone}
-            </a>
-            <Link className="zh-m-cta zh-m-project" to="/contact#contact">Start a Project <ArrowRight size={16} /></Link>
-          </div>
-          <div className="zh-m-shot-wrap">
-            <span className="zh-m-shot-glow" aria-hidden="true" />
-            <img className="zh-m-shot" src="/showcase/digital-services-devices.webp" alt="Laptop and phone showing a website and an app" />
-          </div>
-        </div>
-        <div className="zh-m-tiles" aria-label="Services">
-          {MOBILE_STRIP.map(([label, Icon]) => (
-            <span key={label}><Icon size={18} strokeWidth={1.8} />{label}</span>
-          ))}
-        </div>
+    <section className="zh-hero zh-hero--premium zh-hero--dark" aria-label="Introduction">
+      <div className="zh-hero-bg" aria-hidden="true">
+        <img
+          src="/showcase/hero-earth-horizon-bg.jpg"
+          alt=""
+          width={1600}
+          height={900}
+          loading="eager"
+          decoding="async"
+          fetchPriority="low"
+        />
       </div>
-      <div className="zh-shell zh-hero-grid">
-        <div>
-          <p className="zh-eyebrow">Your digital growth partner</p>
-          <h1>
-            Crafted Websites.
-            <br />
-            Flawless Mobile Apps.
-            <br />
-            <span>Exceptional Results.</span>
+
+      <div className="zh-hero-inner">
+        <div className="zh-hero-copy">
+          <p className="zh-eyebrow">Your Digital Growth Partner</p>
+          <h1 className="zh-hero-h1">
+            <span className="zh-hero-title-row">
+              <img className="zh-hero-ai-mark" src="/showcase/hero-ai-neon.png" alt="AI" />
+              <span className="zh-hero-powered">Powered</span>
+            </span>
+            <span className="zh-hero-line">
+              <span className="zh-hero-digital">Digital</span>{' '}
+              <span className="zh-hero-h1-accent">Excellence</span>
+            </span>
           </h1>
           <p className="zh-lead">
-            We help businesses grow with modern websites, mobile applications, SEO, and custom AI systems — built for today and ready for tomorrow.
+            Websites, Mobile Apps, SEO &amp; More — Built for <span>Tomorrow</span>.
           </p>
           <div className="zh-actions">
             <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
-              <Phone size={18} color="#e11d48" fill="#e11d48" />
+              <Phone size={18} color="#fff" fill="#fff" />
               Call {SITE_CONTACT.phone}
             </a>
-            <Link className="zh-btn zh-btn-ghost" to="/contact#contact">Start a Project</Link>
+            <Link className="zh-btn zh-btn-ghost" to="/contact#contact">
+              Start a Project <ArrowRight size={16} />
+            </Link>
+          </div>
+          <ul className="zh-hero-trust" aria-label="Trust signals">
+            {HERO_TRUST.map(({ icon: Icon, label }) => (
+              <li key={label}>
+                <Icon size={16} strokeWidth={2} aria-hidden />
+                <span>{label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="zh-hero-visual">
+          <div className="zh-hero-stage">
+            <picture>
+              <source
+                media="(max-width: 720px)"
+                srcSet="/assets/hero/ai-robot-hero-720.webp?v=3"
+                type="image/webp"
+              />
+              <source srcSet="/assets/hero/ai-robot-hero.webp?v=3" type="image/webp" />
+              <img
+                className="zh-hero-robot"
+                src="/assets/hero/ai-robot-hero.png?v=3"
+                alt="ZeOrbit AI robot with devices and digital services"
+                width={1024}
+                height={682}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+              />
+            </picture>
+            <span className="zh-hero-glow" aria-hidden="true" />
           </div>
         </div>
-        <img
-          className="zh-hero-photo"
-          src="/showcase/digital-services-devices.webp"
-          alt="Laptop, phone, and tablet showing websites, apps, and an online store"
-        />
+      </div>
+
+      <div className="zh-hero-features" aria-label="Why ZeOrbit">
+        {HERO_FEATURES.map(({ icon: Icon, title, copy }) => (
+          <article key={title} className="zh-hero-feature">
+            <Icon size={22} strokeWidth={1.8} aria-hidden />
+            <div>
+              <strong>{title}</strong>
+              <p>{copy}</p>
+            </div>
+          </article>
+        ))}
       </div>
     </section>
   )
 }
 
 export function HomeServices() {
+  const scroller = useRef(null)
+  const [atStart, setAtStart] = useState(true)
+  const [atEnd, setAtEnd] = useState(false)
+
+  const sync = () => {
+    const el = scroller.current
+    if (!el) return
+    setAtStart(el.scrollLeft < 8)
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8)
+  }
+
+  useEffect(() => {
+    sync()
+    const el = scroller.current
+    if (!el) return undefined
+    const onResize = () => sync()
+    window.addEventListener('resize', onResize, { passive: true })
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const move = (dir) => {
+    const el = scroller.current
+    if (!el) return
+    const card = el.querySelector('.cz-selected-card')
+    const step = card ? card.getBoundingClientRect().width + 16 : 360
+    el.scrollBy({ left: dir * step, behavior: 'smooth' })
+  }
+
   return (
-    <section className="zh-services" aria-label="Services">
-      <div className="zh-shell">
-        <p className="zh-kicker">Our services</p>
-        <div className="zh-services-head">
-          <div>
-            <h2>Everything You Need to Build and Grow Your Online Presence</h2>
-            <p className="zh-lead">From websites and mobile apps to SEO and custom AI systems, we provide end-to-end digital solutions tailored to your business.</p>
-          </div>
-          <Link to="/website-designing">Explore All Services <ArrowRight size={16} /></Link>
+    <section className="cz-selected zh-services-showcase" aria-label="Our services">
+      <div className="cz-selected-head">
+        <div>
+          <p>Our services</p>
+          <h2>
+            Everything you need<br />
+            <span>to build &amp; grow</span>
+          </h2>
         </div>
-        <div className="zh-service-grid">
-          {SERVICES.map((item) => {
-            const Icon = item.icon
-            return (
-              <article key={item.title} className="zh-service-card">
-                <img className="zh-service-photo" src={item.image} alt="" />
-                <Icon size={22} strokeWidth={1.8} aria-hidden />
-                <h3>{item.title}</h3>
-                <p>{item.copy}</p>
-                <Link to={item.to}>Learn more <ArrowRight size={14} /></Link>
-              </article>
-            )
-          })}
+        <p className="cz-selected-lead">
+          Websites, mobile apps, SEO, and custom AI systems — scroll to explore all seven offerings.
+        </p>
+        <div className="cz-selected-nav">
+          <button type="button" aria-label="Previous services" disabled={atStart} onClick={() => move(-1)}>←</button>
+          <button type="button" className="is-next" aria-label="Next services" disabled={atEnd} onClick={() => move(1)}>→</button>
+          <Link to="/website-designing">Explore all services <ArrowRight size={16} /></Link>
         </div>
+      </div>
+      <div className="cz-selected-row" ref={scroller} onScroll={sync}>
+        {SERVICE_CARDS.map((item) => (
+          <article key={item.num} className={`cz-selected-card is-${item.tone}`}>
+            <span className="cz-selected-num">{item.num}</span>
+            <h3>{item.title}</h3>
+            <p>{item.copy}</p>
+            <Link to={item.href}>View case study <ArrowRight size={15} /></Link>
+            <img src={item.image} alt="" loading="lazy" decoding="async" />
+            <ul>
+              {item.tags.map((tag) => (
+                <li key={tag}>{tag}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
       </div>
     </section>
   )

@@ -58,10 +58,32 @@ def strip_owner_slug_suffix(slug: str, email: str | None = None) -> str:
     return value or "article"
 
 
-async def claim_slug(session: AsyncSession, slug: str, email: str | None):
+def _published_on_site(row) -> bool:
+    """Drafts in the tool are not duplicates. Only a live site URL blocks the slug."""
+    block = getattr(row, "seo_block", None) or {}
+    if not isinstance(block, dict):
+        return False
+    status = str(block.get("publish_status") or "").strip().lower()
+    if status in ("live", "published"):
+        return True
+    return bool(str(block.get("public_url") or "").strip())
+
+
+class SlugAlreadyUsed(Exception):
+    """Another account already owns this keyword slug. Do not create a -2 copy."""
+
+    def __init__(self, slug: str):
+        self.slug = slug
+        super().__init__(
+            f"Already used ({slug}). Try a different keyword."
+        )
+
+
+async def claim_slug(session: AsyncSession, slug: str, email: str | None, *, reject_foreign: bool = False, update_existing: bool = False):
     """Return a slug this account may write. Never overwrite another account's post.
 
-    On collision, append a numeric suffix (-2, -3, …). Never append the login name.
+    Blog saves pass reject_foreign=True so a taken keyword stops with a message
+    instead of a -2 slug. Other callers still append a numeric suffix.
     """
     owner = normalize_owner(email)
     base = strip_owner_slug_suffix(slug, email)
@@ -70,8 +92,12 @@ async def claim_slug(session: AsyncSession, slug: str, email: str | None):
     while True:
         result = await session.execute(select(PageRecord).where(PageRecord.slug == candidate))
         existing = result.scalar_one_or_none()
-        if existing is None or row_owner(existing) == owner:
+        if existing is None or not _published_on_site(existing):
             return candidate, existing, owner
+        if update_existing:
+            return candidate, existing, existing.owner_email or owner
+        if reject_foreign:
+            raise SlugAlreadyUsed(base)
         candidate = f"{base[:170].rstrip('-')}-{n}"
         n += 1
         if n > 500:

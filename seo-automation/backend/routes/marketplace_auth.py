@@ -4,13 +4,13 @@ Replaces the in-memory _users dict from the original auth.py.
 """
 from fastapi import APIRouter, HTTPException, status, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, or_
+from sqlalchemy import select, func, or_, text
 from db import get_session
 from db_marketplace import UserRecord
 from models.marketplace import UserCreate, UserLogin, UserPublic, UserRole, TokenOut, UserUpdate
 from auth import (
     hash_password, verify_password, create_access_token, create_refresh_token,
-    session_is_live, single_session_account, ALREADY_IN_USE,
+    remember_login_session, forget_login_session, preserve_previous_login_session,
 )
 from datetime import datetime, timezone
 import secrets
@@ -184,14 +184,15 @@ async def login(req: UserLogin, session: AsyncSession = Depends(get_session)):
 
 
 async def _begin_single_session(session: AsyncSession, user: UserRecord) -> tuple[str, str]:
-    """One live login per member. A second screen is refused until logout."""
-    if single_session_account(user) and session_is_live(user):
-        raise HTTPException(status_code=403, detail=ALREADY_IN_USE)
-    sid = secrets.token_urlsafe(24) if single_session_account(user) else ""
-    if sid:
-        user.active_session_id = sid
-        user.active_session_seen_at = datetime.now(timezone.utc)
-        await session.commit()
+    """Create an independent session and keep existing sessions signed in."""
+    previous = (user.active_session_id or "").strip()
+    if previous:
+        await preserve_previous_login_session(session, user)
+    sid = secrets.token_urlsafe(24)
+    user.active_session_id = sid
+    user.active_session_seen_at = datetime.now(timezone.utc)
+    await remember_login_session(session, user.id, sid)
+    await session.commit()
     return (
         create_access_token(str(user.id), user.email, session_id=sid),
         create_refresh_token(str(user.id), user.email, session_id=sid),
@@ -203,11 +204,29 @@ async def logout(
     session: AsyncSession = Depends(get_session),
     token_data = Depends(__import__("auth").get_current_active_user),
 ):
-    """End this login so the account can be used on one other screen."""
+    """End only this screen. Other screens on the same login stay signed in."""
     user = await session.get(UserRecord, int(token_data.user_id))
-    if user and single_session_account(user):
-        user.active_session_id = ""
-        user.active_session_seen_at = None
+    if user:
+        ended_session = getattr(token_data, "session_id", "") or ""
+        still_open = await forget_login_session(session, user.id, ended_session)
+        if not still_open:
+            user.active_session_id = ""
+            user.active_session_seen_at = None
+        elif (user.active_session_id or "").strip() == ended_session:
+            # Do not leave the pointer on a signed-out session, which validation
+            # would otherwise restore as a legacy session.
+            remaining = (await session.execute(
+                text(
+                    "SELECT session_id, seen_at FROM login_sessions "
+                    "WHERE user_id = :uid ORDER BY seen_at DESC LIMIT 1"
+                ),
+                {"uid": user.id},
+            )).first()
+            user.active_session_id = remaining[0]
+            seen = remaining[1]
+            if isinstance(seen, str):
+                seen = datetime.fromisoformat(seen)
+            user.active_session_seen_at = seen
         await session.commit()
     return {"ok": True}
 

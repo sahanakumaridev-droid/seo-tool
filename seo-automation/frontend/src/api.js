@@ -262,6 +262,17 @@ export const listPostedBlogs = (skip = 0, limit = 500) =>
 
 export const getWriteStats = () => api.get('/pages/write-stats')
 
+export async function downloadMyUrls() {
+  const res = await api.get('/pages/export-urls', { responseType: 'blob' })
+  const blob = new Blob([res.data], { type: 'text/plain' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'zeorbit-urls.txt'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 /** Shopify mode: counts for the active workspace store blog (not ZeOrbit GSC). */
 export const getShopifyWriteStats = () => api.get('/shopify/write-stats')
 
@@ -269,6 +280,8 @@ export const getShopifyWriteCalendar = (month) =>
   api.get('/shopify/write-calendar', { params: { month }, timeout: 60000 })
 
 export const getWriteCalendar = (month) => api.get('/pages/write-calendar', { params: { month }, timeout: 60000 })
+export const getSrinithiTracking = (date, month, member = 'srinithi') =>
+  api.get('/tracking/srinithi', { params: { date_value: date || '', month: month || '', member }, timeout: 60000 })
 
 export const bulkUpdatePublishedContent = (data) =>
   api.post('/pages/bulk-content', data, { timeout: 120000 })
@@ -343,11 +356,11 @@ export function zeorbitArticleUrl(slugOrUrl) {
   return zeorbitBlogUrl()
 }
 
-export const publishToWeb = (seoBlock, extra = {}, { bulk = false } = {}) =>
-  api.post('/pages/publish-web', { ...seoBlock, ...extra }, { params: bulk ? { bulk: 1 } : {} })
+export const publishToWeb = (seoBlock, extra = {}, { bulk = false, approve = true } = {}) =>
+  api.post('/pages/publish-web', { ...seoBlock, ...extra }, { params: { ...(bulk ? { bulk: 1 } : {}), ...(approve ? { approve: 1 } : {}) } })
 
 export const publishAllToWeb = (pages) =>
-  api.post('/pages/publish-web/bulk', pages)
+  api.post('/pages/publish-web/bulk', pages, { params: { approve: 1 } })
 
 export const refreshPublishedSitemaps = () =>
   api.post('/pages/refresh-sitemaps')

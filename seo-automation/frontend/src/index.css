@@ -1254,6 +1254,23 @@ textarea::placeholder {
   color: var(--text-3) !important;
   opacity: 1 !important;
 }
+.zo-build input,
+.zo-build select,
+.zo-build textarea {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: #10192b !important;
+  font-size: 18px !important;
+}
+.zo-build input::placeholder,
+.zo-build textarea::placeholder,
+.zo-build input::-webkit-input-placeholder,
+.zo-build textarea::-webkit-input-placeholder {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  font-size: 18px !important;
+}
 input[type="range"] { accent-color: var(--brand); }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 

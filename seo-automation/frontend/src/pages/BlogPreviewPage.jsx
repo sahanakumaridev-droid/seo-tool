@@ -175,7 +175,7 @@ export default function BlogPreviewPage() {
   const writeBack = shopifyFlow ? '/shopify' : '/write'
   const [blog, setBlog] = useState(stored?.blog || null)
   const [batch, setBatch] = useState(stored?.batch || null)
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(Boolean(stored?.blog?.edit_now))
   const [blocks, setBlocks] = useState([])
   const [skeleton, setSkeleton] = useState('')
   const [openBlock, setOpenBlock] = useState('')
@@ -219,6 +219,21 @@ export default function BlogPreviewPage() {
   useEffect(() => {
     if (shopifyFlow) sessionStorage.setItem('seo_publish_dest', 'shopify')
   }, [shopifyFlow])
+
+  function openEditor(source) {
+    const marked = markBlocks(source?.content_html || '')
+    setSkeleton(marked.skeleton)
+    setBlocks(marked.blocks)
+    setOpenBlock('')
+    setEditing(true)
+  }
+
+  useEffect(() => {
+    if (!stored?.blog?.edit_now || !stored.blog.content_html) return
+    openEditor(stored.blog)
+    // Open the saved post in the editor once, when this screen loads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   function remember(nextBlog, nextBatch = batch) {
     setBlog(nextBlog)
@@ -325,7 +340,7 @@ export default function BlogPreviewPage() {
       if (url && /zeorbit\.com/i.test(url)) throw new Error('Shopify returned a ZeOrbit link. It was not published to the store.')
       return url || 'Shopify'
     }
-    const res = await publishToWeb(body, {}, { bulk })
+    const res = await publishToWeb(body, {}, { bulk, approve: true })
     const url = zeorbitArticleUrl(res.data?.public_url || res.data?.slug || item.slug)
     if (/myshopify\.com|fragranzy/i.test(url)) throw new Error('This publish stayed off Shopify. ZeOrbit did not accept it.')
     return url
@@ -369,10 +384,10 @@ export default function BlogPreviewPage() {
     setPublishing(true)
     setError('')
     try {
-      const url = await sendOne(blog)
+      const url = await sendOne(blog, { bulk: true })
       markPublished(blog, url)
-      // URL is shown once via the public_url line below — avoid a duplicate notice.
       setNotice('')
+      refreshPublishedSitemaps().catch(() => {})
     } catch (err) {
       setError(publishError(err, 'Publish failed.'))
     } finally {
@@ -380,14 +395,26 @@ export default function BlogPreviewPage() {
     }
   }
 
+  function alreadyLive(item) {
+    const status = String(item?.publish_status || '').trim().toLowerCase()
+    return status === 'live' || status === 'published' || Boolean(item?._published_at)
+  }
+
   async function publishAll() {
     const items = batch?.created || []
     if (!items.length) return
+    const pending = items.filter((item) => !alreadyLive(item))
+    const skipped = items.length - pending.length
+    if (!pending.length) {
+      setNotice(skipped ? `${skipped} posts were already live. Nothing new was published.` : '')
+      return
+    }
+    if (!window.confirm(`Publish ${pending.length} new posts to ZeOrbit? ${skipped ? `${skipped} already live posts will stay as they are. ` : ''}Nothing goes live until you confirm.`)) return
     setPublishing(true)
     setError('')
     let done = 0
     const missed = []
-    for (const item of items) {
+    for (const item of pending) {
       const label = item.city || item.slug || 'a post'
       try {
         let full = item
@@ -403,7 +430,7 @@ export default function BlogPreviewPage() {
         markPublished(full, url)
         done += 1
         // Per-city URLs render in the list above; keep a short progress notice only.
-        setNotice(`Published ${done} of ${items.length}`)
+        setNotice(`Published ${done} of ${pending.length}`)
       } catch (err) {
         setError(publishError(err, 'Publish failed.'))
         setPublishing(false)
@@ -411,36 +438,35 @@ export default function BlogPreviewPage() {
       }
       await new Promise((r) => setTimeout(r, 120))
     }
-    if (sendTo === 'zeorbit' && done) {
-      try {
-        await refreshPublishedSitemaps()
-      } catch {
-        /* sitemap refresh is best-effort */
-      }
-    }
     if (missed.length) {
-      setError(`Published ${done} of ${items.length}. Not published: ${missed.join(', ')}.`)
+      setError(`Published ${done} of ${pending.length}. Not published: ${missed.join(', ')}.`)
     } else {
-      setNotice(done > 1 ? `Published ${done} posts.` : '')
+      setNotice(done > 1 ? `Published ${done} posts.${skipped ? ` ${skipped} were already live.` : ''}` : '')
     }
     setPublishing(false)
+    if (sendTo === 'zeorbit' && done) {
+      refreshPublishedSitemaps().catch(() => {})
+    }
   }
 
   async function openCity(item) {
     setError('')
-    if (item.content_html) {
-      remember({ ...item, entered_keyword: item.entered_keyword || batch?.keyword || '' })
-      setEditing(false)
-      return
+    let next = item.content_html
+      ? { ...item, entered_keyword: item.entered_keyword || batch?.keyword || '' }
+      : null
+    if (!next) {
+      try {
+        const res = await getPage(item.slug)
+        const block = res.data?.seo_block || {}
+        next = { ...block, slug: item.slug, city: item.city, entered_keyword: block.entered_keyword || batch?.keyword || '', edit_now: item.edit_now }
+      } catch {
+        setError('That post could not be opened.')
+        return
+      }
     }
-    try {
-      const res = await getPage(item.slug)
-      const block = res.data?.seo_block || {}
-      remember({ ...block, slug: item.slug, city: item.city, entered_keyword: block.entered_keyword || batch?.keyword || '' })
-      setEditing(false)
-    } catch {
-      setError('That post could not be opened.')
-    }
+    remember(next)
+    if (next.existing || next.edit_now) openEditor(next)
+    else setEditing(false)
   }
 
   function withPlace(text, fromCity, toCity) {
@@ -473,12 +499,16 @@ export default function BlogPreviewPage() {
     if (!blog) return
     setNotice('')
     setError('')
+    const previousSlug = blog.saved_slug || blog.slug
     const nextBatch = batch?.created?.length
-      ? { ...batch, created: batch.created.map((item) => item.slug === blog.slug ? { ...item, ...blog } : item) }
+      ? { ...batch, created: batch.created.map((item) => (item.saved_slug || item.slug) === previousSlug ? { ...item, ...blog, saved_slug: blog.slug } : item) }
       : batch
     remember(blog, nextBatch)
     try {
       await saveKeywordBlog(blog)
+      const kept = { ...blog, saved_slug: blog.slug }
+      setBlog(kept)
+      remember(kept, nextBatch)
       setNotice(`Saved ${blog.city || 'this post'} only.`)
     } catch (err) {
       const detail = err.response?.data?.detail
@@ -535,7 +565,7 @@ export default function BlogPreviewPage() {
           </button>
           {batch?.created?.length > 1 ? (
             <button type="button" onClick={publishAll} disabled={publishing} style={{ ...btn, background: '#16a34a', color: '#fff', borderColor: '#16a34a' }}>
-              {publishing ? 'Publishing…' : `Publish all ${batch.created.length}`}
+              {publishing ? 'Publishing…' : `Publish all ${batch.created.filter((item) => !alreadyLive(item)).length}`}
             </button>
           ) : null}
           <button type="button" onClick={() => { setEditing(false); setOpenBlock('') }} style={{ ...btn, background: editing ? '#fff' : '#1d1d1f', color: editing ? '#1d1d1f' : '#fff' }}>Preview</button>
@@ -570,6 +600,9 @@ export default function BlogPreviewPage() {
             <span>Writing</span>
             <button type="button" onClick={() => copy(briefText(blog), 'Page')} aria-label="Copy page" style={sheetCopy}><Copy size={16} /></button>
           </div>
+          {blog.existing ? (
+            <p style={{ margin: '0 0 12px', color: '#f6c453', fontSize: 14 }}>This keyword is already saved. Edit it here, then save.</p>
+          ) : null}
           {editing ? (
             <input value={blog.title || ''} onChange={(e) => setBlog((prev) => prev ? { ...prev, title: e.target.value } : prev)} aria-label="Title" style={sheetField} />
           ) : (
@@ -583,6 +616,18 @@ export default function BlogPreviewPage() {
               </label>
               <label style={sheetLabel}>Meta Description
                 <textarea value={blog.meta_description || ''} onChange={(e) => setBlog((prev) => prev ? { ...prev, meta_description: e.target.value } : prev)} aria-label="Meta description" style={{ ...sheetField, minHeight: 84 }} />
+              </label>
+              <label style={sheetLabel}>Keyword
+                <input value={blog.keyword || blog.focus_keyword || blog.primary_keyword || ''} onChange={(e) => {
+                  const keyword = e.target.value
+                  setBlog((prev) => prev ? { ...prev, keyword, focus_keyword: keyword, primary_keyword: keyword, entered_keyword: keyword } : prev)
+                }} aria-label="Keyword" style={sheetField} />
+              </label>
+              <label style={sheetLabel}>URL Slug
+                <input value={blog.slug || ''} onChange={(e) => {
+                  const slug = e.target.value.trim().replace(/^\/+|\/+$/g, '').replace(/\s+/g, '-').toLowerCase()
+                  setBlog((prev) => prev ? { ...prev, slug } : prev)
+                }} aria-label="URL slug" style={sheetField} />
               </label>
               <label style={sheetLabel}>Focus Keyword
                 <input value={blog.focus_keyword || blog.primary_keyword || blog.keyword || ''} onChange={(e) => setBlog((prev) => prev ? { ...prev, focus_keyword: e.target.value } : prev)} aria-label="Focus keyword" style={sheetField} />
@@ -687,7 +732,7 @@ export default function BlogPreviewPage() {
           .seo-body .zo-build input::placeholder, .seo-body .zo-build textarea::placeholder { color: #8b98a8 !important; }
           .seo-body .zo-build-captcha { display: flex !important; align-items: center !important; gap: 8px !important; }
           .seo-body .zo-build-code { display: flex !important; align-items: center !important; gap: 8px !important; height: 44px !important; min-width: 132px !important; padding: 0 8px !important; border-radius: 10px !important; background: #10192b !important; border: 1px solid #2a3a52 !important; }
-          .seo-body .zo-build-code img { display: block !important; width: 96px !important; height: 30px !important; max-width: 96px !important; max-height: 30px !important; object-fit: contain !important; }
+          .seo-body .zo-build-code img { display: block !important; width: 148px !important; height: 44px !important; max-width: 148px !important; max-height: 44px !important; object-fit: contain !important; }
           .seo-body #zoCaptchaRefresh { width: 24px !important; height: 24px !important; border: 0 !important; background: transparent !important; color: #d5deea !important; padding: 0 !important; }
           .seo-body #zoLeadSubmit { width: 100% !important; border: 0 !important; border-radius: 10px !important; background: #f5c518 !important; color: #161616 !important; font-weight: 750 !important; padding: 13px 16px !important; font-size: 15px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; }
           .seo-body .zo-build-aside { display: grid !important; gap: 12px !important; justify-items: start !important; padding: 8px 0 0 26px !important; border-left: 1px solid rgba(120,170,255,.16) !important; }

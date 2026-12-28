@@ -45,7 +45,10 @@ class Settings(BaseSettings):
     GROQ_MODEL: str = "qwen/qwen3.8-27b"
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.6-flash"
-    # auto | groq | gemini | openai | anthropic | ollama
+    # DeepSeek (cheap paid) — https://platform.deepseek.com/
+    DEEPSEEK_API_KEY: str = ""
+    DEEPSEEK_MODEL: str = "deepseek-chat"
+    # auto | deepseek | groq | gemini | openai | anthropic | ollama
     LLM_PROVIDER: str = "auto"
     # Free local LLM (no cloud key). Used when Groq/Gemini keys are empty.
     OLLAMA_BASE_URL: str = "http://127.0.0.1:11434/v1"

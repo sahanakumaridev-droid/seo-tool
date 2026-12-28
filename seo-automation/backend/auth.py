@@ -32,6 +32,7 @@ class User(BaseModel):
     email: str
     name: str
     is_active: bool = True
+    session_id: str = ""
 
 
 class TokenResponse(BaseModel):
@@ -96,10 +97,6 @@ def create_refresh_token(user_id: str, email: str, session_id: str = "") -> str:
     return encoded_jwt
 
 
-SESSION_LOCK = timedelta(hours=12)
-ALREADY_IN_USE = "This login is already in use on another screen. Log out there before signing in here."
-
-
 def _as_utc(value):
     if value is None:
         return None
@@ -109,33 +106,81 @@ def _as_utc(value):
 
 
 def single_session_account(account) -> bool:
-    """Members keep one live login. The admin account can stay signed in where it already is."""
-    if account is None:
-        return False
-    email = (getattr(account, "email", None) or "").strip().lower()
-    role = (getattr(account, "role", None) or "").strip().lower()
-    if email in ("admin", "admin@zeorbit.com") or role == "admin":
-        return False
-    return True
+    """Kept for callers. A new login no longer ends the other open screens."""
+    return account is not None
 
 
-def session_is_live(account) -> bool:
-    if not (getattr(account, "active_session_id", None) or "").strip():
-        return False
-    seen = _as_utc(getattr(account, "active_session_seen_at", None))
-    if seen is None:
-        return False
-    return datetime.now(timezone.utc) - seen < SESSION_LOCK
+SESSION_IDLE = timedelta(hours=24)
+
+
+async def _ensure_login_sessions(session) -> None:
+    from sqlalchemy import text
+    await session.execute(text(
+        "CREATE TABLE IF NOT EXISTS login_sessions ("
+        "session_id VARCHAR(80) PRIMARY KEY, "
+        "user_id INTEGER NOT NULL, "
+        "seen_at TIMESTAMP)"
+    ))
+
+
+async def remember_login_session(session, user_id: int, session_id: str) -> None:
+    """Add this screen. Other screens for the same login stay signed in."""
+    from sqlalchemy import text
+    if not session_id:
+        return
+    await _ensure_login_sessions(session)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    await session.execute(
+        text(
+            "INSERT OR REPLACE INTO login_sessions (session_id, user_id, seen_at) "
+            "VALUES (:sid, :uid, :seen)"
+        ),
+        {"sid": session_id, "uid": int(user_id), "seen": now},
+    )
+
+
+async def preserve_previous_login_session(session, account) -> None:
+    """Keep an existing session, including legacy sessions, without extending it."""
+    from sqlalchemy import text
+    previous = (account.active_session_id or "").strip()
+    if not previous:
+        return
+    await _ensure_login_sessions(session)
+    seen = _as_utc(account.active_session_seen_at) or datetime.now(timezone.utc)
+    await session.execute(
+        text(
+            "INSERT INTO login_sessions (session_id, user_id, seen_at) "
+            "VALUES (:sid, :uid, :seen) ON CONFLICT (session_id) DO NOTHING"
+        ),
+        {"sid": previous, "uid": int(account.id), "seen": seen.replace(tzinfo=None)},
+    )
+
+
+async def forget_login_session(session, user_id: int, session_id: str) -> None:
+    """Sign out only this screen."""
+    from sqlalchemy import text
+    await _ensure_login_sessions(session)
+    if session_id:
+        await session.execute(
+            text("DELETE FROM login_sessions WHERE session_id = :sid AND user_id = :uid"),
+            {"sid": session_id, "uid": int(user_id)},
+        )
+    left = (await session.execute(
+        text("SELECT session_id FROM login_sessions WHERE user_id = :uid LIMIT 1"),
+        {"uid": int(user_id)},
+    )).first()
+    return left is not None
 
 
 async def _reject_if_session_ended(user_id: str, issued_at, session_id: str = "") -> None:
-    """A password change or a newer login ends every other token."""
+    """A password change ends older tokens. Each open screen keeps its own login."""
     ended = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Session ended. Sign in again.",
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
+        from sqlalchemy import text
         from db import AsyncSessionLocal
         from db_marketplace import UserRecord
         async with AsyncSessionLocal() as session:
@@ -149,14 +194,47 @@ async def _reject_if_session_ended(user_id: str, issued_at, session_id: str = ""
                 issued = datetime.fromtimestamp(int(issued_at), timezone.utc)
                 if issued + timedelta(seconds=5) < changed:
                     raise ended
-            if single_session_account(account):
-                current = (account.active_session_id or "").strip()
-                if not session_id or session_id != current or not session_is_live(account):
-                    raise ended
-                seen = _as_utc(account.active_session_seen_at)
-                if seen is None or datetime.now(timezone.utc) - seen > timedelta(seconds=60):
-                    account.active_session_seen_at = datetime.now(timezone.utc)
-                    await session.commit()
+            if not session_id:
+                raise ended
+            await _ensure_login_sessions(session)
+            current = (account.active_session_id or "").strip()
+            if current:
+                await session.execute(
+                    text(
+                        "INSERT OR IGNORE INTO login_sessions (session_id, user_id, seen_at) "
+                        "VALUES (:sid, :uid, :seen)"
+                    ),
+                    {
+                        "sid": current,
+                        "uid": int(user_id),
+                        "seen": (_as_utc(account.active_session_seen_at) or datetime.now(timezone.utc)).replace(tzinfo=None),
+                    },
+                )
+            row = (await session.execute(
+                text("SELECT seen_at FROM login_sessions WHERE session_id = :sid AND user_id = :uid"),
+                {"sid": session_id, "uid": int(user_id)},
+            )).first()
+            if row is None:
+                await session.commit()
+                raise ended
+            seen = _as_utc(row[0]) if not isinstance(row[0], str) else _as_utc(datetime.fromisoformat(row[0]))
+            if seen is None or datetime.now(timezone.utc) - seen > SESSION_IDLE:
+                await session.execute(
+                    text("DELETE FROM login_sessions WHERE session_id = :sid"),
+                    {"sid": session_id},
+                )
+                await session.commit()
+                raise ended
+            if datetime.now(timezone.utc) - seen > timedelta(seconds=20):
+                now = datetime.now(timezone.utc)
+                await session.execute(
+                    text("UPDATE login_sessions SET seen_at = :seen WHERE session_id = :sid"),
+                    {"seen": now.replace(tzinfo=None), "sid": session_id},
+                )
+                account.active_session_seen_at = now
+                await session.commit()
+            else:
+                await session.commit()
     except HTTPException:
         raise
     except Exception:
@@ -181,7 +259,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> User:
         if token_type != "access":
             raise credentials_exception
         await _reject_if_session_ended(user_id, payload.get("iat"), payload.get("sid") or "")
-        return User(user_id=user_id, email=email, name=email.split("@")[0])
+        return User(user_id=user_id, email=email, name=email.split("@")[0], session_id=payload.get("sid") or "")
     except JWTError:
         raise credentials_exception
 

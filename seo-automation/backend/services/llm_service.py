@@ -3,7 +3,8 @@ llm_service.py
 Provider-agnostic LLM helper so content generation can use FREE APIs.
 
 Provider selection (config.LLM_PROVIDER, default "auto"):
-  auto   -> groq, gemini, ollama, openai, anthropic
+  auto   -> deepseek, groq, gemini, anthropic, openai, ollama
+  deepseek -> DeepSeek (cheap paid, OpenAI-compatible)
   groq   -> Groq (free tier, OpenAI-compatible endpoint)
   gemini -> Google Gemini (free tier, REST)
   ollama -> local free model (no API key)
@@ -23,7 +24,8 @@ from config import settings
 def _cloud_keys_ready() -> bool:
     """True when a free/paid cloud LLM key is configured (prefer over local Ollama)."""
     return bool(
-        (settings.GROQ_API_KEY or "").strip()
+        (getattr(settings, "DEEPSEEK_API_KEY", "") or "").strip()
+        or (settings.GROQ_API_KEY or "").strip()
         or (settings.GEMINI_API_KEY or "").strip()
         or (settings.ANTHROPIC_API_KEY or "").strip()
         or (settings.OPENAI_API_KEY or "").strip()
@@ -44,29 +46,32 @@ def active_provider() -> Optional[str]:
     aliases = {"chatgpt": "openai", "gpt": "openai", "gpt-4": "openai", "claude": "anthropic"}
     pref = aliases.get(pref, pref)
     have = {
+        "deepseek": bool((getattr(settings, "DEEPSEEK_API_KEY", "") or "").strip()),
         "groq": bool(settings.GROQ_API_KEY),
         "gemini": bool(settings.GEMINI_API_KEY),
         "ollama": _ollama_on(),
         "openai": bool(settings.OPENAI_API_KEY),
         "anthropic": bool(settings.ANTHROPIC_API_KEY),
     }
-    # Fast free cloud first: Groq → Gemini → Claude → OpenAI → Ollama (only if no cloud keys).
+    # Paid cheap first when present, then free cloud.
     if pref in have and have[pref]:
         return pref
-    for p in ("groq", "gemini", "anthropic", "openai", "ollama"):
+    for p in ("deepseek", "groq", "gemini", "anthropic", "openai", "ollama"):
         if have[p]:
             return p
     return None
 
 
 def fast_provider_order(preferred: Optional[str] = None) -> list:
-    """Ordered list of providers for generation — free cloud only by default.
+    """Ordered list of providers for generation.
 
-    Skip OpenAI in auto mode: empty credits cause long 429 loops and make jobs look stuck.
+    Prefer DeepSeek when configured (cheap volume), then Groq/Gemini/Claude.
+    Skip OpenAI in auto mode unless selected (empty credits cause long 429 loops).
     """
     aliases = {"chatgpt": "openai", "gpt": "openai", "gpt-4": "openai", "claude": "anthropic", "auto": ""}
     pref = aliases.get((preferred or "").lower().strip(), (preferred or "").lower().strip())
     have = {
+        "deepseek": bool((getattr(settings, "DEEPSEEK_API_KEY", "") or "").strip()),
         "groq": bool(settings.GROQ_API_KEY),
         "gemini": bool(settings.GEMINI_API_KEY),
         "anthropic": bool(settings.ANTHROPIC_API_KEY),
@@ -76,11 +81,9 @@ def fast_provider_order(preferred: Optional[str] = None) -> list:
     order = []
     if pref and have.get(pref):
         order.append(pref)
-    # Free + fast first. Do not auto-fall into OpenAI (paid / empty balance).
-    for p in ("groq", "gemini", "anthropic"):
+    for p in ("deepseek", "groq", "gemini", "anthropic"):
         if have.get(p) and p not in order:
             order.append(p)
-    # Only use OpenAI when explicitly selected.
     if pref == "openai" and have.get("openai") and "openai" not in order:
         order.append("openai")
     if have.get("ollama") and "ollama" not in order:
@@ -91,7 +94,9 @@ def fast_provider_order(preferred: Optional[str] = None) -> list:
 def available_providers() -> dict:
     """Which providers have API keys configured (for the UI dropdown)."""
     claude = bool(settings.ANTHROPIC_API_KEY)
+    deepseek = bool((getattr(settings, "DEEPSEEK_API_KEY", "") or "").strip())
     return {
+        "deepseek": deepseek,
         "groq": bool(settings.GROQ_API_KEY),
         "gemini": bool(settings.GEMINI_API_KEY),
         "openai": bool(settings.OPENAI_API_KEY),
@@ -233,7 +238,12 @@ async def _openai_compatible(prompt: str, api_key: str, base_url: str, model: st
     """Works for OpenAI, Groq, and Ollama (OpenAI-compatible API)."""
     try:
         from openai import AsyncOpenAI
-        timeout = 20.0 if "11434" in (base_url or "") else 40.0
+        if "11434" in (base_url or ""):
+            timeout = 20.0
+        elif "deepseek" in (base_url or "").lower():
+            timeout = 75.0
+        else:
+            timeout = 40.0
         client = AsyncOpenAI(
             api_key=api_key or "ollama",
             base_url=base_url,
@@ -309,6 +319,7 @@ async def _anthropic(prompt: str, temperature: float, max_tokens: int) -> Option
 
 def _provider_have() -> dict:
     return {
+        "deepseek": bool((getattr(settings, "DEEPSEEK_API_KEY", "") or "").strip()),
         "groq": bool(settings.GROQ_API_KEY),
         "gemini": bool(settings.GEMINI_API_KEY),
         "ollama": _ollama_on(),
@@ -318,6 +329,17 @@ def _provider_have() -> dict:
 
 
 async def _call_provider(provider: str, prompt: str, temperature: float, max_tokens: int, json_mode: bool) -> Optional[str]:
+    if provider == "deepseek":
+        model = (getattr(settings, "DEEPSEEK_MODEL", "") or "deepseek-chat").strip()
+        return await _openai_compatible(
+            prompt,
+            getattr(settings, "DEEPSEEK_API_KEY", "") or "",
+            "https://api.deepseek.com",
+            model,
+            temperature,
+            max_tokens,
+            json_mode=json_mode,
+        )
     if provider == "groq":
         return await _openai_compatible(prompt, settings.GROQ_API_KEY,
                                         "https://api.groq.com/openai/v1", settings.GROQ_MODEL,
@@ -345,9 +367,16 @@ async def chat_text(prompt: str, temperature: float = 0.7, max_tokens: int = 350
 
 async def chat_json(prompt: str, temperature: float = 0.7, max_tokens: int = 3500,
                      provider: Optional[str] = None, timeout: float = 40) -> Optional[dict]:
-    """Try up to three free/fast providers. Cap Groq output so free OTPM is not exceeded."""
+    """Try the requested writer only. With no provider, try up to three fast providers.
+
+    Cap Groq output so free OTPM is not exceeded. An explicit provider must not
+    fall through to a different model: that wait is what stretched blog writes.
+    """
     import asyncio
-    order = fast_provider_order(provider)[:3]
+    if provider:
+        order = [provider]
+    else:
+        order = fast_provider_order(provider)[:3]
     for prov in order:
         tokens = max_tokens
         if prov == "groq":

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import delete, func, select
+from sqlalchemy import String, cast, delete, func, or_, select
 from auth import get_current_active_user, get_optional_user
 from db import get_session, PageRecord, PublishedUrlRecord
 from services.post_owner import claim_slug, normalize_owner, owner_clause
@@ -11,6 +12,7 @@ from services.write_stats_dates import (
     on_local_day,
     slug_from_url,
     stamped_generated_at,
+    stamped_publish_at,
     when_local,
 )
 from services.content_service import generate_seo_block
@@ -300,14 +302,47 @@ async def publish_to_web(
     session: AsyncSession = Depends(get_session),
     force: bool = False,
     bulk: bool = False,
+    approve: bool = False,
 ):
     """Save an already-generated page and expose it at a public /{slug} URL.
 
     Refuses publish when master quality gates fail unless force=true.
+    Live publishing happens only when the Publish button sends approve=1.
     """
     import os
     if os.environ.get("SEO_BLOCK_BLOGS") == "1":
         raise HTTPException(status_code=404, detail="404")
+    if not approve:
+        raise HTTPException(status_code=403, detail="This post stays a draft until you click Publish to ZeOrbit.")
+
+    requested_slug = (getattr(block, "slug", None) or "").strip().strip("/")
+    if bulk and requested_slug:
+        prior_row = (
+            await session.execute(select(PageRecord).where(PageRecord.slug == requested_slug))
+        ).scalar_one_or_none()
+        prior = prior_row.seo_block if prior_row and isinstance(prior_row.seo_block, dict) else {}
+        prior_status = str(prior.get("publish_status") or "").strip().lower()
+        url_row = (
+            await session.execute(
+                select(PublishedUrlRecord).where(
+                    or_(
+                        PublishedUrlRecord.url == f"{LIVE_SITE}/{requested_slug}",
+                        PublishedUrlRecord.url == f"{LIVE_SITE}/{requested_slug}/",
+                    )
+                )
+            )
+        ).scalars().first()
+        already_live = prior_status in ("live", "published") or bool(prior.get("_published_at")) or (
+            url_row is not None and (url_row.status or "").lower() != "error"
+        )
+        if already_live:
+            # Publish all must not push an older live URL out again or move its publish day.
+            return {
+                "slug": requested_slug,
+                "public_url": f"{LIVE_SITE}/{requested_slug}",
+                "published": True,
+                "already_live": True,
+            }
     from services.publish_pipeline import track_public_publish, maybe_auto_create_ads
     from services.zeorbit_local_seo import MIN_PUBLISH_SCORE, MIN_KEYWORD_USE_SCORE, scores_meet_floor
 
@@ -397,18 +432,20 @@ async def publish_to_web(
     except Exception:
         pass
 
-    slug, existing, owner = await claim_slug(session, slug, getattr(user, "email", None))
-    if slug != requested:
-        raise HTTPException(
-            status_code=409,
-            detail=f"/{requested} belongs to another account, so it was not published.",
-        )
+    slug, existing, owner = await claim_slug(
+        session, slug, getattr(user, "email", None), update_existing=True,
+    )
     block.slug = slug
     saved_block = block.model_dump()
     if existing and isinstance(existing.seo_block, dict) and existing.seo_block.get("_generated_at"):
         saved_block["_generated_at"] = existing.seo_block["_generated_at"]
     if not hold_for_schedule:
-        saved_block["_published_at"] = datetime.now(timezone.utc).isoformat()
+        prior_stamp = ""
+        if existing and isinstance(existing.seo_block, dict):
+            prior_status = str(existing.seo_block.get("publish_status") or "").strip().lower()
+            if prior_status in ("live", "published") or existing.seo_block.get("_published_at"):
+                prior_stamp = str(existing.seo_block.get("_published_at") or "")
+        saved_block["_published_at"] = prior_stamp or datetime.now(timezone.utc).isoformat()
         saved_block["publish_status"] = "live"
     if existing:
         existing.seo_block = saved_block
@@ -448,27 +485,49 @@ async def publish_to_web(
             "publishable": block.publishable,
         }
 
-    if bulk:
-        indexing = {"indexing": "deferred", "detail": "bulk publish"}
-        ads = None
-        await _remember_published_url(session, public_url, block.title or "")
-    else:
-        await _remember_published_url(session, public_url, block.title or "")
-        indexing = await track_public_publish(url=public_url, block=block, session=session)
-        ads = await maybe_auto_create_ads(public_url=public_url, block=block)
-        try:
-            from services.sitemap_service import persist_live_sitemaps
-            await persist_live_sitemaps(session, site_base=_public_base(request))
-        except Exception:
-            pass
+    await _remember_published_url(session, public_url, block.title or "")
+    indexing = {"indexing": "queued", "detail": "The page is live. Indexing continues in the background."}
+    ads = None
+    if not bulk:
+        snapshot = block.model_dump()
+        site_base = _public_base(request)
+
+        def _index_after_publish() -> None:
+            import asyncio
+            from db import AsyncSessionLocal
+            from models.schemas import SEOBlock
+
+            async def _run() -> None:
+                from services.publish_pipeline import maybe_auto_create_ads as _ads
+                from services.publish_pipeline import track_public_publish as _track
+                fresh = SEOBlock(**snapshot)
+                async with AsyncSessionLocal() as bg:
+                    await _track(url=public_url, block=fresh, session=bg)
+                    try:
+                        from services.sitemap_service import persist_live_sitemaps
+                        await persist_live_sitemaps(bg, site_base=site_base)
+                    except Exception:
+                        pass
+                try:
+                    await _ads(public_url=public_url, block=fresh)
+                except Exception:
+                    pass
+
+            try:
+                asyncio.run(_run())
+            except Exception:
+                pass
+
+        import threading
+        threading.Thread(target=_index_after_publish, daemon=True).start()
     if not hold_for_schedule:
         from sqlalchemy.orm.attributes import flag_modified
 
         saved = (await session.execute(select(PageRecord).where(PageRecord.slug == slug))).scalar_one_or_none()
         if saved:
-            stamp = datetime.now(timezone.utc).isoformat()
             data = dict(saved.seo_block) if isinstance(saved.seo_block, dict) else {}
-            data["_published_at"] = stamp
+            if not data.get("_published_at"):
+                data["_published_at"] = datetime.now(timezone.utc).isoformat()
             data["publish_status"] = "live"
             saved.seo_block = data
             flag_modified(saved, "seo_block")
@@ -497,8 +556,11 @@ async def publish_to_web_bulk(
     request: Request,
     session: AsyncSession = Depends(get_session),
     user=Depends(get_optional_user),
+    approve: bool = False,
 ):
     """Publish many generated pages to public /p/{slug} URLs in one call."""
+    if not approve:
+        raise HTTPException(status_code=403, detail="These posts stay drafts until you click Publish to ZeOrbit.")
     from services.publish_pipeline import track_public_publish, maybe_auto_create_ads
 
     base = _public_base(request)
@@ -522,14 +584,9 @@ async def publish_to_web_bulk(
         else:
             block.publish_status = "live"
             block.scheduled_at = None
-        slug, existing, owner = await claim_slug(session, slug, getattr(user, "email", None))
-        if slug != requested:
-            failed.append({
-                "city": city_name,
-                "slug": requested,
-                "error": f"/{requested} belongs to another account, so it was not published.",
-            })
-            continue
+        slug, existing, owner = await claim_slug(
+            session, slug, getattr(user, "email", None), update_existing=True,
+        )
         block.slug = slug
         saved_block = block.model_dump()
         if existing and isinstance(existing.seo_block, dict) and existing.seo_block.get("_generated_at"):
@@ -742,6 +799,31 @@ async def save_block(req: SaveBlockRequest, session: AsyncSession = Depends(get_
     saved["applied_globally"] = bool(req.apply_globally)
     return saved
 
+@router.get("/export-urls")
+async def export_urls(
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_active_user),
+):
+    """One URL per line for this login only."""
+    rows = (await session.execute(
+        select(PageRecord).where(owner_clause(getattr(user, "email", None))).order_by(PageRecord.updated_at.desc())
+    )).scalars().all()
+    lines = ["url\tstatus\tkeyword"]
+    for page in rows:
+        block = page.seo_block if isinstance(page.seo_block, dict) else {}
+        status = str(block.get("publish_status") or "draft").strip().lower() or "draft"
+        keyword = str(block.get("keyword") or block.get("focus_keyword") or page.city or "").replace("\t", " ")
+        url = f"{LIVE_SITE}/{page.slug}/" if page.slug else ""
+        if not url:
+            continue
+        lines.append(f"{url}\t{status}\t{keyword}")
+    name = re.sub(r"[^a-z0-9]+", "-", (getattr(user, "email", None) or "user").split("@")[0].lower()).strip("-") or "user"
+    return PlainTextResponse(
+        "\n".join(lines) + "\n",
+        headers={"Content-Disposition": f'attachment; filename="{name}-urls.txt"'},
+    )
+
+
 @router.get("/write-stats")
 async def write_stats(
     session: AsyncSession = Depends(get_session),
@@ -793,6 +875,22 @@ async def write_stats(
 
     today_count = sum(1 for page in blogs if _on_day(stamped_generated_at(page, local), start_day, end_today))
     yesterday_count = sum(1 for page in blogs if _on_day(stamped_generated_at(page, local), start_yesterday, start_day))
+
+    def _still_draft(page) -> bool:
+        block = page.seo_block if isinstance(page.seo_block, dict) else {}
+        status = str(block.get("publish_status") or "draft").strip().lower()
+        if status in ("live", "published"):
+            return False
+        return stamped_publish_at(page, local) is None
+
+    drafts_today = sum(
+        1 for page in blogs
+        if _on_day(stamped_generated_at(page, local), start_day, end_today) and _still_draft(page)
+    )
+    drafts_yesterday = sum(
+        1 for page in blogs
+        if _on_day(stamped_generated_at(page, local), start_yesterday, start_day) and _still_draft(page)
+    )
     month_count = sum(1 for page in blogs if (stamp := stamped_generated_at(page, local)) and stamp >= start_month)
 
     extra: dict = {}
@@ -820,6 +918,8 @@ async def write_stats(
         "yesterday": yesterday_count,
         "published_today": count_published_on_day(blogs, url_by_slug, start_day, end_today, local),
         "published_yesterday": count_published_on_day(blogs, url_by_slug, start_yesterday, start_day, local),
+        "drafts_today": drafts_today,
+        "drafts_yesterday": drafts_yesterday,
         "month": month_count,
         "today_label": labels["today_label"],
         "yesterday_label": labels["yesterday_label"],
@@ -904,6 +1004,7 @@ async def list_blog_posts(
     request: Request,
     skip: int = 0,
     limit: int = 24,
+    q: str = "",
     session: AsyncSession = Depends(get_session),
 ):
     """
@@ -914,9 +1015,25 @@ async def list_blog_posts(
     limit = max(1, min(limit, 200))
     skip = max(0, skip)
 
-    page_result = await session.execute(
-        select(PageRecord).order_by(PageRecord.created_at.desc()).limit(3000)
-    )
+    term = (q or "").strip()
+    if term:
+        folded = term.lower()
+        patterns = {folded, folded.replace(" ", "-"), folded.replace("-", " ")}
+        clauses = []
+        for pattern in patterns:
+            like = f"%{pattern}%"
+            clauses.append(PageRecord.slug.ilike(like))
+            clauses.append(PageRecord.city.ilike(like))
+        page_result = await session.execute(
+            select(PageRecord)
+            .where(or_(*clauses))
+            .order_by(PageRecord.updated_at.desc())
+            .limit(200)
+        )
+    else:
+        page_result = await session.execute(
+            select(PageRecord).order_by(PageRecord.created_at.desc()).limit(3000)
+        )
     page_rows = page_result.scalars().all()
     by_slug = {r.slug: r for r in page_rows if r.slug}
 
@@ -964,6 +1081,8 @@ async def list_blog_posts(
         })
 
     try:
+        if term:
+            raise LookupError("search reads matching pages only")
         wp_result = await session.execute(
             select(PublishedUrlRecord)
             .where(PublishedUrlRecord.status != "error")
@@ -1034,7 +1153,17 @@ async def list_blog_posts(
     except Exception:
         pass
 
-    posts.sort(key=lambda p: p.get("published_at") or "", reverse=True)
+    if term:
+        tokens = [part for part in term.lower().replace("-", " ").split() if part]
+        def _search_rank(item: dict):
+            slug = (item.get("slug") or "").lower().replace("-", " ")
+            title = (item.get("title") or "").lower()
+            hay = f"{slug} {title}"
+            missing = sum(1 for token in tokens if token not in hay)
+            return (missing, len(slug), slug)
+        posts.sort(key=_search_rank)
+    else:
+        posts.sort(key=lambda p: p.get("published_at") or "", reverse=True)
     total = len(posts)
     slice_posts = posts[skip: skip + limit]
 

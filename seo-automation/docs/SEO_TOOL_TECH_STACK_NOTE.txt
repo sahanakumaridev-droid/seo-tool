@@ -1,0 +1,72 @@
+ZeOrbit SEO Tool — Tech Stack Note
+==================================
+
+Product: ZeOrbit SEO Tool (local SEO page & blog generator)
+Repo: https://github.com/sahanakumaridev-droid/seo-tool
+
+
+STACK AT A GLANCE
+-----------------
+
+Frontend:
+- React 19
+- Vite
+- React Router
+- Tailwind CSS
+- TanStack Query
+- Zustand
+- Axios
+- Recharts
+- Zod
+
+Backend:
+- Python
+- FastAPI
+- Uvicorn
+- Pydantic
+- SQLAlchemy (async)
+
+Database:
+- SQLite (async)
+- Postgres-ready (asyncpg)
+
+Auth:
+- JWT (python-jose)
+- bcrypt (passlib)
+
+AI writing:
+- Groq
+- Google Gemini
+- OpenAI (gpt-4o-mini)
+
+Images:
+- Stock / image APIs (e.g. Pexels)
+- Generation hooks
+
+Publish:
+- WordPress REST
+- Shopify blog
+- ZeOrbit public pages
+
+Hosting:
+- Linux VPS
+- Nginx
+- systemd (uvicorn)
+
+Tooling:
+- ESLint
+- TypeScript
+- Pytest
+- Ruff / Black
+
+
+SHORT NOTE (for ads / handoff)
+------------------------------
+
+ZeOrbit SEO Tool is a full-stack web app: React + Vite on the front, FastAPI (Python) on the back, with SQLite storage and Nginx on a VPS. Content is generated through a multi-provider AI layer (Groq / Gemini / OpenAI), then published to WordPress, Shopify, or ZeOrbit pages. The UI uses Tailwind, TanStack Query, and Zustand for fast local-SEO workflows (single + bulk city posts, preview, regenerate, stats).
+
+
+ONE-LINER
+---------
+
+React + Vite · FastAPI · SQLite · multi-LLM (Groq / Gemini / OpenAI) · WordPress & Shopify publish · Nginx VPS

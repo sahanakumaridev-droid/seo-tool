@@ -18,9 +18,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth import get_optional_user
 from db import PageRecord, get_session
-from services.post_owner import claim_slug
+from services.post_owner import SlugAlreadyUsed, claim_slug
 
 router = APIRouter()
+
+# Two paid writes at a time. Admin and Srinithi share this limit so a second
+# login does not stack a long queue, and one login can finish a city batch sooner.
+_WRITE_GATE = asyncio.Semaphore(2)
+# SQLite allows one writer. Two city saves at once were failing with database locked,
+# and the retry then stored the post under a -2 slug.
+_SAVE_GATE = asyncio.Lock()
 
 _PLACEHOLDER = re.compile(
     r"belongs with the section above|teams evaluating|businesses comparing|"
@@ -49,6 +56,7 @@ class CityPick(BaseModel):
     state: str = Field(default="", max_length=40)
     state_name: str = Field(default="", max_length=40)
     county: str = Field(default="", max_length=80)
+    slug: str = Field(default="", max_length=180)
 
 class BlogBatchRequest(BaseModel):
     keyword: str = Field(..., min_length=2, max_length=180)
@@ -354,6 +362,40 @@ def _is_query(keyword: str) -> bool:
         or re.search(r"\bnear me\b", keyword or "", flags=re.I)
     )
 
+def _split_plus_keyword(keyword: str) -> tuple[str, str, list[str]]:
+    """A + B stays two phrases. Focus uses A. The headline uses B. The slug uses both."""
+    parts = [re.sub(r"\s+", " ", part).strip(" .") for part in re.split(r"\s*\+\s*", keyword or "") if part.strip(" .")]
+    if len(parts) < 2:
+        return (keyword or "").strip(), "", []
+    focus, headline = parts[0], parts[1]
+    secondary: list[str] = []
+    for part in parts[1:]:
+        candidates = [part]
+        candidates.extend(
+            bit.strip(" .")
+            for bit in re.split(r"\s+and\s+|,\s*", part, flags=re.I)
+            if len(bit.split()) >= 2
+        )
+        for item in candidates:
+            if item.lower() in {focus.lower(), *(s.lower() for s in secondary)}:
+                continue
+            secondary.append(item)
+    return focus, headline, secondary[:5]
+
+
+def _meta_lead(headline: str) -> str:
+    """Keep a leading place name, then use sentence case for the rest."""
+    words = (headline or "").split()
+    if not words:
+        return ""
+    keep = 1
+    if len(words) > 1 and words[1].lower() in {
+        "diego", "angeles", "york", "francisco", "jose", "beach", "mesa", "vista", "antonio",
+    }:
+        keep = 2
+    return " ".join(word if index < keep else word.lower() for index, word in enumerate(words))
+
+
 def _slug(text: str) -> str:
     raw = re.sub(r"^https?://[^/]+", "", (text or "").strip(), flags=re.I)
     raw = raw.strip("/")
@@ -366,6 +408,41 @@ def _slug(text: str) -> str:
     if len(slug) > 160:
         slug = slug[:160].rsplit("-", 1)[0]
     return slug or "article"
+
+
+_SLUG_FILLER = {
+    "a", "an", "the", "and", "or", "for", "in", "on", "at", "to", "of", "with",
+    "near", "me", "by", "from", "your", "our",
+}
+
+
+def _compact_slug_words(text: str) -> list[str]:
+    """Drop filler words. Only a trailing 'in City, State' is a place, not the service phrase."""
+    cleaned = re.sub(r"\s+", " ", (text or "").strip())
+    cleaned = re.sub(
+        r"\s+in\s+[A-Za-z][A-Za-z .'-]{1,40},\s*[A-Za-z][A-Za-z .' -]{1,40}\s*$",
+        "",
+        cleaned,
+        flags=re.I,
+    )
+    return [
+        word
+        for word in re.findall(r"[A-Za-z0-9]+", cleaned)
+        if word.lower() not in _SLUG_FILLER
+    ]
+
+
+def _combined_slug(focus: str, headline: str = "", limit: int = 72) -> str:
+    """Both phrases, without filler or repeated words, kept short."""
+    left = _compact_slug_words(focus)
+    seen = {word.lower() for word in left}
+    right = [word for word in _compact_slug_words(headline) if word.lower() not in seen]
+    while right and len(_slug(" ".join(left + right))) > limit:
+        right.pop()
+    if headline and len(right) < 2:
+        extras = [word for word in _compact_slug_words(headline) if word.lower() not in seen]
+        right = extras[:2]
+    return _slug(" ".join(left + right))
 
 def _as_prose(value) -> str:
     """Turn a model intro into paragraphs. A JSON list must not print as [text]."""
@@ -658,6 +735,29 @@ def _article_words(content_html: str) -> int:
 _UNFINISHED = {"and", "or", "with", "into", "for", "to", "of", "your", "the", "a", "an", "in", "on", "by", "from", "that", "this"}
 
 
+def _seo_browser_title(keyword: str) -> str:
+    """Keep the typed title. Cut only at a full phrase, never mid-word like 'Looking for a Web'."""
+    text = re.sub(r"\s+", " ", (keyword or "").strip())
+    text = re.sub(
+        r"\s+in\s+[A-Za-z][^,]{0,40},\s*[A-Za-z][A-Za-z .'-]{1,40}\s*$",
+        "",
+        text,
+        flags=re.I,
+    ).strip(" ,.")
+    brand = " - ZeOrbit"
+    limit = 70 - len(brand)
+    if "?" in text:
+        question = text.split("?", 1)[0].strip() + "?"
+        if 12 <= len(question) <= limit:
+            text = question
+    while len(text) > limit and text.count(" ") >= 4:
+        text = text.rsplit(" ", 1)[0].rstrip(" ,;:-")
+    text = text.strip(" ,;:-") or "ZeOrbit"
+    if len(text) > limit:
+        text = text[:limit].rsplit(" ", 1)[0].strip(" ,;:-")
+    return f"{text}{brand}"
+
+
 def _finished_phrase(text: str) -> str:
     words = re.sub(r"\s+", " ", text or "").strip(" .|:-").split()
     while words and words[-1].lower().strip(".,") in _UNFINISHED:
@@ -742,7 +842,10 @@ def _ensure_seo_keyword_fields(seo_title: str, meta: str, keyword: str) -> tuple
     title = re.sub(r"\s+", " ", seo_title or "").strip()
     md = re.sub(r"\s+", " ", meta or "").strip()
     brand = " – ZeOrbit"
-    if core and core.lower() not in title.lower():
+    fitted = _seo_browser_title(keyword or title)
+    if fitted:
+        title = fitted
+    elif core and core.lower() not in title.lower():
         city_bit = f" in {city}" if city and city.lower() not in core.lower() else ""
         budget = max(18, 70 - len(city_bit) - len(brand))
         core_fit = core
@@ -776,7 +879,7 @@ def _ensure_seo_keyword_fields(seo_title: str, meta: str, keyword: str) -> tuple
         md = (md.rstrip(". ") + "." + add) if md else f"Local help in {city}."
     if "zeorbit" not in md.lower() and len(md) < 145:
         md = (md.rstrip(". ") + ". ZeOrbit builds the pages and apps that support that search.").strip()
-    return _finished_phrase(title)[:70], _fit_meta(md)
+    return title, _fit_meta(md)
 
 def _problems(content_html: str, keyword: str, word_target: int = 800) -> list[str]:
     problems = []
@@ -1053,7 +1156,7 @@ def _post_contact_form() -> str:
       letter-spacing: -0.035em; font-weight: 750; background: transparent;
     }
     .zo-build h2 span { display: block; color: #2ec8ff; }
-    .zo-build-note { margin: 10px 0 0; color: #d5dde8; font-size: 14px; line-height: 1.45; }
+    .zo-build-note { margin: 10px 0 0; color: #ffffff; font-size: 17px; line-height: 1.45; }
     .zo-build-rule {
       display: block; width: 44px; height: 3px; margin: 12px 0 16px;
       border-radius: 99px; background: linear-gradient(90deg,#2ec8ff,#1677ff);
@@ -1074,24 +1177,29 @@ def _post_contact_form() -> str:
     }
     .zo-build input, .zo-build select, .zo-build textarea {
       width: 100%; box-sizing: border-box; border: 1px solid #2a3a52; border-radius: 10px;
-      background: #10192b; color: #f4f7fb; padding: 12px 12px 12px 38px;
-      font: inherit; font-size: 14px; outline: none;
+      background: #10192b !important; color: #ffffff !important; -webkit-text-fill-color: #ffffff;
+      padding: 14px 14px 14px 40px;
+      font-size: 18px !important; font-weight: 600; outline: none;
       transition: border-color 160ms ease, box-shadow 160ms ease;
     }
-    .zo-build select { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer; }
-    .zo-build textarea { min-height: 78px; resize: vertical; }
-    .zo-build input::placeholder, .zo-build textarea::placeholder { color: #8b98a8; }
+    .zo-build select { appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer; color: #ffffff !important; }
+    .zo-build select option { color: #ffffff; background: #10192b; }
+    .zo-build textarea { min-height: 88px; resize: vertical; }
+    .zo-build input::placeholder, .zo-build textarea::placeholder,
+    .zo-build input::-webkit-input-placeholder, .zo-build textarea::-webkit-input-placeholder {
+      color: #ffffff !important; opacity: 1 !important; -webkit-text-fill-color: #ffffff; font-size: 18px !important;
+    }
     .zo-build input:focus, .zo-build select:focus, .zo-build textarea:focus {
       border-color: #2ec8ff; box-shadow: 0 0 0 3px rgba(46,200,255,.16);
     }
     .zo-build-captcha { display: flex; align-items: center; gap: 8px; }
     .zo-build-code {
-      display: flex; align-items: center; gap: 8px; min-width: 132px; height: 44px;
-      padding: 0 8px; border-radius: 10px; background: #10192b; border: 1px solid #2a3a52;
+      display: flex; align-items: center; gap: 8px; min-width: 168px; height: 52px;
+      padding: 0 10px; border-radius: 10px; background: #10192b; border: 1px solid #2a3a52;
     }
     .zo-build-code img {
-      display: block !important; width: 96px; height: 30px;
-      max-width: 96px; max-height: 30px; object-fit: contain;
+      display: block !important; width: 148px; height: 44px;
+      max-width: 148px; max-height: 44px; object-fit: contain;
     }
     .zo-build #zoCaptchaRefresh {
       width: 24px; height: 24px; border: 0; border-radius: 99px; background: transparent;
@@ -1101,7 +1209,7 @@ def _post_contact_form() -> str:
     .zo-build-captcha input { padding-left: 38px; }
     .zo-build #zoLeadSubmit {
       margin-top: 2px; width: 100%; border: 0; border-radius: 10px;
-      background: #f5c518; color: #161616; padding: 13px 16px; font-size: 15px; font-weight: 750;
+      background: #f5c518; color: #161616; padding: 14px 16px; font-size: 18px; font-weight: 750;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       transition: transform 120ms ease, filter 160ms ease;
     }
@@ -1114,11 +1222,11 @@ def _post_contact_form() -> str:
     }
     .zo-build-mark { width: 124px; height: 98px; max-width: 124px; filter: drop-shadow(0 0 18px rgba(46,200,255,.35)); }
     .zo-build-aside h3 {
-      margin: 2px 0 2px; color: #fff; font-size: 22px; letter-spacing: -0.03em; font-weight: 750;
+      margin: 2px 0 2px; color: #fff; font-size: 26px; letter-spacing: -0.03em; font-weight: 750;
     }
     .zo-build-row {
-      display: flex; gap: 10px; align-items: center; color: #e8eef6;
-      text-decoration: none; font-size: 13px; line-height: 1.35;
+      display: flex; gap: 10px; align-items: center; color: #ffffff;
+      text-decoration: none; font-size: 17px; line-height: 1.35;
     }
     .zo-build-row i {
       width: 28px; height: 28px; border-radius: 99px; display: grid; place-items: center;
@@ -1178,7 +1286,7 @@ def _post_contact_form() -> str:
             <div class="rv-hp" aria-hidden="true" style="position:absolute;left:-9999px;"><label>Website <input tabindex="-1" autocomplete="off" name="website_url"></label></div>
             <div class="rv-captcha zo-build-captcha">
               <div class="zo-build-code">
-                <img id="zoCaptchaImg" alt="Security code" width="108" height="34">
+                <img id="zoCaptchaImg" alt="Security code" width="148" height="44">
                 <button type="button" id="zoCaptchaRefresh" aria-label="New code"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v6h-6"/></svg></button>
               </div>
               <label class="zo-build-field" style="flex:1"><span class="zo-sr">Type the code</span>
@@ -1745,7 +1853,17 @@ def _pack(data: dict, keyword: str, button_label: str = "", button_url: str = ""
 
 # Groq free OTPM is ~1000. Requesting 2200+ is rejected and forces the canned template.
 _GROQ_MAX_OUT = 900
+_DEEPSEEK_MAX_OUT = 1800
 _GROQ_LOCK = asyncio.Lock()
+
+
+def _deepseek_ready() -> bool:
+    try:
+        from config import settings
+
+        return bool((getattr(settings, "DEEPSEEK_API_KEY", "") or "").strip())
+    except Exception:
+        return False
 
 
 async def _groq_json(prompt: str, max_tokens: int = 900, model: str = "", timeout: float = 12) -> dict | None:
@@ -1808,41 +1926,96 @@ async def _groq_json(prompt: str, max_tokens: int = 900, model: str = "", timeou
         print(f"[blog] groq llama error: {e}")
         return None
 
+_KEYWORD_SPAM_PARA = re.compile(
+    r"(?is)<p>\s*(?:When you search for|Choosing the best|Start your search for|"
+    r"Looking for the best|Hire the best|Find the best|"
+    r"A local developer can meet with you|"
+    r"This helps you avoid miscommunication|"
+    r"Meet candidates,\s*share your requirements|"
+    r"ask(?:ing)? for referrals|check(?:ing)? local listings)"
+    r".{40,900}?</p>"
+)
+
+
+def _strip_keyword_spam_paras(html: str) -> str:
+    """Remove thin SEO filler paragraphs that pad with keyword spam after the real article."""
+    if not html:
+        return html or ""
+    cleaned = _KEYWORD_SPAM_PARA.sub("", html)
+    # Drop leftover empty gaps from removed blocks.
+    return re.sub(r"(?:\n\s*){3,}", "\n\n", cleaned)
+
+
+def _insert_before_article_chrome(html: str, chunk: str) -> str:
+    """Keep expand copy in the article body — never after the contact form / AI bar."""
+    if not chunk:
+        return html
+    markers = (
+        r'(?is)(<section[^>]*class="[^"]*blog-contact)',
+        r'(?is)(<section[^>]*class="[^"]*zo-touch)',
+        r'(?is)(<section[^>]*class="[^"]*ai-ask)',
+        r'(?is)(<div[^>]*class="[^"]*ai-ask)',
+        r'(?is)(<section[^>]*class="[^"]*blog-faq)',
+    )
+    for marker in markers:
+        if re.search(marker, html or ""):
+            return re.sub(marker, chunk + r"\1", html, count=1)
+    return (html or "") + "\n" + chunk
+
+
 async def _expand_to_length(data: dict, keyword: str, word_count: int) -> dict:
-    """Add a short passage only when the article is under the 800 to 900 word range."""
+    """Add a short useful passage only when the article is clearly under target.
+
+    SEO-shape drafts (4 short sections) are complete by design — do not pad them
+    with keyword-stuffed filler after the contact form.
+    """
     html = str(data.get("content_html") or "")
-    target = min(900, max(800, int(word_count or 850)))
-    low = 800
-    high = 900
+    html = _strip_keyword_spam_paras(html)
+    # Compact SEO articles are meant to stay ~450–650 words. Only expand thin stubs.
+    if data.get("_seo_shape"):
+        low, high, target = 380, 700, 560
+    else:
+        target = min(900, max(800, int(word_count or 850)))
+        low, high = 800, 900
     added: list[str] = []
     for _ in range(1):
         current = _article_words(html)
         if current >= low:
             break
-        ask = min(120, max(40, target - current))
-        extra = await _groq_json(
-            (
-                f"The keyword is {keyword}. Write about {ask} words of new paragraphs a buyer of this service can use. "
-                "Stay on this keyword. Do not repeat a sentence you were not given. "
-                "Do not invent prices, rankings, statistics, or cities that are not in the keyword. "
-                "Do not add a heading. Separate paragraphs with a blank line. "
-                'Return JSON {"body":"the paragraphs"}'
-            ),
-            max_tokens=900,
-            timeout=18,
+        ask = min(100, max(45, target - current))
+        expand_prompt = (
+            f"The keyword is {keyword}. Write about {ask} words that help a buyer decide next steps for THIS exact offer. "
+            "Be concrete: name a practical check, a common mistake, or what good delivery looks like. "
+            "Do not start any sentence with When you search for, Choosing the best, Start your search, Looking for the best, or Find the best. "
+            "Do not tell readers to ask for referrals, check local listings, or compare portfolios. "
+            "Do not repeat the full keyword more than once. Do not invent prices, rankings, statistics, or cities not in the keyword. "
+            "Do not add a heading. Separate paragraphs with a blank line. "
+            'Return JSON {"body":"the paragraphs"}'
         )
-        body = str((extra or {}).get("body") or "") if isinstance(extra, dict) and not extra.get("__rate_limited") else ""
-        if len(body.split()) < 40:
+        body = ""
+        if _deepseek_ready():
+            try:
+                from services.llm_service import chat_json
+
+                extra = await chat_json(
+                    expand_prompt,
+                    temperature=0.45,
+                    max_tokens=700,
+                    provider="deepseek",
+                    timeout=45,
+                )
+                body = str((extra or {}).get("body") or "") if isinstance(extra, dict) else ""
+            except Exception as exc:
+                print(f"[blog] deepseek expand failed for {keyword}: {exc}")
+        if len(body.split()) < 40 and not _deepseek_ready():
+            extra = await _groq_json(expand_prompt, max_tokens=900, timeout=18)
+            body = str((extra or {}).get("body") or "") if isinstance(extra, dict) and not extra.get("__rate_limited") else ""
+        if len(body.split()) < 40 and not _deepseek_ready():
             try:
                 from services.llm_service import chat_json
                 backup = await chat_json(
-                    (
-                        f"The keyword is {keyword}. Write about {ask} words of new paragraphs a buyer can use. "
-                        "Stay on this keyword. Do not invent prices, rankings, statistics, or cities that are not in the keyword. "
-                        "Do not add a heading. Separate paragraphs with a blank line. "
-                        'Return JSON {"body":"the paragraphs"}'
-                    ),
-                    temperature=0.3,
+                    expand_prompt,
+                    temperature=0.4,
                     max_tokens=900,
                     provider="gemini",
                 )
@@ -1852,18 +2025,25 @@ async def _expand_to_length(data: dict, keyword: str, word_count: int) -> dict:
         if len(body.split()) < 40:
             print(f"[blog] expand skipped for {keyword}: short model reply")
             break
+        # Reject expand replies that are just keyword spam.
+        if re.search(
+            r"(?i)^(when you search for|choosing the best|start your search for|looking for the best)",
+            body.strip(),
+        ) or body.lower().count(keyword.lower()) >= 3:
+            print(f"[blog] expand rejected spam for {keyword}")
+            break
         chunk = _paras(body)
         if not chunk or chunk in html:
             break
+        chunk = _strip_keyword_spam_paras(chunk)
+        if _article_words(chunk) < 30:
+            break
         added.append(chunk)
-        if 'class="blog-faq"' in html:
-            html = html.replace('<section class="blog-faq"', chunk + '<section class="blog-faq"', 1)
-        else:
-            html += "\n" + chunk
+        html = _insert_before_article_chrome(html, chunk)
     while added and _article_words(html) > high:
         html = html.replace(added.pop(), "", 1)
-    data["content_html"] = html
-    data["word_count"] = _article_words(html)
+    data["content_html"] = _strip_keyword_spam_paras(html)
+    data["word_count"] = _article_words(data["content_html"])
     print(f"[blog] words {data['word_count']} target {target} keyword {keyword}")
     return data
 
@@ -2246,6 +2426,13 @@ def _is_short_backup(html: str) -> bool:
     return sum(mark in text for mark in _SHORT_BACKUP) >= 2
 
 
+def _is_thin_article(html: str) -> bool:
+    """Two short paragraphs with no sections is not a publishable article."""
+    body = re.split(r'(?i)<section[^>]*class="[^"]*blog-contact', html or "", maxsplit=1)[0]
+    h2 = len(re.findall(r"<h2\b", body, flags=re.I))
+    return h2 < 3 or _article_words(body) < 280
+
+
 def _fragranzy_safe_draft(keyword: str, angle: str = "") -> dict:
     product = _pretty_keyword(_strip_location_from_keyword(keyword) or keyword)
     angle_line = f" Focus this draft on: {angle}." if (angle or "").strip() else ""
@@ -2454,10 +2641,25 @@ async def _accurate_draft(
             print(f"[blog] fragranzy backup writer error: {exc}")
         return _fragranzy_safe_draft(keyword, variation_hint)
 
+    focus_phrase, headline_phrase, _extra_terms = _split_plus_keyword(keyword)
+    combined_note = ""
+    if headline_phrase:
+        combined_note = (
+            f"Two phrases were supplied. Treat them separately. "
+            f"focus_keyword and slug use only: {focus_phrase}. "
+            f"title (the H1) is exactly: {headline_phrase}. Do not put the focus keyword in the H1. "
+            f"meta_title is exactly: {focus_phrase} - ZeOrbit. "
+            f"meta_description is one sentence that starts with 'ZeOrbit provides' and includes this wording in lowercase: {headline_phrase}. "
+            "secondary_keywords is exactly 5 short search phrases a person would type. "
+            "Base them on the H1 idea. Do not copy the focus keyword. Do not copy the full H1. Do not use a plus sign. "
+            "In the body, mention the focus keyword once and the H1 idea once, in normal sentences. "
+            "Do not repeat either phrase, do not glue them together, and do not leave either one out. "
+        )
     prompt = (
-        f"The keyword is: {keyword}. {length}{fix} "
-        "Write one short ZeOrbit sales article about this exact keyword. Keep it compact. "
-        "If the keyword is about apps, write about apps. If it is about SEO, write about SEO. If it is about a trade or industry, write about that trade. "
+        f"The keyword is: {focus_phrase}. {combined_note}{length}{fix} "
+        "Write a full ZeOrbit article about this exact keyword. Keep it specific — not generic SEO filler, and not a one-line paragraph. "
+        "If the keyword is about apps, write about apps. If it is about SEO, write about SEO. If it is about selling / ecommerce / stores, write about sites that sell (product clarity, trust, checkout path). If it is about a trade or industry, write about that trade. "
+        "Make this draft feel unique to THIS keyword: use a concrete buyer problem, a concrete outcome, and at least one practical detail a real client would recognize. Do not reuse bland lines like 'understands your goals' or 'ask for referrals'. "
         "title is the H1: a short benefit headline that can include the keyword once. "
         "meta_title is 50 to 70 characters, names the keyword once, then – ZeOrbit. "
         "meta_description is two short sentences, 140 to 160 characters, about this keyword, and it names ZeOrbit. "
@@ -2468,27 +2670,52 @@ async def _accurate_draft(
         "introduction is two short paragraphs, about 40 to 55 words each, separated by a blank line. Do not start the introduction or the body with the keyword. Open with a benefit or problem sentence first, then bring in the keyword naturally. "
         "If the keyword names a city, say that city in the introduction and again in at least one later section so local search intent is clear. "
         "Use the focus keyword phrase once in the introduction (not as the opening words) and once later in a section body. The second paragraph names ZeOrbit. "
-        "sections is exactly 4 objects. Keep every section short. "
-        "Section 1 title is a short benefit heading of 4 to 8 words. Body is one short paragraph. "
-        "Section 2 title is a short question of 4 to 8 words. Body is exactly 5 lines, each starting with '- ', a short label, a colon, then one short benefit. No paragraph after the list. "
+        "sections is exactly 4 objects. "
+        "Section 1 title is a benefit heading of 4 to 8 words. Body is two or three full sentences with a concrete conversion or delivery detail. "
+        "Section 2 title is a short question of 4 to 8 words. Body is exactly 5 lines, each starting with '- ', a short label, a colon, then one short benefit that is specific to this keyword (not generic agency fluff). No paragraph after the list. "
         f"Section 3 title must be exactly this trust headline and nothing else: {trust_headline}. "
         "Do not rewrite it, do not append for Industry, and never use Why Choose ZeOrbit?, Why Choose us?, or The ZeOrbit Edge. "
-        "Body is one short paragraph. You may say ZeOrbit has more than two decades of experience and 1,000+ client reviews. Do not invent prices, rankings, or customer quotes. "
-        "Section 4 title is a short ready-to-start question of 4 to 8 words. Body is one short paragraph only — no phone number, no website URL, no Call Now line. "
+        "Body is two or three full sentences. You may say ZeOrbit has more than two decades of experience and 1,000+ client reviews. Do not invent prices, rankings, or customer quotes. "
+        "Section 4 title is a ready-to-start question of 4 to 8 words. Body is two or three full sentences — no phone number, no website URL, no Call Now line. "
         "Do not write sections titled How to Compare Providers, First Conversation, How to judge, What the first call about, or What a visitor should understand. "
+        "Do not add trailing paragraphs after section 4 that repeat the keyword or tell readers to search listings. "
         "Do not use hyphens in titles (write High Converting, not High-Converting). "
         "Do not write a FAQ section. Stay on this keyword. Mention WordPress, Shopify, or mobile apps only when the keyword is about them. "
         "Return JSON with: search_intent, detected_industry, detected_audience, title, meta_title, meta_description, focus_keyword, secondary_keywords, slug, introduction, sections. "
         "Each paragraph is 2 or 3 sentences. The whole article should be about 450 to 650 words. "
     )
-    # Prefer Groq (working key). Cap tokens so OTPM 1000 is not exceeded. Never fall
-    # straight to the canned template while a 429 wait could still recover the writer.
-    writer_models = (
-        "",  # settings.GROQ_MODEL (qwen/qwen3.8-27b)
-        "openai/gpt-oss-20b",
-        "openai/gpt-oss-120b",
-    )
+    # Paid DeepSeek only when configured — never fall back to canned templates.
+    if _deepseek_ready():
+        last_err = ""
+        for _round in range(3):
+            try:
+                from services.llm_service import chat_json
+
+                data = await chat_json(
+                    prompt,
+                    temperature=0.5,
+                    max_tokens=_DEEPSEEK_MAX_OUT,
+                    provider="deepseek",
+                    timeout=75,
+                )
+                parsed = _parse_accurate(data if isinstance(data, dict) else None, keyword)
+                if parsed and not parsed.get("_canned"):
+                    return parsed
+                last_err = "DeepSeek returned incomplete JSON"
+            except Exception as exc:
+                last_err = str(exc)
+                print(f"[blog] deepseek writer error: {exc}")
+            await asyncio.sleep(1.5 * (_round + 1))
+        raise RuntimeError(
+            f"DeepSeek could not write a publishable draft for this keyword. {last_err or 'Try again.'}"
+        )
+
     for _round in range(2):
+        writer_models = (
+            "",  # settings.GROQ_MODEL
+            "openai/gpt-oss-20b",
+            "openai/gpt-oss-120b",
+        )
         for model in writer_models:
             data = await _groq_json(prompt, max_tokens=_GROQ_MAX_OUT, model=model, timeout=35)
             if isinstance(data, dict) and data.get("__rate_limited"):
@@ -2502,7 +2729,6 @@ async def _accurate_draft(
         try:
             from services.llm_service import chat_json
 
-            # Walk free providers (groq/gemini/anthropic). Do not prefer a dead Gemini first.
             data = await chat_json(prompt, temperature=0.3, max_tokens=_GROQ_MAX_OUT, provider=None, timeout=45)
         except Exception as exc:
             print(f"[blog] backup writer error: {exc}")
@@ -2535,6 +2761,10 @@ async def _generate(
     proof_salt: str = "",
 ) -> dict:
     brand = _brand_key(brand)
+    source_keyword = keyword
+    focus_only, headline_only, _ignored = _split_plus_keyword(keyword)
+    if headline_only:
+        keyword = focus_only
     product = _strip_location_from_keyword(keyword)
     if brand == "fragranzy":
         button_url = (_fragranzy_shop_url(product, button_url) if not re.match(r"^https://[^\s]+$", (button_url or "").strip()) else button_url.strip())
@@ -2542,7 +2772,7 @@ async def _generate(
     layout = _reserve_layout()
     target = min(900, max(800, int(word_count or 850)))
     draft = await _accurate_draft(
-        keyword, keyword_length, target, brand=brand, variation_hint=variation_hint, proof_salt=proof_salt,
+        source_keyword, keyword_length, target, brand=brand, variation_hint=variation_hint, proof_salt=proof_salt,
     )
     if proof_salt:
         draft = {**draft, "_proof_salt": proof_salt}
@@ -2559,7 +2789,7 @@ async def _generate(
         and not fast_fragranzy
     ):
         draft = await _accurate_draft(
-            keyword,
+            source_keyword,
             keyword_length,
             target,
             repair="; ".join(structural[:3]),
@@ -2572,18 +2802,21 @@ async def _generate(
                 draft = {**draft, "_proof_salt": proof_salt}
             packed = _pack(draft, keyword, button_label, button_url, layout, brand=brand)
     words_now = _article_words(packed.get("content_html") or "")
-    # SEO-shape drafts are short by design, but expand when the model under-delivers
-    # so bulk cities do not look like stub pages next to the ChatGPT reference.
+    # SEO-shape drafts are complete at ~450–650 words. Only expand thin stubs —
+    # never pad finished posts with keyword-spam paragraphs after the contact form.
     needs_expand = (not draft.get("_canned")) and (
-        not packed.get("_seo_shape") or words_now < 420
+        (not packed.get("_seo_shape") and words_now < 780)
+        or (packed.get("_seo_shape") and words_now < 360)
     )
     if needs_expand and not (fast_fragranzy and words_now >= 620):
         packed = await _expand_to_length(packed, keyword, target)
-    packed["content_html"] = _body_without_keyword_start(_strip_long_keyword_sections(_unwrap_bracket_paragraphs(_dedupe_repeated_opening(_split_html_paragraphs(_cap_keyword_html(
-        _strip_invented_claims(packed.get("content_html") or "", keyword),
-        keyword,
-        6,
-    )))), keyword or proof_salt), keyword)
+    packed["content_html"] = _strip_keyword_spam_paras(
+        _body_without_keyword_start(_strip_long_keyword_sections(_unwrap_bracket_paragraphs(_dedupe_repeated_opening(_split_html_paragraphs(_cap_keyword_html(
+            _strip_invented_claims(packed.get("content_html") or "", keyword),
+            keyword,
+            6,
+        )))), keyword or proof_salt), keyword)
+    )
     # Lock trust H2 to the rotated title (critical for multi-city batches).
     packed["content_html"] = _rewrite_why_choose_title(
         packed.get("content_html") or "",
@@ -2611,16 +2844,24 @@ async def _generate(
     except Exception as exc:
         print(f"[blog] dash scrub skipped: {exc}")
     packed["word_count"] = _article_words(packed.get("content_html") or "")
-    if _is_length_template(packed.get("content_html") or ""):
+    # Never replace a paid DeepSeek draft with the emergency canned template.
+    if _is_length_template(packed.get("content_html") or "") and not _deepseek_ready():
         fallback = _fragranzy_safe_draft(keyword, variation_hint) if brand == "fragranzy" else _safe_keyword_draft(keyword)
         packed = _pack(fallback, keyword, button_label, button_url, layout, brand=brand)
         packed["word_count"] = _article_words(packed.get("content_html") or "")
-    if draft.get("_canned") or _is_short_backup(packed.get("content_html") or "") or _is_length_template(packed.get("content_html") or ""):
-        # Never quietly ship the emergency template — that is the "same old crappy" flow.
-        if strict or draft.get("_canned"):
+    if (
+        draft.get("_canned")
+        or _is_thin_article(packed.get("content_html") or "")
+        or _is_short_backup(packed.get("content_html") or "")
+        or _is_length_template(packed.get("content_html") or "")
+    ):
+        # Paid DeepSeek path: never soft-pass canned/template copy.
+        if _deepseek_ready() or strict or draft.get("_canned"):
             raise RuntimeError("The writer is busy. Generate this post again.")
         print(f"[blog] soft-pass weak draft for {keyword} (strict=False)")
-    left = _problems(packed.get("content_html") or "", keyword, target)
+    # SEO-shape posts target ~400–650 words; do not judge them against the 800+ long-form floor.
+    check_target = 400 if packed.get("_seo_shape") else target
+    left = _problems(packed.get("content_html") or "", keyword, check_target)
     if left:
         print(f"[blog] remaining checks for {keyword}: {left}")
     city = _place_name(keyword) or (packed.get("city") or "")
@@ -2649,12 +2890,71 @@ async def _generate(
         packed["content_html"] = _sanitize_fragranzy_html(packed.get("content_html") or "")
         packed["button_url"] = button_url
         packed["_brand"] = "fragranzy"
+    focus_phrase, headline_phrase, extra_terms = _split_plus_keyword(source_keyword)
+    if headline_phrase and brand != "fragranzy":
+        packed["focus_keyword"] = focus_phrase
+        packed["primary_keyword"] = focus_phrase
+        packed["keyword"] = focus_phrase
+        packed["title"] = headline_phrase
+        packed["slug"] = _slug(headline_phrase)
+        packed["seo_title"] = _seo_browser_title(focus_phrase)
+        lead = _meta_lead(headline_phrase)
+        meta = (
+            f"ZeOrbit provides {lead}, creating patient-focused websites that build trust and generate appointment inquiries."
+        )
+        packed["meta_description"] = meta
+        packed["content_html"] = re.sub(
+            r"<p>[^<]*\+[^<]*</p>",
+            "",
+            packed.get("content_html") or "",
+            flags=re.I,
+        )
+        model_terms = packed.get("related_keywords") or []
+        cleaned_terms = []
+        banned = {focus_phrase.lower(), headline_phrase.lower()}
+        for item in list(model_terms) + extra_terms:
+            text = re.sub(r"\s+", " ", str(item)).strip(" .-")
+            if not text or "+" in text or text.lower() in banned:
+                continue
+            if text.lower() in {kept.lower() for kept in cleaned_terms}:
+                continue
+            cleaned_terms.append(text)
+            if len(cleaned_terms) == 5:
+                break
+        if cleaned_terms:
+            packed["related_keywords"] = cleaned_terms
+        packed["content_html"] = re.sub(
+            r"<p[^>]*>\s*The same work covers\b.*?</p>",
+            "",
+            packed.get("content_html") or "",
+            flags=re.I | re.S,
+        )
+        safe_h1 = html.escape(headline_phrase)
+        packed["content_html"] = re.sub(
+            r"(<h1\b[^>]*>).*?(</h1>)",
+            rf"\1{safe_h1}\2",
+            packed.get("content_html") or "",
+            count=1,
+            flags=re.I | re.S,
+        )
+    packed["content_html"] = re.sub(
+        r"<p[^>]*>\s*The same work covers\b.*?</p>",
+        "",
+        packed.get("content_html") or "",
+        flags=re.I | re.S,
+    )
     return packed
 
 async def _save_draft(session: AsyncSession, packed: dict, owner_email: str = "") -> str:
-    if _is_short_backup(packed.get("content_html") or "") or _is_length_template(packed.get("content_html") or ""):
-        raise RuntimeError("The writer is busy. Generate this post again.")
-    slug, existing, owner = await claim_slug(session, _slug(packed.get("slug") or ""), owner_email)
+    if (
+        _is_thin_article(packed.get("content_html") or "")
+        or _is_short_backup(packed.get("content_html") or "")
+        or _is_length_template(packed.get("content_html") or "")
+    ):
+        raise RuntimeError("The writer returned a short draft. Generate this post again.")
+    slug, existing, owner = await claim_slug(
+        session, _slug(packed.get("slug") or ""), owner_email, reject_foreign=True,
+    )
     payload = dict(packed)
     payload["slug"] = slug
     payload["content_type"] = "blog"
@@ -2748,20 +3048,33 @@ async def generate_blog(
     keyword = re.sub(r"\s+", " ", req.keyword).strip()
     if len(keyword) < 2:
         raise HTTPException(status_code=422, detail="Enter a keyword.")
+    focus_phrase, headline_phrase, _extra = _split_plus_keyword(keyword)
+    guess = _slug(headline_phrase) if headline_phrase else _slug(keyword)
+    existing_row = (
+        await session.execute(select(PageRecord).where(PageRecord.slug == guess))
+    ).scalar_one_or_none()
+    if existing_row is not None and isinstance(existing_row.seo_block, dict) and existing_row.seo_block.get("content_html"):
+        saved = dict(existing_row.seo_block)
+        saved["slug"] = existing_row.slug
+        saved["city"] = existing_row.city or saved.get("city") or ""
+        saved["state"] = existing_row.state or saved.get("state") or ""
+        saved["existing"] = True
+        return saved
     length = "long" if req.keyword_length.strip().lower() == "long" else "short"
     brand = await _resolve_batch_brand(request, session, user, req.brand.strip())
     brand = _brand_key(brand)
     btn_url = req.button_url.strip() or ("https://www.fragranzy.com" if brand == "fragranzy" else "")
     btn_label = req.button_label.strip() or ("Explore at Fragranzy" if brand == "fragranzy" else "")
     try:
-        return await _generate(
-            keyword,
-            btn_label,
-            btn_url,
-            req.word_count,
-            keyword_length=length,
-            brand=brand,
-        )
+        async with _WRITE_GATE:
+            return await _generate(
+                keyword,
+                btn_label,
+                btn_url,
+                req.word_count,
+                keyword_length=length,
+                brand=brand,
+            )
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -2791,6 +3104,7 @@ async def generate_blog_batch(
                 "state": code or state_name,
                 "state_name": state_name,
                 "county": item.county,
+                "slug": (item.slug or "").strip().strip("/"),
             })
         picks = picks or [CountyPick(name=places[0]["county"] or "County", state=places[0]["state_name"] or places[0]["state"] or "US")]
     elif not picks:
@@ -2813,9 +3127,8 @@ async def generate_blog_batch(
                 break
     if not places:
         raise HTTPException(status_code=422, detail="No cities were found for those counties.")
-    # One city at a time — parallel Groq calls burn the free OTPM budget and
-    # force the canned template (identical "Discover expert…" posts).
-    sem = asyncio.Semaphore(1)
+    # The shared write gate allows two cities at a time across both logins.
+    sem = asyncio.Semaphore(2)
     created = []
     failed = []
     used_slugs: set[str] = set()
@@ -2836,8 +3149,20 @@ async def generate_blog_batch(
             return _strip_location_from_keyword(base) or base
         return f"{base} in {place['city']}, {place['state_name']}"
 
-    def _city_slug(city: str, index: int = 0, angle: str = "") -> str:
-        stem = _slug(_strip_location_from_keyword(keyword)) or "post"
+    def _city_slug(city: str, index: int = 0, angle: str = "", state_name: str = "") -> str:
+        focus, headline, _extra = _split_plus_keyword(keyword)
+        if headline and not _is_fragranzy(batch_brand):
+            titled = re.sub(r"\s+", " ", headline).strip(" ,.")
+            if city and city.lower() not in titled.lower():
+                titled = f"{titled} in {city}" + (f", {state_name}" if state_name else "")
+            slug = _slug(titled)
+            if slug not in used_slugs:
+                return slug
+            extra = 2
+            while f"{slug}-{extra}" in used_slugs:
+                extra += 1
+            return f"{slug}-{extra}"
+        stem = _slug(_strip_location_from_keyword(focus or keyword)) or "post"
         if _is_fragranzy(batch_brand):
             slug = stem if index == 0 and not angle else f"{stem}-{_slug(angle)}".rstrip("-")
         else:
@@ -2861,16 +3186,18 @@ async def generate_blog_batch(
         for _attempt in range(2):
             try:
                 async with sem:
-                    return await _generate(
-                        topic,
-                        button_label=btn_label,
-                        button_url=btn_url,
-                        word_count=req.word_count,
-                        strict=False,
-                        brand=batch_brand,
-                        variation_hint=angle,
-                        proof_salt=proof_salt,
-                    )
+                    async with _WRITE_GATE:
+                        return await _generate(
+                            topic,
+                            button_label=btn_label,
+                            button_url=btn_url,
+                            word_count=req.word_count,
+                            # DeepSeek paid path must stay strict so canned drafts never ship.
+                            strict=_deepseek_ready(),
+                            brand=batch_brand,
+                            variation_hint=angle,
+                            proof_salt=proof_salt,
+                        )
             except Exception as exc:
                 last_error = exc
                 print(f"[blog] batch writer failed for {place.get('city')}: {exc}")
@@ -2879,7 +3206,38 @@ async def generate_blog_batch(
     for index, place in enumerate(places):
         city = place["city"]
         angle = _FRAGRANZY_ANGLES[index % len(_FRAGRANZY_ANGLES)] if _is_fragranzy(batch_brand) and len(places) > 1 else ""
-        slug = _city_slug(city, index, angle)
+        slug = (place.get("slug") or "").strip() or _city_slug(city, index, angle, place.get("state_name") or "")
+        existing_row = (
+            await session.execute(select(PageRecord).where(PageRecord.slug == slug))
+        ).scalar_one_or_none()
+        if existing_row is not None:
+            block = existing_row.seo_block if isinstance(existing_row.seo_block, dict) else {}
+            created.append({
+                "city": city,
+                "state": place.get("state_name") or place.get("state") or existing_row.state or "",
+                "county": place.get("county") or "",
+                "slug": existing_row.slug,
+                "title": block.get("title") or city,
+                "seo_title": block.get("seo_title") or "",
+                "meta_description": block.get("meta_description") or "",
+                "content_html": block.get("content_html") or "",
+                "word_count": block.get("word_count") or 0,
+                "keyword": block.get("keyword") or keyword,
+                "primary_keyword": block.get("primary_keyword") or "",
+                "detected_industry": block.get("detected_industry") or "",
+                "detected_audience": block.get("detected_audience") or "",
+                "search_intent": block.get("search_intent") or "",
+                "related_keywords": block.get("related_keywords") or block.get("secondary_keywords") or [],
+                "focus_keyword": block.get("focus_keyword") or block.get("primary_keyword") or "",
+                "image_url": block.get("image_url") or "",
+                "image_alt": block.get("image_alt") or "",
+                "public_url": block.get("public_url") or "",
+                "publish_status": block.get("publish_status") or "",
+                "_published_at": block.get("_published_at") or "",
+                "existing": True,
+            })
+            used_slugs.add(existing_row.slug)
+            continue
         try:
             packed = await write_place(place, index, slug_hint=slug)
         except Exception as exc:
@@ -2921,21 +3279,62 @@ async def generate_blog_batch(
                 f"{city_keyword}|{slug}|{index}",
             )
         saved = ""
-        for attempt in range(2):
+        listed = False
+        for attempt in range(6):
             try:
-                async with session.begin_nested():
-                    saved = await _save_draft(session, packed, getattr(user, "email", "") or "")
-                await session.commit()
+                async with _SAVE_GATE:
+                    async with session.begin_nested():
+                        saved = await _save_draft(session, packed, getattr(user, "email", "") or "")
+                    await session.commit()
+                break
+            except SlugAlreadyUsed as exc:
+                await session.rollback()
+                existing_row = (
+                    await session.execute(select(PageRecord).where(PageRecord.slug == exc.slug))
+                ).scalar_one_or_none()
+                existing_block = existing_row.seo_block if existing_row and isinstance(existing_row.seo_block, dict) else {}
+                print(f"[blog] slug already used for {city}: {exc}")
+                created.append({
+                    "city": city,
+                    "state": place.get("state_name") or place.get("state") or "",
+                    "county": place.get("county") or "",
+                    "slug": exc.slug,
+                    "title": existing_block.get("title") or packed.get("title") or city,
+                    "seo_title": existing_block.get("seo_title") or packed.get("seo_title") or "",
+                    "meta_description": existing_block.get("meta_description") or packed.get("meta_description") or "",
+                    "content_html": existing_block.get("content_html") or "",
+                    "word_count": existing_block.get("word_count") or 0,
+                    "keyword": existing_block.get("keyword") or packed.get("keyword") or keyword,
+                    "primary_keyword": existing_block.get("primary_keyword") or packed.get("primary_keyword") or "",
+                    "detected_industry": existing_block.get("detected_industry") or "",
+                    "detected_audience": existing_block.get("detected_audience") or "",
+                    "search_intent": existing_block.get("search_intent") or "",
+                    "related_keywords": existing_block.get("related_keywords") or existing_block.get("secondary_keywords") or [],
+                    "focus_keyword": existing_block.get("focus_keyword") or existing_block.get("primary_keyword") or "",
+                    "image_url": existing_block.get("image_url") or "",
+                    "image_alt": existing_block.get("image_alt") or "",
+                    "public_url": existing_block.get("public_url") or "",
+                    "publish_status": existing_block.get("publish_status") or "",
+                    "_published_at": existing_block.get("_published_at") or "",
+                    "existing": True,
+                })
+                saved = exc.slug
+                listed = True
                 break
             except Exception as exc:
                 print(f"[blog] batch save failed for {city}: {exc}")
                 await session.rollback()
+                saved = ""
+                if "locked" in str(exc).lower() and attempt < 5:
+                    await asyncio.sleep(0.4 * (attempt + 1))
+                    continue
                 slug = _city_slug(f"{city}-{attempt + 2}")
                 used_slugs.add(slug)
                 packed["slug"] = slug
-                saved = ""
         if not saved:
             failed.append({"city": city, "error": "This city could not be saved."})
+            continue
+        if listed:
             continue
         created.append({
             "city": city,
@@ -2988,9 +3387,18 @@ async def save_blog_draft(
     session: AsyncSession = Depends(get_session),
     user=Depends(get_optional_user),
 ):
-    if _is_short_backup(req.content_html or "") or _is_length_template(req.content_html or ""):
-        raise HTTPException(status_code=422, detail="The writer is busy. Generate this post again.")
-    slug, existing, owner = await claim_slug(session, _slug(req.slug), getattr(user, "email", "") or "")
+    if (
+        _is_thin_article(req.content_html or "")
+        or _is_short_backup(req.content_html or "")
+        or _is_length_template(req.content_html or "")
+    ):
+        raise HTTPException(status_code=422, detail="This draft is too short. Generate it again.")
+    try:
+        slug, existing, owner = await claim_slug(
+            session, _slug(req.slug), getattr(user, "email", "") or "", reject_foreign=True, update_existing=True,
+        )
+    except SlugAlreadyUsed as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     block = dict(existing.seo_block or {}) if existing and isinstance(existing.seo_block, dict) else {}
     cleaned_html = _dedupe_repeated_opening(req.content_html or "")
     draft_brand = (req.brand or block.get("_brand") or "").strip().lower()

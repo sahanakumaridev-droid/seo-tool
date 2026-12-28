@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { tokenExpired, logoutSession } from './api'
+import { tokenExpired, logoutSession, hasValidSession, mpGetMe } from './api'
 import { useState, useEffect } from 'react'
 import Sidebar from './components/Sidebar'
 import Topbar from './components/Topbar'
@@ -49,10 +49,9 @@ import ProfessionalsPage from './pages/ProfessionalsPage'
 import MessagesPage from './pages/MessagesPage'
 import CreditsPage from './pages/CreditsPage'
 import AdminPage from './pages/AdminPage'
+import TrackingPage from './pages/TrackingPage'
 import ShopifyShell from './components/ShopifyShell'
 import { applyZeorbitEnvironment } from './utils/appEnvironment'
-import { hasValidSession } from './api'
-
 function useAuth() {
   const [authed, setAuthed] = useState(() => {
     const token = localStorage.getItem('access_token') || localStorage.getItem('mp_token')
@@ -145,7 +144,26 @@ function HomeGate({ authed, onLogout }) {
 export default function App() {
   const { authed, login, logout } = useAuth()
 
+  useEffect(() => {
+    if (!authed) return undefined
+    const ping = () => {
+      if (!hasValidSession()) return
+      mpGetMe().catch(() => {})
+    }
+    ping()
+    const id = setInterval(ping, 30000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') ping()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [authed])
+
   return (
+    <>
     <Routes>
       {/* Premium Dashboard - Full screen, no sidebar */}
       <Route path="/premium" element={<PremiumDashboard />} />
@@ -390,6 +408,13 @@ export default function App() {
           <DashboardLayout onLogout={logout}><CreditsPage /></DashboardLayout>
         </RequireAuth>
       } />
+      <Route path="/tracking" element={
+        <RequireAuth authed={authed}>
+          <RequireAdmin>
+            <DashboardLayout onLogout={logout}><TrackingPage /></DashboardLayout>
+          </RequireAdmin>
+        </RequireAuth>
+      } />
       <Route path="/admin" element={
         <RequireAuth authed={authed}>
           {(() => {
@@ -404,5 +429,6 @@ export default function App() {
       {/* Catch-all → landing */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }

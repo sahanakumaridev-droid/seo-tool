@@ -486,6 +486,15 @@ export default function RevampHeader() {
     }
   }, [openMenu, utilityOpen])
 
+  const [heroTop, setHeroTop] = useState(() => document.body.classList.contains('zh-hero-top'))
+  useEffect(() => {
+    const sync = () => setHeroTop(document.body.classList.contains('zh-hero-top'))
+    sync()
+    const obs = new MutationObserver(sync)
+    obs.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+    return () => obs.disconnect()
+  }, [])
+
   const toggleMenu = (label) => {
     setUtilityOpen(null)
     setOpenMenu((current) => (current === label ? null : label))
@@ -507,12 +516,12 @@ export default function RevampHeader() {
     if (id) window.setTimeout(() => scrollToHashId(id), 40)
   }
 
-  // Always light chrome so the logo stays readable over the dark full-bleed hero video.
+  // Hero top: frosted white menu bar so dark logo stays readable.
   const onDark = false
   const headerClass = [
     'zo-site-header',
     'zo-host-header',
-    'is-scrolled',
+    heroTop ? 'is-top zh-nav-frost' : 'is-scrolled',
     open ? 'is-menu-open' : '',
     openMenu ? 'is-mega-open' : '',
   ]

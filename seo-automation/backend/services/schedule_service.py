@@ -29,6 +29,8 @@ def _parse_when(value: str | None) -> datetime | None:
 
 
 async def publish_due_pages(session: AsyncSession) -> int:
+    """Scheduled auto-publish is off. A post goes live only from the Publish button."""
+    return 0
     from services.publish_pipeline import track_public_publish, maybe_auto_create_ads
     from models.schemas import SEOBlock
 

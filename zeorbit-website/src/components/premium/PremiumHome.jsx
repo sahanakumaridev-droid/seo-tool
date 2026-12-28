@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
+  Bot,
+  Box,
   CalendarDays,
   Car,
   Cog,
@@ -14,8 +16,10 @@ import {
   HeartPulse,
   Home,
   Hotel,
+  Lightbulb,
   LineChart,
   MapPin,
+  MessageSquare,
   MessagesSquare,
   Music,
   Phone,
@@ -25,6 +29,8 @@ import {
   ShieldPlus,
   Smile,
   ShoppingBag,
+  Sparkles,
+  Users,
   UtensilsCrossed,
   Warehouse,
 } from 'lucide-react'
@@ -48,6 +54,16 @@ import './home-revamp.css'
 
 const PremiumGoogleReviews = lazy(() => import('./PremiumGoogleReviews'))
 const SiteContactFinale = lazy(() => import('./SiteContactFinale'))
+
+const AI_HOME_ICONS = {
+  'ai-agents': { Icon: Users, tone: 'violet' },
+  'custom-ai-development': { Icon: Cpu, tone: 'blue' },
+  'ai-chatbots': { Icon: MessageSquare, tone: 'teal' },
+  'ai-automation': { Icon: Cog, tone: 'amber' },
+  'generative-ai': { Icon: Lightbulb, tone: 'violet' },
+  'llm-solutions': { Icon: Box, tone: 'blue' },
+  default: { Icon: Bot, tone: 'blue' },
+}
 
 const INDUSTRY_ICONS = {
   UtensilsCrossed,
@@ -269,99 +285,6 @@ function ServiceStrip({ item }) {
   )
 }
 
-const SELECTED_PROJECTS = [
-  {
-    num: '01',
-    title: 'Mobile Products',
-    copy: 'Native and cross-platform apps with real backends, clean UX, and App Store-ready delivery.',
-    href: '/portfolio#port-apps',
-    image: '/showcase/edits/mobile-products.png',
-    tone: 'blue',
-    tags: ['iOS', 'Android', 'Cross-platform'],
-  },
-  {
-    num: '02',
-    title: 'eCommerce Stores',
-    copy: 'Shopping experiences that convert — with beautiful design, secure checkout, and scalable infrastructure.',
-    href: '/portfolio#port-ecommerce',
-    image: '/showcase/pro/commerce-storefront.webp',
-    tone: 'sand',
-    tags: ['Shopify', 'WooCommerce', 'Payments'],
-  },
-  {
-    num: '03',
-    title: 'Performance Marketing',
-    copy: 'Technical SEO, paid media, and analytics platforms that show what is working — so you can scale faster.',
-    href: '/seo-ppc',
-    image: '/showcase/edits/performance-marketing.png',
-    tone: 'mint',
-    tags: ['SEO', 'Ads', 'Analytics'],
-  },
-  {
-    num: '04',
-    title: 'Premium Websites',
-    copy: 'High-converting websites with clear structure, fast load times, and SEO built in from day one.',
-    href: '/portfolio#port-websites',
-    image: '/showcase/hero-mac-ipad-product.webp',
-    tone: 'lilac',
-    tags: ['WordPress', 'Custom Web', 'Enterprise'],
-  },
-]
-
-function SelectedProjects() {
-  const scroller = useRef(null)
-  const [atStart, setAtStart] = useState(true)
-  const [atEnd, setAtEnd] = useState(false)
-
-  const sync = () => {
-    const el = scroller.current
-    if (!el) return
-    setAtStart(el.scrollLeft < 8)
-    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 8)
-  }
-
-  useEffect(() => { sync() }, [])
-
-  const move = (dir) => {
-    const el = scroller.current
-    if (!el) return
-    const card = el.querySelector('.cz-selected-card')
-    const step = card ? card.getBoundingClientRect().width + 16 : 360
-    el.scrollBy({ left: dir * step, behavior: 'smooth' })
-  }
-
-  return (
-    <section className="cz-selected" aria-label="Client work">
-      <div className="cz-selected-head">
-        <div>
-          <p>Client work</p>
-          <h2>Selected<br /><span>Projects</span></h2>
-        </div>
-        <p className="cz-selected-lead">Real ideas. Real products. From web platforms to mobile apps and eCommerce, here are some of the solutions we have built for our clients.</p>
-        <div className="cz-selected-nav">
-          <button type="button" aria-label="Previous projects" disabled={atStart} onClick={() => move(-1)}>←</button>
-          <button type="button" className="is-next" aria-label="Next projects" disabled={atEnd} onClick={() => move(1)}>→</button>
-          <Link to="/portfolio">View all projects <ArrowRight size={16} /></Link>
-        </div>
-      </div>
-      <div className="cz-selected-row" ref={scroller} onScroll={sync}>
-        {SELECTED_PROJECTS.map((item) => (
-          <article key={item.num} className={`cz-selected-card is-${item.tone}`}>
-            <span className="cz-selected-num">{item.num}</span>
-            <h3>{item.title}</h3>
-            <p>{item.copy}</p>
-            <Link to={item.href}>View case study <ArrowRight size={15} /></Link>
-            <img src={item.image} alt="" />
-            <ul>
-              {item.tags.map((tag) => <li key={tag}>{tag}</li>)}
-            </ul>
-          </article>
-        ))}
-      </div>
-    </section>
-  )
-}
-
 function IndustriesExplorer() {
   const items = INDUSTRIES.items
 
@@ -412,32 +335,84 @@ export default function PremiumHome() {
       <HomeServices />
       <section className="zh-ai-home" aria-label="Custom AI Systems">
         <div className="zh-shell">
-          <p className="zh-kicker">Custom AI Systems</p>
-          <div className="zh-services-head">
-            <div>
-              <h2>Software that finishes the work — websites, apps, SEO, and AI.</h2>
+          <div className="zh-ai-home-hero">
+            <div className="zh-ai-home-copy">
+              <p className="zh-ai-badge">
+                <Sparkles size={14} aria-hidden />
+                Custom AI Systems
+              </p>
+              <h2>
+                Software that finishes
+                <br />
+                the work
+                <br />
+                <span>websites, apps, SEO, and&nbsp;AI.</span>
+              </h2>
               <p className="zh-lead">
                 ZeOrbit builds traditional products and custom AI systems: agents, assistants, RAG, and
                 automation that return a finished result inside the tools your team already uses.
               </p>
-            </div>
-            <Link to="/custom-ai-systems">Explore Custom AI Systems <ArrowRight size={16} /></Link>
-          </div>
-          <div className="zh-ai-home-grid">
-            {AI_SERVICES.slice(0, 6).map((item) => (
-              <Link key={item.slug} to={`/custom-ai-systems/${item.slug}`} className="zh-ai-home-card">
-                <strong>{item.label}</strong>
-                <span>{item.summary}</span>
+              <Link className="zh-ai-explore" to="/custom-ai-systems">
+                Explore Custom AI Systems <ArrowRight size={16} />
               </Link>
-            ))}
+            </div>
+            <div className="zh-ai-home-visual" aria-hidden="true">
+              <img
+                src="/showcase/custom-ai-android.png"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              <span className="zh-ai-tag zh-ai-tag--agents">
+                <Users size={14} strokeWidth={2} />
+                Agents
+              </span>
+              <span className="zh-ai-tag zh-ai-tag--chat">
+                <MessageSquare size={14} strokeWidth={2} />
+                Chatbots
+              </span>
+              <span className="zh-ai-tag zh-ai-tag--code">
+                <Cpu size={14} strokeWidth={2} />
+                {'</>'} Build
+              </span>
+              <span className="zh-ai-tag zh-ai-tag--auto">
+                <Cog size={14} strokeWidth={2} />
+                Automation
+              </span>
+              <span className="zh-ai-tag zh-ai-tag--llm">
+                <Sparkles size={14} strokeWidth={2} />
+                LLM
+              </span>
+            </div>
+          </div>
+
+          <div className="zh-ai-home-grid">
+            {AI_SERVICES.slice(0, 6).map((item) => {
+              const meta = AI_HOME_ICONS[item.slug] || AI_HOME_ICONS.default
+              const Icon = meta.Icon
+              return (
+                <Link
+                  key={item.slug}
+                  to={`/custom-ai-systems/${item.slug}`}
+                  className={`zh-ai-home-card is-${meta.tone}`}
+                >
+                  <span className="zh-ai-home-icon" aria-hidden="true">
+                    <Icon size={20} strokeWidth={1.9} />
+                  </span>
+                  <strong>{item.label}</strong>
+                  <span>{item.summary}</span>
+                  <span className="zh-ai-home-go" aria-hidden="true">
+                    <ArrowRight size={16} />
+                  </span>
+                </Link>
+              )
+            })}
           </div>
         </div>
       </section>
       <HomeWork />
       <HomeWhy />
       <HomeLogos />
-
-      <SelectedProjects />
 
       {/* 6. INDUSTRIES */}
       <section id="industries" className="cz-industries" aria-label="Industries we serve">

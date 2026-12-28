@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Search, Newspaper, TrendingUp, BarChart2,
   HelpCircle, Share2, Users, Shield,
   UserPlus, Target, ChevronDown, Megaphone, ScanSearch, Plug, Rocket, Globe2, Building2, Server,
-  Trophy, Bot, Hand, LineChart, Rss, ShoppingBag, MapPin, ArrowLeftRight,
+  Trophy, Bot, Hand, LineChart, Rss, ShoppingBag, MapPin, ArrowLeftRight, CalendarDays,
 } from 'lucide-react'
 import Logo from './Logo'
 import WorkspaceSwitcher from './WorkspaceSwitcher'
@@ -62,12 +62,15 @@ function NavItem({ to, icon: Icon, label, end }) {
   const location = useLocation()
   const contentHome = to === '/content' && (location.pathname === '/' || location.pathname === '/landing' || location.pathname === '/revamp-preview')
   const writeRoute = to === '/write' || to === '/shopify' || to.includes('publish=shopify')
-  const active = writeRoute ? writeNavActive(to, location) : false
+  const queryRoute = to.includes('?')
+  const active = writeRoute
+    ? writeNavActive(to, location)
+    : queryRoute && `${location.pathname}${location.search}` === to
   return (
     <NavLink
       to={to}
       end={end}
-      className={({ isActive }) => ((writeRoute ? active : (isActive || contentHome)) ? 'nav-active' : 'nav-inactive')}
+      className={({ isActive }) => ((writeRoute || queryRoute ? active : (isActive || contentHome)) ? 'nav-active' : 'nav-inactive')}
       style={{
         display: 'flex', alignItems: 'center', gap: 8,
         padding: '7px 10px',
@@ -134,13 +137,13 @@ export default function Sidebar({ open = false, environment = 'zeorbit' }) {
             {CRM_NAV.map((item) => <NavItem key={item.to} {...item} />)}
 
             <div className="sidebar-section">SEO</div>
-            {SEO_NAV.map((item) => <NavItem key={item.to} {...item} />)}
-
-            <div className="sidebar-section">Content Automation</div>
-            {CONTENT_AUTOMATION_NAV.map((item) => <NavItem key={item.to} {...item} />)}
+            {SEO_NAV.slice(0, 3).map((item) => <NavItem key={item.to} {...item} />)}
 
             {admin ? (
               <>
+                <div className="sidebar-section">Tracking</div>
+                <NavItem to="/tracking?member=admin" icon={CalendarDays} label="Admin" />
+                <NavItem to="/tracking?member=srinithi" icon={CalendarDays} label="Srinithi" />
                 <div className="sidebar-section">Admin</div>
                 <NavItem to="/gbp-studio" icon={MapPin} label="Google Business" />
                 <NavItem to="/custom-plugin" icon={Server} label="Publish servers" />
@@ -148,6 +151,11 @@ export default function Sidebar({ open = false, environment = 'zeorbit' }) {
                 <NavItem to="/admin" icon={Shield} label="Admin Panel" />
               </>
             ) : null}
+
+            {SEO_NAV.slice(3).map((item) => <NavItem key={item.to} {...item} />)}
+
+            <div className="sidebar-section">Content Automation</div>
+            {CONTENT_AUTOMATION_NAV.map((item) => <NavItem key={item.to} {...item} />)}
           </>
         )}
       </nav>

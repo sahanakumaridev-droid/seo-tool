@@ -1,0 +1,103 @@
+How to Buy / Upgrade Groq API (for ZeOrbit SEO Tool)
+====================================================
+
+Goal: Move from Groq Free tier to Developer (paid, pay-as-you-go)
+so blog generation has higher daily/minute limits and fewer "writer is busy" waits.
+
+
+WHAT YOU ARE BUYING
+-------------------
+- Groq does NOT sell a fixed "pack of API keys."
+- You upgrade the org to the Developer plan and pay for tokens you use.
+- Payment methods: credit card, US bank account, or SEPA debit.
+- No big upfront charge just to upgrade — billing starts from actual usage.
+
+
+STEP-BY-STEP
+------------
+
+1) Open Groq Console
+   https://console.groq.com/
+
+2) Sign in with the ZeOrbit Groq account
+   (the same account that owns the GROQ_API_KEY used on the SEO tool VPS)
+
+3) Go to Billing / Plans
+   Direct link:
+   https://console.groq.com/settings/billing/plans
+
+   Or: Settings → Billing → Plans
+
+4) Choose Developer plan
+   - Free = $0, low limits (what we use now)
+   - Developer = pay per token, higher limits
+
+5) Add a payment method
+   - Credit / debit card
+   - OR US bank account
+   - OR SEPA debit (if available for your region)
+
+6) Confirm upgrade
+   - Upgrade is usually immediate
+   - You are NOT charged a flat monthly fee just for upgrading
+   - You pay for tokens as they are used
+
+7) Set a spend limit (recommended)
+   In Billing settings, set a monthly spend cap / budget alert
+   so costs cannot run away during bulk generation.
+
+8) Check your new limits
+   https://console.groq.com/settings/limits
+   Confirm RPM / RPD / TPM went up after Developer upgrade.
+
+9) No SEO-tool code change needed
+   Same GROQ_API_KEY keeps working.
+   Higher limits apply automatically to that org.
+
+
+HOW BILLING WORKS (SIMPLE)
+--------------------------
+- Pay-as-you-go for tokens used.
+- Progressive small charges at first (example thresholds: $1, $10, $100…).
+- India billing addresses may use $1 → $10 → then every $100.
+- Later usage is billed on the monthly cycle.
+- Official FAQs:
+  https://console.groq.com/docs/billing-faqs
+- Pricing page:
+  https://console.groq.com/docs/pricing
+
+
+OPTIONAL: PREPAID SERVICE CREDITS
+---------------------------------
+If the console offers Service Credits, you can prepay a balance.
+Credits typically expire after 1 year if unused.
+Check Billing in console for "Credits" / prepaid options.
+
+
+AFTER UPGRADE — WHAT IMPROVES FOR SEO TOOL
+------------------------------------------
+- Higher requests/day and tokens/minute
+- Bulk city generation less likely to hit 429
+- Fewer "writer is busy" failures
+- Still shared across the whole Groq organization (all tool users)
+
+
+QUICK CHECKLIST
+---------------
+[ ] Logged into correct Groq org
+[ ] Opened Billing → Plans
+[ ] Selected Developer
+[ ] Added payment method
+[ ] Set spend limit
+[ ] Confirmed limits page shows higher caps
+[ ] Generated 2–3 test blogs in SEO tool
+
+
+SUPPORT LINKS
+-------------
+Console home:     https://console.groq.com/
+Billing plans:    https://console.groq.com/settings/billing/plans
+Org limits:       https://console.groq.com/settings/limits
+Billing FAQs:     https://console.groq.com/docs/billing-faqs
+Pricing:          https://console.groq.com/docs/pricing
+Rate limits docs: https://console.groq.com/docs/rate-limits

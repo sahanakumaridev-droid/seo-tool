@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Loader2, Copy, Download, RefreshCw, Save, FileText, Calendar, Layers, CheckCircle2, Search, MapPin, Building2, Hash, Building, Home, Sparkles, ChevronDown } from 'lucide-react'
-import { generateKeywordBlog, generateKeywordBlogBatch, getGeoAreas, getGeoCities, getGeoCounties, getGeoStates, getPage, getShopifyWriteCalendar, getShopifyWriteStats, getWriteCalendar, getWriteStats, publishToShopify, publishToWeb, saveKeywordBlog, zeorbitArticleUrl } from '../api'
+import { downloadMyUrls, generateKeywordBlog, generateKeywordBlogBatch, getGeoAreas, getGeoCities, getGeoCounties, getGeoStates, getPage, getShopifyWriteCalendar, getShopifyWriteStats, getWriteCalendar, getWriteStats, publishToShopify, publishToWeb, saveKeywordBlog, zeorbitArticleUrl } from '../api'
 import { isSrinithiMember } from '../utils/role'
 import { activeBrand, blogGenerateOptions, blogToSeoBlock } from '../utils/blogPublish'
 import { isShopifyEnvironment } from '../utils/appEnvironment'
@@ -232,7 +232,7 @@ export default function KeywordBlogPage() {
   const [batch, setBatch] = useState(() => readSavedBatch(writeChannel).batch)
   const [shownSlug, setShownSlug] = useState('')
   const emptyStats = {
-    published: 0, today: 0, yesterday: 0, published_today: 0, published_yesterday: 0,
+    published: 0, today: 0, yesterday: 0, published_today: 0, published_yesterday: 0, drafts_today: 0, drafts_yesterday: 0,
     month: 0, crawled: 0, indexed: 0, successful: 0, tool_published: 0,
   }
   const [stats, setStats] = useState(emptyStats)
@@ -292,6 +292,18 @@ export default function KeywordBlogPage() {
       })
     return () => { cancelled = true }
   }, [batch, notice, shopifyFlow])
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      const load = shopifyFlow ? getShopifyWriteStats() : getWriteStats()
+      load.then((res) => {
+        const data = res.data
+        if (shopifyFlow && data?.channel !== 'shopify') return
+        if (data) setStats(data)
+      }).catch(() => {})
+    }, 15000)
+    return () => clearInterval(id)
+  }, [shopifyFlow])
 
   useEffect(() => {
     let cancelled = false
@@ -417,6 +429,43 @@ export default function KeywordBlogPage() {
     return () => { cancelled = true }
   }, [mode, locState, locCounty, chosenCities])
 
+  async function loadExistingPosts(items, keywordValue) {
+    const loaded = []
+    for (const item of items) {
+      const slug = String(item.slug || '').replace(/^\/+|\/+$/g, '')
+      if (!slug) continue
+      try {
+        const res = await getPage(slug)
+        const block = res.data?.seo_block || {}
+        loaded.push({
+          ...block,
+          slug: res.data?.slug || slug,
+          saved_slug: res.data?.slug || slug,
+          city: block.city || res.data?.city || item.city || '',
+          state: block.state_name || item.state_name || res.data?.state || block.state || '',
+          public_url: block.public_url || res.data?.public_url || '',
+          entered_keyword: block.keyword || block.focus_keyword || keywordValue,
+          edit_now: true,
+        })
+      } catch {
+        /* leave this city out if the saved post cannot be opened */
+      }
+    }
+    return loaded
+  }
+
+  function showExisting(existing, keywordValue, written = []) {
+    const posts = [...written, ...existing]
+    if (!posts.length) {
+      setError('That post is already on the site, but it could not be opened.')
+      return
+    }
+    const nextBatch = { keyword: keywordValue, requested: posts.length, created: posts, failed: [] }
+    setBatch(nextBatch)
+    stashWritePreview({ ...posts[0], entered_keyword: posts[0].entered_keyword || keywordValue, edit_now: true }, nextBatch, writeChannel)
+    navigate(previewPath)
+  }
+
   async function generate(nextKeyword = keyword) {
     const value = nextKeyword.trim()
     if (value.length < 2) {
@@ -428,28 +477,42 @@ export default function KeywordBlogPage() {
     setNotice('')
     try {
       const res = await generateKeywordBlog(value, blogGenerateOptions({ keywordLength, wordCount: shopifyFlow ? 750 : 800 }))
-      const blog = { ...res.data, entered_keyword: value, keyword: value }
+      const blog = {
+        ...res.data,
+        entered_keyword: value,
+        keyword: res.data?.existing ? (res.data.keyword || value) : value,
+        edit_now: !!res.data?.existing,
+      }
       stashWritePreview(blog, null, writeChannel)
       navigate(previewPath)
-      if (shopifyFlow) {
+      if (shopifyFlow && !blog.existing) {
         saveKeywordBlog(blog, draftSaveOpts).catch(() => {
           setNotice('Draft save failed — use Save on preview if counts do not update.')
         })
       }
     } catch (err) {
       const detail = err.response?.data?.detail
-      setError(typeof detail === 'string' ? detail : 'The article could not be generated.')
+      const message = typeof detail === 'string' ? detail : 'The article could not be generated.'
+      if (/^Already used\b/i.test(message)) {
+        const slug = (message.match(/\(([^)]+)\)/) || [])[1] || ''
+        const existing = await loadExistingPosts([{ slug }], value)
+        setError('')
+        showExisting(existing, value)
+      } else {
+        setError(message)
+      }
     } finally {
       setBusy(false)
     }
   }
 
-  async function generateBatch() {
-    if (keyword.trim().length < 2) {
+  async function generateBatch(nextKeyword = keyword, placeOverride = null) {
+    const value = String(nextKeyword || keyword).trim()
+    if (value.length < 2) {
       setError('Enter a keyword.')
       return
     }
-    const places = [
+    const places = placeOverride || [
       ...chosenCities,
       ...chosenAreas.map((item) => ({
         label: `${item.name}, ${item.city}, ${item.state}`,
@@ -472,53 +535,83 @@ export default function KeywordBlogPage() {
     setNotice('')
     setBatch(null)
     const rows = places.map((place) => ({ city: place.city, state: 'waiting' }))
-    const created = []
-    const failed = []
+    const slots = new Array(places.length)
     setProgress({ done: 0, total: places.length, rows })
+    const finishedCount = () => slots.filter(Boolean).length
     try {
-      for (let index = 0; index < places.length; index += 1) {
+      // Two cities at a time. The server keeps the same limit for admin and Srinithi.
+      let nextIndex = 0
+      const writeCity = async (index) => {
         const place = places[index]
         rows[index] = { city: place.city, state: 'writing' }
-        setProgress({ done: created.length, total: places.length, rows: [...rows] })
+        setProgress({ done: finishedCount(), total: places.length, rows: [...rows] })
         let made = []
         let reason = 'This post was not written.'
         for (let attempt = 0; attempt < 3 && !made.length; attempt += 1) {
           try {
             const res = await generateKeywordBlogBatch({
-              keyword: keyword.trim(),
+              keyword: value,
               cities: [place],
               ...blogGenerateOptions({ wordCount: shopifyFlow ? 750 : 800 }),
             })
             made = res.data?.created || []
             reason = res.data?.failed?.[0]?.error || reason
+            if (/^Already used\b/i.test(reason)) break
           } catch (err) {
             const detail = err.response?.data?.detail
             reason = typeof detail === 'string' ? detail : reason
           }
         }
         if (made.length) {
-          if (shopifyFlow) {
+          const post = { ...made[0], edit_now: !!made[0].existing }
+          if (shopifyFlow && !post.existing) {
             try {
-              await saveKeywordBlog({ ...made[0], keyword: keyword.trim() }, draftSaveOpts)
+              await saveKeywordBlog({ ...post, keyword: keyword.trim() }, draftSaveOpts)
             } catch { /* count may lag */ }
           }
-          created.push(made[0])
+          slots[index] = { post }
           rows[index] = { city: place.city, state: 'done' }
         } else {
-          failed.push({ city: place.city, error: reason })
+          slots[index] = {
+            fail: {
+              city: place.city,
+              state: place.state,
+              state_name: place.state_name,
+              county: place.county,
+              error: reason,
+              slug: ((reason || '').match(/\(([^)]+)\)/) || [])[1] || '',
+            },
+          }
           rows[index] = { city: place.city, state: 'failed' }
         }
-        setProgress({ done: created.length, total: places.length, rows: [...rows] })
+        setProgress({ done: finishedCount(), total: places.length, rows: [...rows] })
       }
-      const batch = { keyword: keyword.trim(), requested: places.length, created, failed }
+      const worker = async () => {
+        while (nextIndex < places.length) {
+          const index = nextIndex
+          nextIndex += 1
+          await writeCity(index)
+        }
+      }
+      await Promise.all([worker(), worker()])
+      const created = slots.filter((slot) => slot?.post).map((slot) => slot.post)
+      const failed = slots.filter((slot) => slot?.fail).map((slot) => slot.fail)
+      const batch = { keyword: value, requested: places.length, created, failed }
       setBatch(batch)
+      const takenItems = failed.filter((item) => /^Already used\b/i.test(item.error || ''))
+      if (takenItems.length) {
+        const existing = await loadExistingPosts(takenItems, value)
+        setError('')
+        showExisting(existing, value, created)
+        return
+      }
       if (created.length === places.length && created[0]) {
-        stashWritePreview({ ...created[0], entered_keyword: keyword.trim() }, batch, writeChannel)
+        stashWritePreview({ ...created[0], entered_keyword: value, edit_now: !!created[0].existing }, batch, writeChannel)
         navigate(previewPath)
         return
       }
       if (created[0]) {
-        stashWritePreview({ ...created[0], entered_keyword: keyword.trim() }, batch, writeChannel)
+        stashWritePreview({ ...created[0], entered_keyword: value, edit_now: !!created[0].existing }, batch, writeChannel)
         setError(`${created.length} of ${places.length} posts were written. ${failed.map((item) => item.city).join(', ')} still need another try.`)
         navigate(previewPath)
         return
@@ -671,6 +764,15 @@ export default function KeywordBlogPage() {
             </p>
           ) : null}
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            downloadMyUrls().catch(() => setError('The URL list could not be exported.'))
+          }}
+          style={{ marginLeft: 'auto', border: '1px solid #d7d7dc', background: '#fff', borderRadius: 10, padding: '8px 12px', fontWeight: 700, cursor: 'pointer', height: 'fit-content' }}
+        >
+          Export URLs
+        </button>
       </div>
       <div className="write-stats">
         {(shopifyFlow ? [
@@ -687,6 +789,7 @@ export default function KeywordBlogPage() {
           [Calendar, 'Generated', stats?.today, stats?.today_label ? `Today, ${stats.today_label}` : 'Today'],
           [FileText, 'Published', stats?.published_yesterday, stats?.yesterday_label ? `Yesterday, ${stats.yesterday_label}` : 'Yesterday'],
           [FileText, 'Published', stats?.published_today, stats?.today_label ? `Today, ${stats.today_label}` : 'Today'],
+          [FileText, 'Drafts', stats?.drafts_today, stats?.today_label ? `Today, ${stats.today_label}` : 'Today'],
           [Calendar, stats?.month_label || 'This month', stats?.month, ''],
           [Layers, 'Crawled', stats?.crawled, ''],
           [CheckCircle2, 'Indexed', stats?.indexed, ''],
@@ -707,7 +810,7 @@ export default function KeywordBlogPage() {
           <> · Your SEO tool access started <strong>{memberSinceLabel}</strong> (US Pacific).</>
         ) : null}
         {isSrinithiMember() ? (
-          <> · <strong>Generated</strong> = drafts created; <strong>Published</strong> = live on site. Draft rows below are not errors — publish when ready.</>
+          <> · <strong>Generated</strong> includes drafts. <strong>Published</strong> is live on the site. <strong>Drafts</strong> are generated and waiting for Publish. Generated = Published + Drafts.</>
         ) : null}
       </p>
       {isSrinithiMember() && !shopifyFlow && stats?.timing ? (
@@ -940,8 +1043,12 @@ export default function KeywordBlogPage() {
             {progress ? (
               <>
                 {' · '}
-                about 3:00 left
-                {progress.rows.find((row) => row.state === 'writing') ? ` · ${progress.rows.find((row) => row.state === 'writing').city}` : ''}
+                {progress.done > 0
+                  ? `about ${clock(Math.max(1, Math.round((elapsed / progress.done) * (progress.total - progress.done))))} left`
+                  : 'two cities at a time'}
+                {progress.rows.filter((row) => row.state === 'writing').map((row) => row.city).join(', ')
+                  ? ` · ${progress.rows.filter((row) => row.state === 'writing').map((row) => row.city).join(', ')}`
+                  : ''}
               </>
             ) : (
               <>

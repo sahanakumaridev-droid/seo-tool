@@ -24,20 +24,23 @@ export function stashWritePreview(blog, batch, channel) {
   const previewKey = previewStorageKey(ch)
   const batchKey = batchStorageKey(ch)
   const payload = JSON.stringify({ blog, batch })
+  const slimBatch = batch?.created
+    ? { ...batch, created: batch.created.map(({ content_html, ...rest }) => rest) }
+    : batch
   try {
     sessionStorage.setItem(previewKey, payload)
   } catch {
-    const slim = batch?.created
-      ? { ...batch, created: batch.created.map(({ content_html, ...rest }) => rest) }
-      : batch
-    sessionStorage.setItem(previewKey, JSON.stringify({ blog, batch: slim }))
+    try {
+      sessionStorage.setItem(previewKey, JSON.stringify({ blog, batch: slimBatch }))
+    } catch {
+      /* a large batch must not fail generation */
+    }
   }
   if (batch?.created?.length) {
     try {
-      sessionStorage.setItem(batchKey, JSON.stringify({ keyword: batch.keyword || '', batch }))
+      sessionStorage.setItem(batchKey, JSON.stringify({ keyword: batch.keyword || '', batch: slimBatch }))
     } catch {
-      const slim = { ...batch, created: batch.created.map(({ content_html, ...rest }) => rest) }
-      sessionStorage.setItem(batchKey, JSON.stringify({ keyword: batch.keyword || '', batch: slim }))
+      /* keep the posts on screen even if the browser store is full */
     }
   }
 }
