@@ -146,15 +146,16 @@
 
 .zh-hero-intro-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: clamp(24px, 4vw, 44px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: clamp(32px, 5vw, 56px);
   align-items: center;
   width: 100%;
 }
 
 .zh-hero-intro-copy {
-  max-width: 34rem;
+  max-width: 36rem;
   padding-top: clamp(8px, 1.5vh, 16px);
+  padding-right: clamp(8px, 2vw, 24px);
 }
 
 .zh-hero-intro-visual {
@@ -162,7 +163,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: min(340px, 34vh);
+  min-height: min(380px, 38vh);
 }
 
 .zh-hero-intro-visual-glow {
@@ -178,7 +179,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 480px;
+  max-width: 540px;
   height: auto;
   object-fit: contain;
   border-radius: 20px;
@@ -223,7 +224,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 clamp(20px, 3vh, 28px);
+  margin: 0 0 clamp(24px, 3.5vh, 36px);
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid rgba(167, 139, 250, 0.45);
@@ -239,7 +240,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(6px, 1vh, 10px);
+  gap: clamp(10px, 1.6vh, 16px);
   margin: 0;
   max-width: min(100%, 22rem);
   font-size: clamp(32px, 4.6vw, 52px);
@@ -269,11 +270,11 @@
 }
 
 .zh-hero-intro-lead {
-  margin: clamp(18px, 2.5vh, 26px) 0 0;
+  margin: clamp(22px, 3vh, 32px) 0 0;
   max-width: 38rem;
   color: rgba(226, 232, 240, 0.88);
   font-size: clamp(16px, 1.35vw, 18px);
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .zh-hero-intro-lead span {
@@ -285,7 +286,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: clamp(24px, 3.5vh, 34px);
+  margin-top: clamp(28px, 4vh, 40px);
+  gap: 14px;
 }
 
 .zh-hero--dark-intro .zh-btn-start {
