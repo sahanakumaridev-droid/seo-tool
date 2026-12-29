@@ -105,9 +105,18 @@ header.zo-host-header.zh-nav-frost .zo-nav {
 header.zo-host-header.zh-nav-frost .zo-nav a,
 header.zo-host-header.zh-nav-frost .zo-nav-trigger {
   padding: 0 7px !important;
-  font-size: clamp(11px, 0.72vw, 13px) !important;
+  font-size: clamp(10.5px, 0.72vw, 13px) !important;
   letter-spacing: 0.02em !important;
+  text-transform: none !important;
   white-space: nowrap;
+}
+
+@media (min-width: 1280px) and (max-width: 1366px) {
+  header.zo-host-header.zh-nav-frost .zo-nav a,
+  header.zo-host-header.zh-nav-frost .zo-nav-trigger {
+    padding: 0 4px !important;
+    font-size: 10.5px !important;
+  }
 }
 
 header.zo-host-header.zh-nav-frost .zo-nav .zo-nav-tab-icon {
@@ -120,8 +129,8 @@ header.zo-host-header.zh-nav-frost .zo-nav-quote {
   font-size: 13px !important;
 }
 
-/* Collapse to drawer before tabs clip against logo / call CTA */
-@media (max-width: 1439px) {
+/* Phones & small tablets — full-screen drawer */
+@media (max-width: 1279px) {
   header.zo-host-header nav.zo-nav,
   header.zo-site-header nav.zo-nav,
   .cz-page header.zo-host-header .zo-nav,
@@ -626,12 +635,14 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
   }
 }
 
-/* Wide desktop — compact tabs; hide language switch when space is tight */
-@media (min-width: 1440px) and (max-width: 1580px) {
+/* Laptops — keep horizontal nav but tighten spacing (1366×768, 1280×800, etc.) */
+@media (min-width: 1280px) and (max-width: 1499px) {
   header.zo-host-header .zo-nav a,
   header.zo-host-header .zo-nav-trigger {
-    padding: 0 7px !important;
-    font-size: 12px !important;
+    padding: 0 5px !important;
+    font-size: 11px !important;
+    letter-spacing: 0.02em !important;
+    text-transform: none !important;
   }
 
   header.zo-host-header .zo-nav-quote {
@@ -641,6 +652,25 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
 
   header.zo-host-header .zo-util-item {
     display: none !important;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1366px) {
+  header.zo-host-header .zo-nav a,
+  header.zo-host-header .zo-nav-trigger {
+    padding: 0 4px !important;
+    font-size: 10.5px !important;
+  }
+
+  header.zo-host-header .zo-nav-quote {
+    padding: 0 8px;
+    font-size: 11px;
+  }
+
+  header.zo-host-header .zo-nav-quote {
+    max-width: 11.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
