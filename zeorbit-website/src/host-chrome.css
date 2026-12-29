@@ -979,6 +979,40 @@
   }
 }
 
+@media (min-width: 1440px) {
+  .zo-host-bar-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .zo-host-header .zo-brand {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .zo-host-header .zo-nav {
+    grid-column: 2;
+    justify-content: center;
+    justify-self: stretch;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .zo-host-header .zo-host-actions {
+    grid-column: 3;
+    justify-self: end;
+    flex-shrink: 0;
+  }
+
+  .zo-host-header .zo-nav a,
+  .zo-host-header .zo-nav-trigger {
+    white-space: nowrap;
+  }
+}
+
 @media (max-width: 1680px) {
   .zo-host-header .zo-nav {
     gap: 0;
@@ -1006,7 +1040,7 @@
   }
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1439px) {
   .zo-host-header .zo-topbar-inner {
     justify-content: space-between;
   }
@@ -1494,6 +1528,13 @@
   object-fit: contain;
 }
 
+@media (max-width: 1439px) {
+  /* Language toggle only fits beside desktop mega-nav; drawer layout uses flags inside menu. */
+  .zo-host-header .zo-util-item {
+    display: none;
+  }
+}
+
 @media (max-width: 900px) {
   .zo-nav-quote {
     background: #1c305c;
@@ -1506,11 +1547,6 @@
     fill: #fff !important;
     stroke: #fff !important;
     color: #fff !important;
-  }
-
-  /* The flag switcher overlaps the logo once the phone pill is in the bar. */
-  .zo-host-header .zo-util-item {
-    display: none;
   }
 
   .zo-host-header .zo-logo {

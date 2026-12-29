@@ -91,20 +91,23 @@ header.zo-host-header.zh-nav-frost .zo-mobile-toggle svg {
 }
 
 header.zo-host-header.zh-nav-frost .zo-host-bar-inner {
-  gap: 8px !important;
+  gap: 10px !important;
 }
 
 header.zo-host-header.zh-nav-frost .zo-nav {
   gap: 0 !important;
-  justify-content: flex-start !important;
-  overflow: hidden;
+  justify-content: center !important;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
 }
 
 header.zo-host-header.zh-nav-frost .zo-nav a,
 header.zo-host-header.zh-nav-frost .zo-nav-trigger {
-  padding: 0 6px !important;
-  font-size: 11.5px !important;
-  letter-spacing: 0.015em !important;
+  padding: 0 7px !important;
+  font-size: clamp(11px, 0.72vw, 13px) !important;
+  letter-spacing: 0.02em !important;
+  white-space: nowrap;
 }
 
 header.zo-host-header.zh-nav-frost .zo-nav .zo-nav-tab-icon {
@@ -117,8 +120,8 @@ header.zo-host-header.zh-nav-frost .zo-nav-quote {
   font-size: 13px !important;
 }
 
-/* Mobile: never show desktop mega-nav over the logo / hamburger */
-@media (max-width: 1280px) {
+/* Collapse to drawer before tabs clip against logo / call CTA */
+@media (max-width: 1439px) {
   header.zo-host-header nav.zo-nav,
   header.zo-site-header nav.zo-nav,
   .cz-page header.zo-host-header .zo-nav,
@@ -623,11 +626,11 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
   }
 }
 
-/* Keep every primary nav label visible; collapse to the drawer before items clip. */
-@media (min-width: 1361px) and (max-width: 1540px) {
+/* Wide desktop — compact tabs; hide language switch when space is tight */
+@media (min-width: 1440px) and (max-width: 1580px) {
   header.zo-host-header .zo-nav a,
   header.zo-host-header .zo-nav-trigger {
-    padding: 0 6px !important;
+    padding: 0 7px !important;
     font-size: 12px !important;
   }
 
@@ -635,19 +638,9 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
     padding: 0 10px;
     font-size: 12px;
   }
-}
 
-@media (max-width: 1280px) {
-  header.zo-host-header nav.zo-nav,
-  header.zo-site-header nav.zo-nav,
-  .cz-page header.zo-host-header .zo-nav,
-  .zo-host-header .zo-nav {
+  header.zo-host-header .zo-util-item {
     display: none !important;
-  }
-
-  header.zo-host-header .zo-mobile-toggle,
-  .zo-host-header .zo-mobile-toggle {
-    display: inline-flex !important;
   }
 }
 
