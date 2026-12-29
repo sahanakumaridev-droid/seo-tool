@@ -215,11 +215,7 @@ export default function PremiumGoogleReviews() {
               <Face key={r.author} review={r} />
             ))}
           </div>
-          <p className="cz-gr-note">
-            {live
-              ? 'Latest Google reviews'
-              : 'Published Google reviews. Live latest reviews need a Google Places API key.'}
-          </p>
+          {live ? <p className="cz-gr-note">Latest Google reviews</p> : null}
         </header>
 
         <div
