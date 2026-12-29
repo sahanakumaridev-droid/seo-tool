@@ -159,14 +159,6 @@ export function HomeHero() {
   return (
     <section className="zh-hero zh-hero--dark-intro" aria-label="Introduction">
       <div className="zh-shell zh-hero-intro-shell">
-        <div className="zh-hero-intro-tiles" aria-label="Core services">
-          {MOBILE_STRIP.map(([label, Icon]) => (
-            <span key={label}>
-              <Icon size={16} strokeWidth={1.8} aria-hidden />
-              {label}
-            </span>
-          ))}
-        </div>
         <div className="zh-hero-intro-grid">
         <div className="zh-hero-intro-copy">
           <p className="zh-hero-badge">
@@ -203,6 +195,14 @@ export function HomeHero() {
             fetchPriority="high"
           />
         </div>
+        </div>
+        <div className="zh-hero-intro-tiles" aria-label="Core services">
+          {MOBILE_STRIP.map(([label, Icon]) => (
+            <span key={label}>
+              <Icon size={16} strokeWidth={1.8} aria-hidden />
+              {label}
+            </span>
+          ))}
         </div>
       </div>
       <a className="zh-hero-scroll-cue" href="#home-services" aria-label="Scroll to services section">

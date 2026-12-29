@@ -31,10 +31,10 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   min-height: min(100dvh, 920px);
   min-height: min(100svh, 920px);
-  padding: calc(120px + env(safe-area-inset-top, 0px)) 0 64px;
+  padding: calc(120px + env(safe-area-inset-top, 0px)) 0 52px;
   scroll-snap-align: start;
   color: #fff;
   background:
@@ -60,10 +60,14 @@
   position: relative;
   z-index: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: clamp(16px, 2.5vh, 24px);
+  gap: clamp(20px, 3vh, 28px);
+  justify-content: center;
   width: 100%;
-  padding-top: clamp(8px, 1.5vh, 18px);
+  min-height: 0;
+  padding-top: clamp(4px, 1vh, 12px);
+  padding-bottom: 36px;
 }
 
 .zh-hero-intro-grid {
@@ -110,7 +114,7 @@
 .zh-hero-scroll-cue {
   position: absolute;
   left: 50%;
-  bottom: max(20px, env(safe-area-inset-bottom));
+  bottom: max(8px, env(safe-area-inset-bottom));
   z-index: 2;
   transform: translateX(-50%);
   display: inline-flex;
@@ -217,7 +221,9 @@
   flex-wrap: wrap;
   gap: 10px;
   margin: 0;
-  padding: 4px 0 2px;
+  margin-top: auto;
+  padding: clamp(12px, 2vh, 20px) 0 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .zh-hero-intro-tiles span {
