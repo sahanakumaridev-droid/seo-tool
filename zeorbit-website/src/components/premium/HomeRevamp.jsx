@@ -181,19 +181,16 @@ export function HomeHero() {
 
       <div className="zh-hero-inner">
         <div className="zh-hero-copy">
-          <p className="zh-eyebrow">Your Digital Growth Partner</p>
+          <p className="zh-eyebrow">Built on Experience. Driven by Innovation.</p>
           <h1 className="zh-hero-h1">
-            <span className="zh-hero-title-row">
-              <img className="zh-hero-ai-mark" src="/showcase/hero-ai-neon.png" alt="AI" />
-              <span className="zh-hero-powered">Powered</span>
-            </span>
             <span className="zh-hero-line">
-              <span className="zh-hero-digital">Digital</span>{' '}
-              <span className="zh-hero-h1-accent">Excellence</span>
+              Connecting Businesses to{' '}
+              <span className="zh-hero-h1-accent">What&apos;s Next.</span>
             </span>
           </h1>
           <p className="zh-lead">
-            Websites, Mobile Apps, SEO &amp; More — Built for <span>Tomorrow</span>.
+            Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
+            <span>reality</span>.
           </p>
           <div className="zh-actions">
             <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>

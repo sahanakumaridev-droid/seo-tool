@@ -108,9 +108,11 @@
   color: #ff6b5c !important;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  white-space: nowrap;
+  white-space: normal;
+  max-width: 36rem;
+  line-height: 1.45;
 }
 
 .cz-page .zh-hero--premium .zh-eyebrow::before {
@@ -130,7 +132,7 @@
   align-items: flex-start;
   gap: 10px;
   margin: 0;
-  font-size: clamp(36px, 4.4vw, 58px);
+  font-size: clamp(32px, 3.8vw, 54px);
   line-height: 1.05;
   letter-spacing: -0.035em;
   font-style: normal;
@@ -147,7 +149,8 @@
 
 .cz-page .zh-hero--premium .zh-hero-h1 .zh-hero-line {
   display: block !important;
-  white-space: nowrap;
+  white-space: normal;
+  max-width: min(100%, 16.5em);
 }
 
 .cz-page .zh-hero--premium .zh-hero-powered {
