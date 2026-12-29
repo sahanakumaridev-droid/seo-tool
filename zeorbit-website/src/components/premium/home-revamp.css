@@ -236,8 +236,12 @@
 }
 
 .zh-hero-intro-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(6px, 1vh, 10px);
   margin: 0;
-  max-width: 14ch;
+  max-width: min(100%, 22rem);
   font-size: clamp(36px, 5.2vw, 58px);
   line-height: 1.06;
   letter-spacing: -0.035em;
@@ -245,8 +249,19 @@
   color: #fff;
 }
 
-.zh-hero-intro-title span {
-  display: inline;
+.zh-hero-intro-title-prefix {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.zh-hero-intro-title-accent {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
   background: linear-gradient(100deg, #c084fc 0%, #60a5fa 55%, #38bdf8 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -909,6 +924,12 @@
   .zh-hero-intro-title {
     max-width: none;
     font-size: clamp(32px, 8.5vw, 42px);
+  }
+
+  .zh-hero-intro-title-prefix,
+  .zh-hero-intro-title-accent {
+    white-space: normal;
+    width: auto;
   }
 
   .zh-hero-badge {

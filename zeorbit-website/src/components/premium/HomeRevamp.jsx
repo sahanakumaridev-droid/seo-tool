@@ -179,9 +179,8 @@ export function HomeHero() {
             Built on Experience. Driven by Innovation.
           </p>
           <h1 className="zh-hero-intro-title">
-            Connecting Business To
-            <br />
-            <span>What&apos;s Next.</span>
+            <span className="zh-hero-intro-title-prefix">Connecting Business To</span>
+            <span className="zh-hero-intro-title-accent">What&apos;s Next.</span>
           </h1>
           <p className="zh-hero-intro-lead">
             Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
