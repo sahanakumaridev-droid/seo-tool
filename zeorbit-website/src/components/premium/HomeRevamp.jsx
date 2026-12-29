@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
+  ChevronDown,
   PenTool,
   Phone,
   Search,
@@ -157,36 +158,55 @@ export function HomeHero() {
 
   return (
     <section className="zh-hero zh-hero--dark-intro" aria-label="Introduction">
-      <div className="zh-shell zh-hero-intro-wrap">
-        <p className="zh-hero-badge">
-          <Sparkles size={14} aria-hidden />
-          Built on Experience. Driven by Innovation.
-        </p>
-        <h1 className="zh-hero-intro-title">
-          Connecting Businesses to <span>What&apos;s Next.</span>
-        </h1>
-        <p className="zh-hero-intro-lead">
-          Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
-          <span>reality</span>.
-        </p>
-        <div className="zh-hero-intro-actions">
-          <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
-            <Phone size={18} color="#fff" fill="#fff" />
-            Call {SITE_CONTACT.phone}
-          </a>
-          <Link className="zh-btn zh-btn-ghost zh-btn-ghost-on-dark" to="/contact#contact">
-            Start a Project <ArrowRight size={16} />
-          </Link>
+      <div className="zh-shell zh-hero-intro-grid">
+        <div className="zh-hero-intro-copy">
+          <p className="zh-hero-badge">
+            <Sparkles size={14} aria-hidden />
+            Built on Experience. Driven by Innovation.
+          </p>
+          <h1 className="zh-hero-intro-title">
+            Connecting Businesses to <span>What&apos;s Next.</span>
+          </h1>
+          <p className="zh-hero-intro-lead">
+            Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
+            <span>reality</span>.
+          </p>
+          <div className="zh-hero-intro-actions">
+            <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
+              <Phone size={18} color="#fff" fill="#fff" />
+              Call {SITE_CONTACT.phone}
+            </a>
+            <Link className="zh-btn zh-btn-ghost zh-btn-ghost-on-dark" to="/contact#contact">
+              Start a Project <ArrowRight size={16} />
+            </Link>
+          </div>
+          <div className="zh-hero-intro-tiles" aria-label="Services">
+            {MOBILE_STRIP.map(([label, Icon]) => (
+              <span key={label}>
+                <Icon size={16} strokeWidth={1.8} aria-hidden />
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="zh-hero-intro-tiles" aria-label="Services">
-          {MOBILE_STRIP.map(([label, Icon]) => (
-            <span key={label}>
-              <Icon size={16} strokeWidth={1.8} aria-hidden />
-              {label}
-            </span>
-          ))}
+        <div className="zh-hero-intro-visual" aria-hidden="true">
+          <span className="zh-hero-intro-visual-glow" />
+          <img
+            className="zh-hero-intro-photo"
+            src="/showcase/digital-services-devices.webp"
+            alt=""
+            width={1024}
+            height={682}
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+          />
         </div>
       </div>
+      <a className="zh-hero-scroll-cue" href="#home-services" aria-label="Scroll to services section">
+        <span>Scroll to explore</span>
+        <ChevronDown size={20} strokeWidth={2.2} aria-hidden />
+      </a>
     </section>
   )
 }
@@ -222,6 +242,7 @@ export function HomeServices() {
 
   return (
     <section
+      id="home-services"
       className="cz-selected zh-services-showcase"
       aria-label="Your business deserves more than just a website"
     >
