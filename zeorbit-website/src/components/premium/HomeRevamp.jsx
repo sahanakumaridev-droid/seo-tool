@@ -158,7 +158,16 @@ export function HomeHero() {
 
   return (
     <section className="zh-hero zh-hero--dark-intro" aria-label="Introduction">
-      <div className="zh-shell zh-hero-intro-grid">
+      <div className="zh-shell zh-hero-intro-shell">
+        <div className="zh-hero-intro-tiles" aria-label="Core services">
+          {MOBILE_STRIP.map(([label, Icon]) => (
+            <span key={label}>
+              <Icon size={16} strokeWidth={1.8} aria-hidden />
+              {label}
+            </span>
+          ))}
+        </div>
+        <div className="zh-hero-intro-grid">
         <div className="zh-hero-intro-copy">
           <p className="zh-hero-badge">
             <Sparkles size={14} aria-hidden />
@@ -180,14 +189,6 @@ export function HomeHero() {
               Start a Project <ArrowRight size={16} />
             </Link>
           </div>
-          <div className="zh-hero-intro-tiles" aria-label="Services">
-            {MOBILE_STRIP.map(([label, Icon]) => (
-              <span key={label}>
-                <Icon size={16} strokeWidth={1.8} aria-hidden />
-                {label}
-              </span>
-            ))}
-          </div>
         </div>
         <div className="zh-hero-intro-visual" aria-hidden="true">
           <span className="zh-hero-intro-visual-glow" />
@@ -201,6 +202,7 @@ export function HomeHero() {
             decoding="async"
             fetchPriority="high"
           />
+        </div>
         </div>
       </div>
       <a className="zh-hero-scroll-cue" href="#home-services" aria-label="Scroll to services section">
@@ -247,7 +249,7 @@ export function HomeServices() {
       aria-label="Your business deserves more than just a website"
     >
       <div className="cz-selected-head">
-        <div>
+        <div className="cz-selected-head-title">
           <p>Your Business Deserves More Than Just a Website.</p>
           <h2>
             Possibilities Unlocked.
@@ -255,14 +257,16 @@ export function HomeServices() {
             <span>Potential Unleashed.</span>
           </h2>
         </div>
-        <p className="cz-selected-lead">
-          We deliver connected digital solutions that build visibility, engagement, efficiency, and
-          growth.
-        </p>
-        <div className="cz-selected-nav">
-          <button type="button" aria-label="Previous services" disabled={atStart} onClick={() => move(-1)}>←</button>
-          <button type="button" className="is-next" aria-label="Next services" disabled={atEnd} onClick={() => move(1)}>→</button>
-          <Link to="/website-designing">Explore all services <ArrowRight size={16} /></Link>
+        <div className="cz-selected-head-aside">
+          <p className="cz-selected-lead">
+            We deliver connected digital solutions that build visibility, engagement, efficiency, and
+            growth.
+          </p>
+          <div className="cz-selected-nav">
+            <button type="button" aria-label="Previous services" disabled={atStart} onClick={() => move(-1)}>←</button>
+            <button type="button" className="is-next" aria-label="Next services" disabled={atEnd} onClick={() => move(1)}>→</button>
+            <Link to="/website-designing">Explore all services <ArrowRight size={16} /></Link>
+          </div>
         </div>
       </div>
       <div className="cz-selected-row" ref={scroller} onScroll={sync}>
