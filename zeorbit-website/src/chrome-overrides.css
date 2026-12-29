@@ -111,11 +111,35 @@ header.zo-host-header.zh-nav-frost .zo-nav-trigger {
   white-space: nowrap;
 }
 
-@media (min-width: 1280px) and (max-width: 1366px) {
+@media (min-width: 1080px) and (max-width: 1366px) {
   header.zo-host-header.zh-nav-frost .zo-nav a,
   header.zo-host-header.zh-nav-frost .zo-nav-trigger {
     padding: 0 8px !important;
     font-size: 11px !important;
+  }
+}
+
+@media (min-width: 1080px) and (max-width: 1199px) {
+  header.zo-host-header .zo-nav a,
+  header.zo-host-header .zo-nav-trigger {
+    padding: 0 6px !important;
+    font-size: 10.5px !important;
+  }
+
+  header.zo-host-header .zo-nav {
+    gap: 2px !important;
+  }
+
+  header.zo-host-header .zo-nav-quote {
+    max-width: 9.25rem;
+    padding: 0 8px !important;
+    font-size: 11px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  header.zo-host-header .zo-util-item {
+    display: none !important;
   }
 }
 
@@ -129,7 +153,7 @@ header.zo-host-header.zh-nav-frost .zo-nav-quote {
   font-size: 13px !important;
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1080px) {
   header.zo-host-header.zh-nav-frost .zo-host-bar-inner {
     column-gap: 18px !important;
   }
@@ -148,8 +172,8 @@ header.zo-host-header.zh-nav-frost .zo-nav-quote {
   }
 }
 
-/* Phones & small tablets — full-screen drawer */
-@media (max-width: 1279px) {
+/* Phones & small tablets — full-screen drawer (above 1079px = laptop nav incl. 1366 @ 125% scale) */
+@media (max-width: 1079px) {
   header.zo-host-header nav.zo-nav,
   header.zo-site-header nav.zo-nav,
   .cz-page header.zo-host-header .zo-nav,
@@ -655,7 +679,7 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
 }
 
 /* Laptops — keep horizontal nav but tighten spacing (1366×768, 1280×800, etc.) */
-@media (min-width: 1280px) and (max-width: 1499px) {
+@media (min-width: 1080px) and (max-width: 1499px) {
   header.zo-host-header .zo-nav a,
   header.zo-host-header .zo-nav-trigger {
     padding: 0 8px !important;
@@ -678,7 +702,7 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
   }
 }
 
-@media (min-width: 1280px) and (max-width: 1366px) {
+@media (min-width: 1080px) and (max-width: 1366px) {
   header.zo-host-header .zo-nav a,
   header.zo-host-header .zo-nav-trigger {
     padding: 0 7px !important;
