@@ -3,12 +3,10 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   ChevronDown,
-  PenTool,
+  Headphones,
   Phone,
-  Search,
+  Rocket,
   Shield,
-  ShoppingBag,
-  Smartphone,
   Sparkles,
   Star,
   MapPin,
@@ -16,12 +14,27 @@ import {
 } from 'lucide-react'
 import { SITE_CONTACT } from '../../data/revampContent'
 
-const MOBILE_STRIP = [
-  ['SEO', Search],
-  ['UI/UX', PenTool],
-  ['Stores', ShoppingBag],
-  ['Apps', Smartphone],
-  ['AI Systems', Sparkles],
+const HERO_TRUST_ITEMS = [
+  {
+    title: 'Innovative Solutions',
+    copy: 'Stay ahead with cutting-edge tech',
+    Icon: Rocket,
+  },
+  {
+    title: 'Expert Team',
+    copy: 'Skilled professionals on every project',
+    Icon: Users,
+  },
+  {
+    title: 'Secure & Reliable',
+    copy: 'Stable builds you can depend on',
+    Icon: Shield,
+  },
+  {
+    title: 'Dedicated Support',
+    copy: 'Always here to help you',
+    Icon: Headphones,
+  },
 ]
 
 const SERVICE_CARDS = [
@@ -198,13 +211,20 @@ export function HomeHero() {
           />
         </div>
         </div>
-        <div className="zh-hero-intro-tiles" aria-label="Core services">
-          {MOBILE_STRIP.map(([label, Icon]) => (
-            <span key={label}>
-              <Icon size={16} strokeWidth={1.8} aria-hidden />
-              {label}
-            </span>
-          ))}
+        <div className="zh-hero-trust-card">
+          <ul className="zh-hero-trust-grid">
+            {HERO_TRUST_ITEMS.map(({ title, copy, Icon }) => (
+              <li key={title} className="zh-hero-trust-item">
+                <span className="zh-hero-trust-icon" aria-hidden>
+                  <Icon size={22} strokeWidth={1.85} />
+                </span>
+                <div className="zh-hero-trust-copy">
+                  <strong>{title}</strong>
+                  <span>{copy}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
       <a className="zh-hero-scroll-cue" href="#home-services" aria-label="Scroll to services section">
