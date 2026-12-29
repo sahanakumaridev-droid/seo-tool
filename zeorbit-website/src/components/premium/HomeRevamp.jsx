@@ -2,46 +2,25 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  Bot,
-  Cog,
-  Database,
-  Globe,
-  Headset,
-  Megaphone,
+  PenTool,
   Phone,
-  Rocket,
   Search,
   Shield,
   ShoppingBag,
   Smartphone,
+  Sparkles,
   Star,
   MapPin,
   Users,
 } from 'lucide-react'
 import { SITE_CONTACT } from '../../data/revampContent'
 
-const HERO_TRUST = [
-  { icon: Shield, label: 'Trusted Partner' },
-  { icon: Rocket, label: 'Fast Delivery' },
-  { icon: Star, label: 'Proven Results' },
-]
-
-const HERO_FLOAT_TAGS = [
-  { label: 'Websites', Icon: Globe },
-  { label: 'Mobile Apps', Icon: Smartphone },
-  { label: 'SEO', Icon: Search },
-  { label: 'AI Agents', Icon: Bot },
-  { label: 'Automation', Icon: Cog },
-  { label: 'RAG', Icon: Database },
-  { label: 'Google Ads', Icon: Megaphone },
-  { label: 'Shopify', Icon: ShoppingBag },
-]
-
-const HERO_FEATURES = [
-  { icon: Rocket, title: 'Innovative Solutions', copy: 'Stay ahead with cutting-edge tech' },
-  { icon: Users, title: 'Expert Team', copy: 'Skilled professionals at your service' },
-  { icon: Shield, title: 'Secure & Reliable', copy: 'Your data, our priority' },
-  { icon: Headset, title: 'Dedicated Support', copy: 'Always here to help' },
+const MOBILE_STRIP = [
+  ['SEO', Search],
+  ['UI/UX', PenTool],
+  ['Stores', ShoppingBag],
+  ['Apps', Smartphone],
+  ['AI Systems', Sparkles],
 ]
 
 const SERVICE_CARDS = [
@@ -161,99 +140,88 @@ const RECOGNITION = [
 
 export function HomeHero() {
   useEffect(() => {
-    document.body.classList.add('zh-hero-top')
-    document.body.classList.remove('zh-hero-light')
     const onScroll = () => {
-      document.body.classList.toggle('zh-hero-top', window.scrollY < 64)
-      document.body.classList.remove('zh-hero-light')
+      document.body.classList.toggle('zh-hero-top', window.scrollY < 24)
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       window.removeEventListener('scroll', onScroll)
-      document.body.classList.remove('zh-hero-light', 'zh-hero-top')
+      document.body.classList.remove('zh-hero-top')
     }
   }, [])
 
   return (
-    <section className="zh-hero zh-hero--premium zh-hero--dark" aria-label="Introduction">
-      <div className="zh-hero-bg" aria-hidden="true" />
-
-      <div className="zh-hero-inner">
-        <div className="zh-hero-copy">
-          <p className="zh-eyebrow">Your Digital Growth Partner</p>
-          <h1 className="zh-hero-h1">
-            <span className="zh-hero-title-row">
-              <img className="zh-hero-ai-mark" src="/showcase/hero-ai-neon.png" alt="AI" />
-              <span className="zh-hero-powered">Powered</span>
-            </span>
-            <span className="zh-hero-line">
-              <span className="zh-hero-digital">Digital</span>{' '}
-              <span className="zh-hero-h1-accent">Excellence</span>
-            </span>
+    <section className="zh-hero" aria-label="Introduction">
+      <div className="zh-mobile-home">
+        <div className="zh-m-hero zh-m-plain">
+          <p className="zh-m-place">Your digital growth partner</p>
+          <h1>
+            Crafted websites.
+            <br />
+            Flawless apps.
+            <br />
+            <span>Real results.</span>
           </h1>
-          <p className="zh-lead">
-            Websites, Mobile Apps, SEO &amp; More — Built for <span>Tomorrow</span>.
+          <p className="zh-m-lead">
+            Websites, apps, SEO, and custom AI systems for businesses that want a clear next step.
           </p>
-          <div className="zh-actions">
-            <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
-              <Phone size={18} color="#fff" fill="#fff" />
+          <div className="zh-m-actions">
+            <a className="zh-m-cta" href={`tel:${SITE_CONTACT.phoneTel}`}>
+              <Phone size={18} color="#fff" />
               Call {SITE_CONTACT.phone}
             </a>
-            <Link className="zh-btn zh-btn-ghost" to="/contact#contact">
+            <Link className="zh-m-cta zh-m-project" to="/contact#contact">
               Start a Project <ArrowRight size={16} />
             </Link>
           </div>
-          <ul className="zh-hero-trust" aria-label="Trust signals">
-            {HERO_TRUST.map(({ icon: Icon, label }) => (
-              <li key={label}>
-                <Icon size={16} strokeWidth={2} aria-hidden />
-                <span>{label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="zh-hero-visual">
-          <div className="zh-hero-stage zh-hero-stage--desk">
-            <div className="zh-hero-tag-ring" aria-hidden="true">
-              {HERO_FLOAT_TAGS.map(({ label, Icon }, index) => (
-                <span key={label} className={`zh-hero-tag zh-hero-tag--${index + 1}`}>
-                  <Icon size={14} strokeWidth={2.2} aria-hidden />
-                  {label}
-                </span>
-              ))}
-            </div>
-            <div className="zh-hero-video-frame">
-              <video
-                className="zh-hero-loop-video"
-                src="/videos/hero-ai-loop.mp4"
-                autoPlay
-                muted
-                loop
-                playsInline
-                preload="auto"
-                poster="/assets/hero/hero-ai-loop-poster.webp"
-                width={854}
-                height={480}
-                aria-label="AI-powered websites, mobile apps, and SEO"
-              />
-            </div>
-            <span className="zh-hero-glow" aria-hidden="true" />
+          <div className="zh-m-shot-wrap">
+            <span className="zh-m-shot-glow" aria-hidden="true" />
+            <img
+              className="zh-m-shot"
+              src="/showcase/digital-services-devices.webp"
+              alt="Laptop and phone showing a website and an app"
+            />
           </div>
         </div>
+        <div className="zh-m-tiles" aria-label="Services">
+          {MOBILE_STRIP.map(([label, Icon]) => (
+            <span key={label}>
+              <Icon size={18} strokeWidth={1.8} />
+              {label}
+            </span>
+          ))}
+        </div>
       </div>
-
-      <div className="zh-hero-features" aria-label="Why ZeOrbit">
-        {HERO_FEATURES.map(({ icon: Icon, title, copy }) => (
-          <article key={title} className="zh-hero-feature">
-            <Icon size={22} strokeWidth={1.8} aria-hidden />
-            <div>
-              <strong>{title}</strong>
-              <p>{copy}</p>
-            </div>
-          </article>
-        ))}
+      <div className="zh-shell zh-hero-grid">
+        <div>
+          <p className="zh-eyebrow">Your digital growth partner</p>
+          <h1>
+            Crafted Websites.
+            <br />
+            Flawless Mobile Apps.
+            <br />
+            <span>Exceptional Results.</span>
+          </h1>
+          <p className="zh-lead">
+            We help businesses grow with modern websites, mobile applications, SEO, and custom AI
+            systems — built for today and ready for tomorrow.
+          </p>
+          <div className="zh-actions">
+            <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
+              <Phone size={18} color="#e11d48" fill="#e11d48" />
+              Call {SITE_CONTACT.phone}
+            </a>
+            <Link className="zh-btn zh-btn-ghost" to="/contact#contact">
+              Start a Project
+            </Link>
+          </div>
+        </div>
+        <img
+          className="zh-hero-photo"
+          src="/showcase/digital-services-devices.webp"
+          alt="Laptop, phone, and tablet showing websites, apps, and an online store"
+        />
       </div>
     </section>
   )
