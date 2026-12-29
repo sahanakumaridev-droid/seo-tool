@@ -5028,9 +5028,11 @@ body.zh-hero-top .cz-page header.zo-host-header.zh-nav-frost .zo-nav-tab-icon sv
 }
 
 .cz-selected {
-  width: min(1440px, calc(100% - 80px));
+  width: min(1400px, 100%);
   margin: 0 auto;
-  padding: 0;
+  box-sizing: border-box;
+  padding: 0 max(clamp(24px, 4.5vw, 64px), env(safe-area-inset-right, 0px)) 0
+    max(clamp(24px, 4.5vw, 64px), env(safe-area-inset-left, 0px));
 }
 
 .cz-selected-head {
@@ -5226,7 +5228,11 @@ body.zh-hero-top .cz-page header.zo-host-header.zh-nav-frost .zo-nav-tab-icon sv
 }
 
 @media (max-width: 900px) {
-  .cz-selected { width: min(1440px, calc(100% - 32px)); }
+  .cz-selected {
+    width: 100%;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
   .cz-selected-head-aside {
     flex-basis: 100%;
     max-width: none;

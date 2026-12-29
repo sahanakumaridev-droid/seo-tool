@@ -729,6 +729,20 @@ body.zh-hero-top header.zo-host-header.zh-nav-frost .zo-host-bar {
   -webkit-backdrop-filter: blur(14px) !important;
 }
 
+body.zh-hero-top header.zo-host-header .zo-host-bar-inner,
+body.zh-hero-top header.zo-host-header .zo-topbar-inner {
+  padding-left: max(clamp(32px, 6vw, 96px), env(safe-area-inset-left, 0px)) !important;
+  padding-right: max(clamp(32px, 6vw, 96px), env(safe-area-inset-right, 0px)) !important;
+}
+
+@media (max-width: 900px) {
+  body.zh-hero-top header.zo-host-header .zo-host-bar-inner,
+  body.zh-hero-top header.zo-host-header .zo-topbar-inner {
+    padding-left: max(22px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(22px, env(safe-area-inset-right, 0px)) !important;
+  }
+}
+
 body.zh-hero-top header.zo-host-header.is-top .zo-nav a,
 body.zh-hero-top header.zo-host-header.is-top .zo-nav-trigger,
 body.zh-hero-top header.zo-host-header.is-top .zo-nav a span,

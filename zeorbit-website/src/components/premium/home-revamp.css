@@ -20,8 +20,16 @@
 }
 
 .zh-shell {
-  width: min(1440px, calc(100% - 80px));
+  width: min(1400px, 100%);
   margin: 0 auto;
+  box-sizing: border-box;
+  padding-left: max(clamp(24px, 4.5vw, 64px), env(safe-area-inset-left, 0px));
+  padding-right: max(clamp(24px, 4.5vw, 64px), env(safe-area-inset-right, 0px));
+}
+
+.zh-hero--dark-intro .zh-hero-intro-shell {
+  padding-left: max(clamp(32px, 6vw, 96px), env(safe-area-inset-left, 0px));
+  padding-right: max(clamp(32px, 6vw, 96px), env(safe-area-inset-right, 0px));
 }
 
 .zh-hero--dark-intro {
@@ -746,7 +754,16 @@
 .zh-recog strong { display: block; margin-bottom: 8px; color: #fff; }
 
 @media (max-width: 900px) {
-  .zh-shell { width: calc(100% - 32px); }
+  .zh-shell {
+    width: 100%;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+
+  .zh-hero--dark-intro .zh-hero-intro-shell {
+    padding-left: max(22px, env(safe-area-inset-left, 0px));
+    padding-right: max(22px, env(safe-area-inset-right, 0px));
+  }
   .zh-services,
   .zh-work,
   .zh-why { padding: 32px 0; }
