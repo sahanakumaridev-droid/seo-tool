@@ -881,7 +881,13 @@
 }
 
 .zo-mobile-cta-call {
-  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%) !important;
+  background: #1c305c !important;
+}
+
+.zo-mobile-cta-call .zo-mobile-cta-leading svg {
+  color: #ef4444 !important;
+  stroke: #ef4444 !important;
+  fill: #ef4444 !important;
 }
 
 .zo-mobile-cta-quote,
@@ -1516,6 +1522,13 @@
   letter-spacing: 0.01em;
   text-transform: none;
   white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(28, 48, 92, 0.28);
+}
+
+.zo-nav-quote svg {
+  color: #ef4444 !important;
+  stroke: #ef4444 !important;
+  fill: #ef4444 !important;
 }
 
 .zo-nav-quote img,
@@ -1558,9 +1571,9 @@
   }
 
   .zo-nav-quote svg {
-    fill: #fff !important;
-    stroke: #fff !important;
-    color: #fff !important;
+    fill: #ef4444 !important;
+    stroke: #ef4444 !important;
+    color: #ef4444 !important;
   }
 
   .zo-host-header .zo-logo {

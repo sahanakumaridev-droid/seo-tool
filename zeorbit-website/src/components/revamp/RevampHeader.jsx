@@ -646,7 +646,7 @@ export default function RevampHeader() {
             </div>
 
             <a className="zo-nav-quote" href={`tel:${SITE_CONTACT.phoneTel}`} onClick={() => setOpenMenu(null)}>
-              <Phone size={16} color="#e11d48" fill="#e11d48" aria-hidden />
+              <Phone size={16} color="#ef4444" fill="#ef4444" aria-hidden />
               {t('Call')} {SITE_CONTACT.phone}
             </a>
             <button

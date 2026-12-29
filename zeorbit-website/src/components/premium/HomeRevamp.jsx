@@ -166,7 +166,9 @@ export function HomeHero() {
             Built on Experience. Driven by Innovation.
           </p>
           <h1 className="zh-hero-intro-title">
-            Connecting Businesses to <span>What&apos;s Next.</span>
+            Connecting Business To
+            <br />
+            <span>What&apos;s Next.</span>
           </h1>
           <p className="zh-hero-intro-lead">
             Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
@@ -174,7 +176,7 @@ export function HomeHero() {
           </p>
           <div className="zh-hero-intro-actions">
             <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
-              <Phone size={18} color="#fff" fill="#fff" />
+              <Phone size={18} color="#ef4444" fill="#ef4444" aria-hidden />
               Call {SITE_CONTACT.phone}
             </a>
             <Link className="zh-btn zh-btn-ghost zh-btn-ghost-on-dark" to="/contact#contact">

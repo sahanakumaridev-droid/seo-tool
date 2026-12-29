@@ -770,17 +770,17 @@ body.zh-hero-top header.zo-host-header .zo-mobile-toggle svg {
 }
 
 body.zh-hero-top header.zo-host-header .zo-nav-quote {
-  background: #1e6fff !important;
+  background: #1c305c !important;
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
   border: 0 !important;
-  box-shadow: 0 10px 24px rgba(30, 111, 255, 0.35) !important;
+  box-shadow: 0 10px 24px rgba(28, 48, 92, 0.35) !important;
 }
 
 body.zh-hero-top header.zo-host-header .zo-nav-quote svg {
-  color: #fff !important;
-  stroke: #fff !important;
-  fill: #fff !important;
+  color: #ef4444 !important;
+  stroke: #ef4444 !important;
+  fill: #ef4444 !important;
 }
 
 /* Dark heroes: force readable white headings over global h1 color */
