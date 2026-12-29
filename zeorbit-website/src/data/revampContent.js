@@ -91,7 +91,6 @@ export const PRIMARY_NAV = [
       { label: 'AI Consulting & Strategy', href: '/custom-ai-systems/ai-consulting' },
     ],
   },
-  { label: 'Industry Insights', href: '/insights' },
   { label: 'Industries', href: '/industries' },
   { label: 'Portfolio', href: '/portfolio' },
   { label: 'Contact', href: '/contact' },

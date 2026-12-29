@@ -503,10 +503,16 @@
   }
 
   .zh-hero-tag {
-    font-size: 10px;
-    padding: 6px 10px;
-    border-radius: 14px;
-    gap: 6px;
+    font-size: 9px;
+    padding: 5px 8px;
+    border-radius: 11px;
+    gap: 4px;
+    letter-spacing: 0.01em;
+  }
+
+  .zh-hero-tag svg {
+    width: 11px;
+    height: 11px;
   }
 
   .zh-hero-tag--1 {
@@ -594,8 +600,30 @@
   }
 
   .zh-hero-stage--desk {
-    --zh-desk-w: min(76vw, 340px);
-    padding: 30px 12px 14px;
+    --zh-desk-w: min(72vw, 320px);
+    padding: 34px 18px 16px;
+  }
+
+  .zh-hero-tag-ring {
+    transform: scale(0.92);
+    transform-origin: center center;
+  }
+
+  .zh-hero-tag {
+    font-size: 8px;
+    padding: 4px 7px;
+    border-radius: 10px;
+    gap: 3px;
+  }
+
+  .zh-hero-tag svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .zh-hero-tag--6,
+  .zh-hero-tag--7 {
+    display: none;
   }
 
   .zh-hero-video-frame,

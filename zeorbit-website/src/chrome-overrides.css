@@ -186,6 +186,39 @@ header.zo-host-header .zo-mobile-nav button.zo-mobile-row-link {
   }
 }
 
+@media (max-width: 720px) {
+  header.zo-host-header .zo-mobile-nav-scroll {
+    padding-top: 14px;
+    padding-bottom: 12px;
+  }
+
+  header.zo-host-header .zo-mobile-nav-list {
+    gap: 6px;
+  }
+
+  header.zo-host-header .zo-mobile-nav a.zo-mobile-row-link,
+  header.zo-host-header .zo-mobile-nav button.zo-mobile-row-link {
+    min-height: 52px;
+    padding: 6px 10px 6px 8px !important;
+  }
+
+  header.zo-host-header .zo-mobile-nav .zo-nav-icon-tile {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  header.zo-host-header .zo-mobile-nav .zo-nav-text {
+    font-size: 14px !important;
+    line-height: 1.2;
+  }
+
+  header.zo-host-header .zo-mobile-nav-foot {
+    padding-top: 10px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+
 header.zo-host-header .zo-mobile-close {
   border-radius: 50% !important;
   background: rgba(255, 255, 255, 0.14) !important;

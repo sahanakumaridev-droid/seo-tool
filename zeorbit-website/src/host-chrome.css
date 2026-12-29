@@ -1495,22 +1495,18 @@
 }
 
 @media (max-width: 900px) {
-  .zo-nav-quote { background: #1c305c; font-size: 13px; padding: 0 12px; gap: 6px; }
-
-@media (max-width: 380px) {
   .zo-nav-quote {
-    width: 40px;
-    min-width: 40px;
-    padding: 0;
-    justify-content: center;
-    font-size: 0;
-    gap: 0;
+    background: #1c305c;
+    font-size: 13px;
+    padding: 0 12px;
+    gap: 6px;
   }
-  .zo-host-header .zo-logo {
-    max-width: 148px;
+
+  .zo-nav-quote svg {
+    fill: #fff !important;
+    stroke: #fff !important;
+    color: #fff !important;
   }
-}
-  .zo-nav-quote svg { fill: #fff !important; stroke: #fff !important; color: #fff !important; }
 
   /* The flag switcher overlaps the logo once the phone pill is in the bar. */
   .zo-host-header .zo-util-item {
@@ -1519,6 +1515,42 @@
 
   .zo-host-header .zo-logo {
     max-width: min(132px, 38vw);
+  }
+}
+
+@media (max-width: 520px) {
+  .zo-host-bar-inner {
+    gap: 8px;
+  }
+
+  .zo-nav-quote {
+    min-width: 0;
+    max-width: min(148px, 42vw);
+    padding: 0 10px;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .zo-host-header .zo-logo {
+    max-width: min(120px, 34vw);
+  }
+}
+
+@media (max-width: 380px) {
+  .zo-nav-quote {
+    width: 40px;
+    min-width: 40px;
+    max-width: 40px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+    gap: 0;
+  }
+
+  .zo-host-header .zo-logo {
+    max-width: 110px;
   }
 }
 
