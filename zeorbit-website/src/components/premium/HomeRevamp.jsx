@@ -141,7 +141,11 @@ const RECOGNITION = [
 export function HomeHero() {
   useEffect(() => {
     const onScroll = () => {
-      document.body.classList.toggle('zh-hero-top', window.scrollY < 24)
+      const hero = document.querySelector('.zh-hero--dark-intro')
+      const heroEnd = hero
+        ? hero.getBoundingClientRect().bottom
+        : window.innerHeight * 0.65
+      document.body.classList.toggle('zh-hero-top', heroEnd > 72)
     }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -152,69 +156,36 @@ export function HomeHero() {
   }, [])
 
   return (
-    <section className="zh-hero" aria-label="Introduction">
-      <div className="zh-mobile-home">
-        <div className="zh-m-hero zh-m-plain">
-          <p className="zh-m-place">Built on Experience. Driven by Innovation.</p>
-          <h1>
-            Connecting Businesses to <span>What&apos;s Next.</span>
-          </h1>
-          <p className="zh-m-lead">
-            Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
-            <span>reality</span>.
-          </p>
-          <div className="zh-m-actions">
-            <a className="zh-m-cta" href={`tel:${SITE_CONTACT.phoneTel}`}>
-              <Phone size={18} color="#fff" />
-              Call {SITE_CONTACT.phone}
-            </a>
-            <Link className="zh-m-cta zh-m-project" to="/contact#contact">
-              Start a Project <ArrowRight size={16} />
-            </Link>
-          </div>
-          <div className="zh-m-shot-wrap">
-            <span className="zh-m-shot-glow" aria-hidden="true" />
-            <img
-              className="zh-m-shot"
-              src="/showcase/digital-services-devices.webp"
-              alt="Laptop and phone showing a website and an app"
-            />
-          </div>
+    <section className="zh-hero zh-hero--dark-intro" aria-label="Introduction">
+      <div className="zh-shell zh-hero-intro-wrap">
+        <p className="zh-hero-badge">
+          <Sparkles size={14} aria-hidden />
+          Built on Experience. Driven by Innovation.
+        </p>
+        <h1 className="zh-hero-intro-title">
+          Connecting Businesses to <span>What&apos;s Next.</span>
+        </h1>
+        <p className="zh-hero-intro-lead">
+          Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
+          <span>reality</span>.
+        </p>
+        <div className="zh-hero-intro-actions">
+          <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
+            <Phone size={18} color="#fff" fill="#fff" />
+            Call {SITE_CONTACT.phone}
+          </a>
+          <Link className="zh-btn zh-btn-ghost zh-btn-ghost-on-dark" to="/contact#contact">
+            Start a Project <ArrowRight size={16} />
+          </Link>
         </div>
-        <div className="zh-m-tiles" aria-label="Services">
+        <div className="zh-hero-intro-tiles" aria-label="Services">
           {MOBILE_STRIP.map(([label, Icon]) => (
             <span key={label}>
-              <Icon size={18} strokeWidth={1.8} />
+              <Icon size={16} strokeWidth={1.8} aria-hidden />
               {label}
             </span>
           ))}
         </div>
-      </div>
-      <div className="zh-shell zh-hero-grid">
-        <div>
-          <p className="zh-eyebrow">Built on Experience. Driven by Innovation.</p>
-          <h1>
-            Connecting Businesses to <span>What&apos;s Next.</span>
-          </h1>
-          <p className="zh-lead">
-            Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
-            <span>reality</span>.
-          </p>
-          <div className="zh-actions">
-            <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
-              <Phone size={18} color="#e11d48" fill="#e11d48" />
-              Call {SITE_CONTACT.phone}
-            </a>
-            <Link className="zh-btn zh-btn-ghost" to="/contact#contact">
-              Start a Project
-            </Link>
-          </div>
-        </div>
-        <img
-          className="zh-hero-photo"
-          src="/showcase/digital-services-devices.webp"
-          alt="Laptop, phone, and tablet showing websites, apps, and an online store"
-        />
       </div>
     </section>
   )

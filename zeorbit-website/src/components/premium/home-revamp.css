@@ -1,6 +1,8 @@
 .zh-services-showcase.cz-selected {
-  margin-top: 28px;
-  padding-top: 8px;
+  margin-top: 0;
+  padding: clamp(48px, 6vw, 72px) 0 clamp(40px, 5vw, 56px);
+  background: #fff;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
 }
 
 .zh-services-showcase .cz-selected-row {
@@ -17,22 +19,137 @@
   margin: 0 auto;
 }
 
-.zh-hero {
-  background:
-    radial-gradient(ellipse at 78% 40%, rgba(30, 111, 255, 0.45), transparent 42%),
-    #0A1628;
+.zh-hero--dark-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: max(620px, calc(100dvh - 98px));
+  padding: calc(112px + env(safe-area-inset-top, 0px)) 0 clamp(56px, 8vh, 88px);
   color: #fff;
-  padding: 136px 0 88px;
+  background:
+    radial-gradient(ellipse 70% 55% at 85% 12%, rgba(124, 58, 237, 0.35), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 12% 88%, rgba(30, 111, 255, 0.28), transparent 55%),
+    radial-gradient(circle at 70% 70%, rgba(59, 130, 246, 0.12), transparent 40%),
+    #020617;
+}
+
+.zh-hero--dark-intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 75%);
+}
+
+.zh-hero-intro-wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 46rem;
+  padding-bottom: 8px;
+}
+
+.zh-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 clamp(20px, 3vh, 28px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  background: rgba(88, 28, 135, 0.35);
+  color: #f3e8ff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.zh-hero-intro-title {
+  margin: 0;
+  max-width: 16ch;
+  font-size: clamp(36px, 5.2vw, 58px);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  color: #fff;
+}
+
+.zh-hero-intro-title span {
+  display: inline;
+  background: linear-gradient(100deg, #c084fc 0%, #60a5fa 55%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.zh-hero-intro-lead {
+  margin: clamp(18px, 2.5vh, 26px) 0 0;
+  max-width: 38rem;
+  color: rgba(226, 232, 240, 0.88);
+  font-size: clamp(16px, 1.35vw, 18px);
+  line-height: 1.6;
+}
+
+.zh-hero-intro-lead span {
+  color: #7dd3fc;
+  font-weight: 600;
+}
+
+.zh-hero-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(24px, 3.5vh, 34px);
+}
+
+.zh-hero--dark-intro .zh-btn-start {
+  background: #1e6fff;
+  border: 0;
+  color: #fff;
+}
+
+.zh-hero--dark-intro .zh-btn-ghost-on-dark {
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  color: #fff;
+  background: transparent;
+}
+
+.zh-hero--dark-intro .zh-btn-ghost-on-dark:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: #fff;
+}
+
+.zh-hero-intro-tiles {
+  display: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+.zh-hero-intro-tiles span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(226, 232, 240, 0.92);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .zh-hero-carousel,
 .zh-mobile-hero,
 .zh-mobile-home {
   display: none;
-}
-
-.cz-page .zh-hero h1 span {
-  color: #1E6FFF;
 }
 
 .cz-page .zh-hero video.zh-hero-photo,
@@ -540,17 +657,26 @@
   .zh-recog { padding: 28px 0; }
   .zh-service-grid,
   .zh-work-grid { margin-top: 16px; }
-  .zh-hero {
-    position: relative;
-    margin: 0;
-    height: auto;
-    min-height: 0;
-    padding: 0;
-    overflow: visible;
-    background: #0a1628;
+  .zh-hero--dark-intro {
+    min-height: auto;
+    padding: calc(100px + env(safe-area-inset-top, 0px)) 0 48px;
+    align-items: flex-start;
   }
-  .zh-hero-grid { display: none; }
-  .zh-mobile-home { display: block; background: #f6f7fb; margin-top: 92px; }
+
+  .zh-hero-intro-title {
+    max-width: none;
+    font-size: clamp(32px, 8.5vw, 42px);
+  }
+
+  .zh-hero-badge {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 7px 12px;
+  }
+
+  .zh-hero-intro-tiles {
+    display: flex;
+  }
   .zh-m-hero { position: relative; min-height: 0; color: #10233f; margin: 0; background: #fff; }
   .zh-m-hero-copy {
     position: relative; z-index: 1; min-height: 0; box-sizing: border-box;
