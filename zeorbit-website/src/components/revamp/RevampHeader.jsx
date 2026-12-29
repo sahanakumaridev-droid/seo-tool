@@ -557,7 +557,7 @@ export default function RevampHeader() {
           </div>
 
           <nav className="zo-nav" aria-label="Primary">
-            {MAIN_NAV.map((item) => {
+            {MAIN_NAV.filter((item) => item.label !== 'Home').map((item) => {
               const hasChildren = Boolean(item.children?.length) && Boolean(MEGA_BY_LABEL[item.label])
               const isOpen = openMenu === item.label
               const active = isActive(pathname, item.href)

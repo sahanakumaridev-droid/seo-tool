@@ -312,8 +312,9 @@
 
 .zh-hero-trust-card {
   width: 100%;
-  margin-top: clamp(12px, 2vh, 24px);
-  padding: clamp(8px, 1.5vh, 16px) 0 4px;
+  max-width: min(100%, 1180px);
+  margin: clamp(16px, 2.5vh, 28px) auto 0;
+  padding: 0;
 }
 
 .zh-hero-trust-grid {
@@ -321,21 +322,21 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
   margin: 0;
-  padding: clamp(18px, 2.2vw, 26px) clamp(8px, 1.5vw, 16px);
+  padding: 10px 6px;
   list-style: none;
   background: #fff;
-  border-radius: 22px;
+  border-radius: 14px;
   box-shadow:
-    0 24px 56px rgba(2, 8, 20, 0.32),
+    0 12px 32px rgba(2, 8, 20, 0.22),
     0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 .zh-hero-trust-item {
   display: flex;
   align-items: flex-start;
-  gap: clamp(10px, 1.2vw, 14px);
-  padding: clamp(10px, 1.4vw, 16px) clamp(12px, 1.8vw, 20px);
-  border-right: 1px solid rgba(15, 23, 42, 0.08);
+  gap: 8px;
+  padding: 8px 12px;
+  border-right: 1px solid rgba(15, 23, 42, 0.07);
 }
 
 .zh-hero-trust-item:last-child {
@@ -347,25 +348,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 30px;
+  height: 30px;
   color: #1e6fff;
 }
 
 .zh-hero-trust-copy strong {
   display: block;
-  font-size: clamp(14px, 1.25vw, 17px);
+  font-size: clamp(12px, 1.05vw, 14px);
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.2;
   color: #0a1628;
 }
 
 .zh-hero-trust-copy span {
   display: block;
-  margin-top: 5px;
-  font-size: clamp(11px, 1vw, 13px);
+  margin-top: 3px;
+  font-size: clamp(10px, 0.9vw, 11.5px);
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.35;
   letter-spacing: 0;
   text-transform: none;
   color: #64748b;
@@ -940,14 +941,14 @@
 
   .zh-hero-trust-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 16px 10px;
-    border-radius: 18px;
+    padding: 10px 8px;
+    border-radius: 14px;
   }
 
   .zh-hero-trust-item {
     border-right: 0;
     border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-    padding: 14px 12px;
+    padding: 10px 10px;
   }
 
   .zh-hero-trust-item:nth-child(odd) {

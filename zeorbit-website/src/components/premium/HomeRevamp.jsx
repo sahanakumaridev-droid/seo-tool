@@ -215,7 +215,7 @@ export function HomeHero() {
             {HERO_TRUST_ITEMS.map(({ title, copy, Icon }) => (
               <li key={title} className="zh-hero-trust-item">
                 <span className="zh-hero-trust-icon" aria-hidden>
-                  <Icon size={22} strokeWidth={1.85} />
+                  <Icon size={18} strokeWidth={1.85} />
                 </span>
                 <div className="zh-hero-trust-copy">
                   <strong>{title}</strong>
