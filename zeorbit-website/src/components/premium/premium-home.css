@@ -3544,6 +3544,7 @@ body.zh-hero-top .cz-page header.zo-host-header.zh-nav-frost .zo-nav-tab-icon sv
 }
 
 .cz-finale-copy h2 span {
+  display: inline;
   background: linear-gradient(105deg, #2563eb 0%, #7c3aed 100%);
   -webkit-background-clip: text;
   background-clip: text;

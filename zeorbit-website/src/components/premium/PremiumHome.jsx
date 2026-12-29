@@ -357,11 +357,15 @@ export default function PremiumHome() {
               </Link>
             </div>
             <div className="zh-ai-home-visual" aria-hidden="true">
-              <img
-                src="/showcase/custom-ai-android.png"
-                alt=""
-                loading="lazy"
-                decoding="async"
+              <video
+                className="zh-ai-home-media"
+                src="/videos/custom-ai-systems-hero.mp4"
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                poster="/assets/hero/hero-ai-mascot.jpg"
               />
               <span className="zh-ai-tag zh-ai-tag--agents">
                 <Users size={14} strokeWidth={2} />

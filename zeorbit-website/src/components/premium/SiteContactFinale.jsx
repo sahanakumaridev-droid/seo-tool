@@ -74,7 +74,7 @@ export default function SiteContactFinale() {
               GET IN TOUCH
             </p>
             <h2>
-              Contact <span>Us</span>
+              Contact&nbsp;<span>Us</span>
             </h2>
             <p className="cz-whisper is-light">{FINAL_CTA.line}</p>
           </div>

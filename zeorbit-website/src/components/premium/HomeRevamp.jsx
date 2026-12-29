@@ -2,10 +2,18 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
+  Bot,
+  Cog,
+  Database,
+  Globe,
   Headset,
+  Megaphone,
   Phone,
   Rocket,
+  Search,
   Shield,
+  ShoppingBag,
+  Smartphone,
   Star,
   MapPin,
   Users,
@@ -16,6 +24,17 @@ const HERO_TRUST = [
   { icon: Shield, label: 'Trusted Partner' },
   { icon: Rocket, label: 'Fast Delivery' },
   { icon: Star, label: 'Proven Results' },
+]
+
+const HERO_FLOAT_TAGS = [
+  { label: 'Websites', Icon: Globe },
+  { label: 'Mobile Apps', Icon: Smartphone },
+  { label: 'SEO', Icon: Search },
+  { label: 'AI Agents', Icon: Bot },
+  { label: 'Automation', Icon: Cog },
+  { label: 'RAG', Icon: Database },
+  { label: 'Google Ads', Icon: Megaphone },
+  { label: 'Shopify', Icon: ShoppingBag },
 ]
 
 const HERO_FEATURES = [
@@ -158,17 +177,7 @@ export function HomeHero() {
 
   return (
     <section className="zh-hero zh-hero--premium zh-hero--dark" aria-label="Introduction">
-      <div className="zh-hero-bg" aria-hidden="true">
-        <img
-          src="/showcase/hero-earth-horizon-bg.jpg"
-          alt=""
-          width={1600}
-          height={900}
-          loading="eager"
-          decoding="async"
-          fetchPriority="low"
-        />
-      </div>
+      <div className="zh-hero-bg" aria-hidden="true" />
 
       <div className="zh-hero-inner">
         <div className="zh-hero-copy">
@@ -206,25 +215,30 @@ export function HomeHero() {
         </div>
 
         <div className="zh-hero-visual">
-          <div className="zh-hero-stage">
-            <picture>
-              <source
-                media="(max-width: 720px)"
-                srcSet="/assets/hero/ai-robot-hero-720.webp?v=3"
-                type="image/webp"
+          <div className="zh-hero-stage zh-hero-stage--desk">
+            <div className="zh-hero-tag-ring" aria-hidden="true">
+              {HERO_FLOAT_TAGS.map(({ label, Icon }, index) => (
+                <span key={label} className={`zh-hero-tag zh-hero-tag--${index + 1}`}>
+                  <Icon size={14} strokeWidth={2.2} aria-hidden />
+                  {label}
+                </span>
+              ))}
+            </div>
+            <div className="zh-hero-video-frame">
+              <video
+                className="zh-hero-loop-video"
+                src="/videos/hero-ai-loop.mp4"
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="auto"
+                poster="/assets/hero/hero-ai-loop-poster.webp"
+                width={854}
+                height={480}
+                aria-label="AI-powered websites, mobile apps, and SEO"
               />
-              <source srcSet="/assets/hero/ai-robot-hero.webp?v=3" type="image/webp" />
-              <img
-                className="zh-hero-robot"
-                src="/assets/hero/ai-robot-hero.png?v=3"
-                alt="ZeOrbit AI robot with devices and digital services"
-                width={1024}
-                height={682}
-                loading="eager"
-                decoding="async"
-                fetchPriority="high"
-              />
-            </picture>
+            </div>
             <span className="zh-hero-glow" aria-hidden="true" />
           </div>
         </div>
