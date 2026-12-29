@@ -250,17 +250,22 @@ export function HomeServices() {
   }
 
   return (
-    <section className="cz-selected zh-services-showcase" aria-label="Our services">
+    <section
+      className="cz-selected zh-services-showcase"
+      aria-label="Your business deserves more than just a website"
+    >
       <div className="cz-selected-head">
         <div>
-          <p>Our services</p>
+          <p>Your Business Deserves More Than Just a Website.</p>
           <h2>
-            Everything you need<br />
-            <span>to build &amp; grow</span>
+            Possibilities Unlocked.
+            <br />
+            <span>Potential Unleashed.</span>
           </h2>
         </div>
         <p className="cz-selected-lead">
-          Websites, mobile apps, SEO, and custom AI systems — scroll to explore all seven offerings.
+          We deliver connected digital solutions that build visibility, engagement, efficiency, and
+          growth.
         </p>
         <div className="cz-selected-nav">
           <button type="button" aria-label="Previous services" disabled={atStart} onClick={() => move(-1)}>←</button>
