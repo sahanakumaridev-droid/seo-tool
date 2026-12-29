@@ -106,9 +106,9 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
-  min-height: min(100dvh, 920px);
-  min-height: min(100svh, 920px);
-  padding: calc(120px + env(safe-area-inset-top, 0px)) 0 clamp(64px, 8vh, 88px);
+  min-height: min(92dvh, 860px);
+  min-height: min(92svh, 860px);
+  padding: calc(132px + env(safe-area-inset-top, 0px)) 0 clamp(56px, 7vh, 80px);
   scroll-snap-align: start;
   color: #fff;
   background:
@@ -136,25 +136,25 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: clamp(20px, 3vh, 28px);
-  justify-content: center;
+  gap: clamp(24px, 3.5vh, 36px);
+  justify-content: flex-start;
   width: 100%;
   min-height: 0;
-  padding-top: clamp(4px, 1vh, 12px);
-  padding-bottom: clamp(12px, 2vh, 20px);
+  padding-top: clamp(20px, 4vh, 44px);
+  padding-bottom: clamp(16px, 2.5vh, 28px);
 }
 
 .zh-hero-intro-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  gap: clamp(20px, 4vw, 40px);
+  gap: clamp(24px, 4vw, 44px);
   align-items: center;
   width: 100%;
 }
 
 .zh-hero-intro-copy {
-  max-width: 36rem;
-  padding-top: clamp(12px, 2vh, 28px);
+  max-width: 34rem;
+  padding-top: clamp(8px, 1.5vh, 16px);
 }
 
 .zh-hero-intro-visual {
@@ -162,7 +162,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: min(420px, 42vh);
+  min-height: min(340px, 34vh);
 }
 
 .zh-hero-intro-visual-glow {
@@ -178,7 +178,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 560px;
+  max-width: 480px;
   height: auto;
   object-fit: contain;
   border-radius: 20px;
@@ -242,7 +242,7 @@
   gap: clamp(6px, 1vh, 10px);
   margin: 0;
   max-width: min(100%, 22rem);
-  font-size: clamp(36px, 5.2vw, 58px);
+  font-size: clamp(32px, 4.6vw, 52px);
   line-height: 1.06;
   letter-spacing: -0.035em;
   font-weight: 800;
@@ -278,7 +278,7 @@
 
 .zh-hero-intro-lead span {
   color: #fff;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .zh-hero-intro-actions {
@@ -312,8 +312,8 @@
 
 .zh-hero-trust-card {
   width: 100%;
-  margin-top: auto;
-  padding: clamp(16px, 2.5vh, 24px) 0 8px;
+  margin-top: clamp(12px, 2vh, 24px);
+  padding: clamp(8px, 1.5vh, 16px) 0 4px;
 }
 
 .zh-hero-trust-grid {

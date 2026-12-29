@@ -91,11 +91,11 @@ header.zo-host-header.zh-nav-frost .zo-mobile-toggle svg {
 }
 
 header.zo-host-header.zh-nav-frost .zo-host-bar-inner {
-  gap: 10px !important;
+  gap: 14px !important;
 }
 
 header.zo-host-header.zh-nav-frost .zo-nav {
-  gap: 0 !important;
+  gap: 6px !important;
   justify-content: center !important;
   min-width: 0;
   max-width: 100%;
@@ -104,9 +104,9 @@ header.zo-host-header.zh-nav-frost .zo-nav {
 
 header.zo-host-header.zh-nav-frost .zo-nav a,
 header.zo-host-header.zh-nav-frost .zo-nav-trigger {
-  padding: 0 7px !important;
-  font-size: clamp(10.5px, 0.72vw, 13px) !important;
-  letter-spacing: 0.02em !important;
+  padding: 0 11px !important;
+  font-size: clamp(11.5px, 0.85vw, 13.5px) !important;
+  letter-spacing: 0.015em !important;
   text-transform: none !important;
   white-space: nowrap;
 }
@@ -114,8 +114,8 @@ header.zo-host-header.zh-nav-frost .zo-nav-trigger {
 @media (min-width: 1280px) and (max-width: 1366px) {
   header.zo-host-header.zh-nav-frost .zo-nav a,
   header.zo-host-header.zh-nav-frost .zo-nav-trigger {
-    padding: 0 4px !important;
-    font-size: 10.5px !important;
+    padding: 0 8px !important;
+    font-size: 11px !important;
   }
 }
 
@@ -639,14 +639,18 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
 @media (min-width: 1280px) and (max-width: 1499px) {
   header.zo-host-header .zo-nav a,
   header.zo-host-header .zo-nav-trigger {
-    padding: 0 5px !important;
-    font-size: 11px !important;
-    letter-spacing: 0.02em !important;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+    letter-spacing: 0.015em !important;
     text-transform: none !important;
   }
 
+  header.zo-host-header .zo-nav {
+    gap: 5px !important;
+  }
+
   header.zo-host-header .zo-nav-quote {
-    padding: 0 10px;
+    padding: 0 11px;
     font-size: 12px;
   }
 
@@ -658,17 +662,14 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
 @media (min-width: 1280px) and (max-width: 1366px) {
   header.zo-host-header .zo-nav a,
   header.zo-host-header .zo-nav-trigger {
-    padding: 0 4px !important;
-    font-size: 10.5px !important;
+    padding: 0 7px !important;
+    font-size: 11px !important;
   }
 
   header.zo-host-header .zo-nav-quote {
-    padding: 0 8px;
+    padding: 0 9px;
     font-size: 11px;
-  }
-
-  header.zo-host-header .zo-nav-quote {
-    max-width: 11.5rem;
+    max-width: 12rem;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -696,7 +697,7 @@ body.zh-hero-top header.zo-host-header.is-top {
 
 body.zh-hero-top header.zo-host-header .zo-topbar {
   display: block !important;
-  background: rgba(2, 8, 20, 0.72) !important;
+  background: #0a1628 !important;
 }
 
 body.zh-hero-top header.zo-host-header .zo-topbar-inner {
