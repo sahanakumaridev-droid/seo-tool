@@ -88,6 +88,12 @@
   color: #fff;
 }
 
+.cz-page .zh-hero .zh-lead span,
+.cz-page .zh-hero .zh-m-lead span {
+  color: #4db3ff;
+  font-weight: 600;
+}
+
 .zh-lead {
   margin: 16px 0 0;
   max-width: 38rem;

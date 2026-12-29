@@ -155,16 +155,13 @@ export function HomeHero() {
     <section className="zh-hero" aria-label="Introduction">
       <div className="zh-mobile-home">
         <div className="zh-m-hero zh-m-plain">
-          <p className="zh-m-place">Your digital growth partner</p>
+          <p className="zh-m-place">Built on Experience. Driven by Innovation.</p>
           <h1>
-            Crafted websites.
-            <br />
-            Flawless apps.
-            <br />
-            <span>Real results.</span>
+            Connecting Businesses to <span>What&apos;s Next.</span>
           </h1>
           <p className="zh-m-lead">
-            Websites, apps, SEO, and custom AI systems for businesses that want a clear next step.
+            Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
+            <span>reality</span>.
           </p>
           <div className="zh-m-actions">
             <a className="zh-m-cta" href={`tel:${SITE_CONTACT.phoneTel}`}>
@@ -195,17 +192,13 @@ export function HomeHero() {
       </div>
       <div className="zh-shell zh-hero-grid">
         <div>
-          <p className="zh-eyebrow">Your digital growth partner</p>
+          <p className="zh-eyebrow">Built on Experience. Driven by Innovation.</p>
           <h1>
-            Crafted Websites.
-            <br />
-            Flawless Mobile Apps.
-            <br />
-            <span>Exceptional Results.</span>
+            Connecting Businesses to <span>What&apos;s Next.</span>
           </h1>
           <p className="zh-lead">
-            We help businesses grow with modern websites, mobile applications, SEO, and custom AI
-            systems — built for today and ready for tomorrow.
+            Websites, apps, SEO, and AI solutions that turn ambitious ideas into{' '}
+            <span>reality</span>.
           </p>
           <div className="zh-actions">
             <a className="zh-btn zh-btn-start" href={`tel:${SITE_CONTACT.phoneTel}`}>
