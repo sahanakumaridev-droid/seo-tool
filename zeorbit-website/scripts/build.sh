@@ -13,6 +13,7 @@ VITE_API_URL="$API_URL" npm run build
 
 # nginx (www-data) must be able to read LLM/SEO plain-text files
 chmod 644 dist/llms.txt dist/robots.txt 2>/dev/null || true
+find dist/videos -type f \( -name '*.mp4' -o -name '*.webm' \) -exec chmod 644 {} + 2>/dev/null || true
 for f in dist/sitemap.xml dist/page-sitemap.xml dist/post-sitemap.xml; do
   [ -f "$f" ] && chmod 644 "$f" || true
 done
