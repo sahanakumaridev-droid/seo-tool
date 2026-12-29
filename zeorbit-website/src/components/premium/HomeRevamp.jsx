@@ -253,10 +253,9 @@ export function HomeServices() {
       <div className="cz-selected-head">
         <div className="cz-selected-head-title">
           <p>Your Business Deserves More Than Just a Website.</p>
-          <h2>
-            Possibilities Unlocked.
-            <br />
-            <span>Potential Unleashed.</span>
+          <h2 className="cz-selected-headline">
+            <span className="cz-selected-headline-line">Possibilities Unlocked.</span>
+            <span className="cz-selected-headline-line is-accent">Potential Unleashed.</span>
           </h2>
         </div>
         <div className="cz-selected-head-aside">
