@@ -31,13 +31,15 @@
   padding: 8px max(24px, env(safe-area-inset-right)) 4px max(24px, env(safe-area-inset-left));
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   gap: 10px;
 }
 
 .zo-host-header .zo-topbar-email {
   margin: 0;
-  margin-right: auto;
+  margin-left: auto;
+  margin-right: 0;
+  flex-shrink: 0;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
@@ -47,7 +49,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-align: left;
+  text-align: right;
   transition: color 0.16s ease;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;

@@ -324,7 +324,7 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
 }
 
 .zo-host-header .zo-topbar-inner {
-  justify-content: flex-start;
+  justify-content: space-between;
   gap: 14px;
 }
 
@@ -337,7 +337,8 @@ header.zo-host-header .zo-mobile-nav .zo-mobile-foot-note a {
 }
 
 .zo-host-header .zo-topbar-email {
-  margin-right: auto;
+  margin-left: auto !important;
+  margin-right: 0 !important;
   overflow: visible;
   text-overflow: unset;
   max-width: none;

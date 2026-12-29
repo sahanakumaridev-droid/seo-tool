@@ -255,6 +255,48 @@ export function HomeServices() {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+
+    let paused = false
+    const pause = () => {
+      paused = true
+    }
+    const resume = () => {
+      paused = false
+    }
+
+    el.addEventListener('mouseenter', pause)
+    el.addEventListener('mouseleave', resume)
+    el.addEventListener('focusin', pause)
+    el.addEventListener('focusout', resume)
+
+    const tick = () => {
+      if (paused) return
+      const card = el.querySelector('.cz-selected-card')
+      const step = card ? card.getBoundingClientRect().width + 16 : 360
+      const maxScroll = el.scrollWidth - el.clientWidth
+      if (maxScroll <= 0) return
+      if (el.scrollLeft >= maxScroll - 8) {
+        el.scrollTo({ left: 0, behavior: 'smooth' })
+      } else {
+        el.scrollBy({ left: step, behavior: 'smooth' })
+      }
+      window.requestAnimationFrame(() => sync())
+    }
+
+    const id = window.setInterval(tick, 5500)
+    return () => {
+      window.clearInterval(id)
+      el.removeEventListener('mouseenter', pause)
+      el.removeEventListener('mouseleave', resume)
+      el.removeEventListener('focusin', pause)
+      el.removeEventListener('focusout', resume)
+    }
+  }, [])
+
   const move = (dir) => {
     const el = scroller.current
     if (!el) return
@@ -285,7 +327,12 @@ export function HomeServices() {
           <div className="cz-selected-nav">
             <button type="button" aria-label="Previous services" disabled={atStart} onClick={() => move(-1)}>←</button>
             <button type="button" className="is-next" aria-label="Next services" disabled={atEnd} onClick={() => move(1)}>→</button>
-            <Link to="/website-designing">Explore all services <ArrowRight size={16} /></Link>
+            <Link
+              to="/website-designing"
+              onClick={() => window.scrollTo(0, 0)}
+            >
+              Explore all services <ArrowRight size={16} />
+            </Link>
           </div>
         </div>
       </div>
